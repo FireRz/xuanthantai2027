@@ -8,10 +8,9 @@ import { createTestAdmin, login, makePng } from "./helpers";
 const tag = () => randomBytes(3).toString("hex");
 const token = process.env.BLOB_READ_WRITE_TOKEN;
 
-// Tải ảnh thật lên store Blob dev → cần BLOB_READ_WRITE_TOKEN (như test T01.9).
-test.skip(!token, "Cần BLOB_READ_WRITE_TOKEN để kiểm tra tải ảnh lên Blob");
-
 test.describe("ảnh sản phẩm (F07)", () => {
+  // Tải ảnh thật lên store Blob dev → cần BLOB_READ_WRITE_TOKEN (như test T01.9).
+  test.skip(!token, "Cần BLOB_READ_WRITE_TOKEN để kiểm tra tải ảnh lên Blob");
   test.setTimeout(120_000);
   let admin: Awaited<ReturnType<typeof createTestAdmin>>;
   const brandIds: string[] = [];
@@ -171,5 +170,40 @@ test.describe("ảnh sản phẩm (F07)", () => {
     expect(
       (await prisma.product.findUniqueOrThrow({ where: { sku: spare } })).thumbUrl,
     ).toBeTruthy();
+  });
+});
+
+test.describe("ảnh phụ — xem trước (không tải lên Blob)", () => {
+  let admin: Awaited<ReturnType<typeof createTestAdmin>>;
+  let brandId = "";
+  test.beforeEach(async () => {
+    admin = await createTestAdmin();
+  });
+  test.afterEach(async () => {
+    await prisma.product.deleteMany({ where: { brandId } });
+    await prisma.productLine.deleteMany({ where: { brandId } });
+    await prisma.brand.deleteMany({ where: { id: brandId } });
+    await admin.cleanup();
+  });
+
+  test("tải NTT001_2.jpg hiện 'ảnh 2' trong danh sách Khớp", async ({ page }) => {
+    const t = tag();
+    const brand = await prisma.brand.create({ data: { name: `Nhãn ${t}` } });
+    brandId = brand.id;
+    const line = await prisma.productLine.create({ data: { brandId, name: "Nhẫn" } });
+    const sku = `PHU${t}`;
+    await prisma.product.create({ data: { sku, brandId, productLineId: line.id } });
+
+    await login(page, admin.username, admin.password);
+    await expect(page).toHaveURL(/\/admin$/);
+    await page.goto("/admin/images");
+    await expect(page.getByText("Ảnh phụ: MÃ_2.jpg")).toBeVisible();
+    await page.getByTestId("batch-files").setInputFiles([
+      { name: `${sku}_2.png`, mimeType: "image/png", buffer: makePng(300, 300, [1, 2, 3]) },
+      { name: `${sku}_7.png`, mimeType: "image/png", buffer: makePng(300, 300, [3, 2, 1]) },
+    ]);
+    await expect(page.getByTestId("stat-matched")).toHaveText("1");
+    await expect(page.getByTestId("list-matched")).toContainText(`→ ${sku} (ảnh 2)`);
+    await expect(page.getByTestId("list-unmatched")).toContainText("Ảnh phụ chỉ nhận _2 đến _5");
   });
 });

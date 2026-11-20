@@ -97,8 +97,13 @@ export function ImageBatch() {
     setFailures([]);
     await runPool(plan.matched, CONCURRENCY, async (entry) => {
       try {
-        const up = await resizeAndUpload(entry.file.blob, entry.product.sku);
-        const r = await attachImageAction(entry.product.id, up.imageUrl, up.thumbUrl);
+        const up = await resizeAndUpload(entry.file.blob, entry.product.sku, entry.position);
+        const r = await attachImageAction(
+          entry.product.id,
+          up.imageUrl,
+          up.thumbUrl,
+          entry.position,
+        );
         if (!r.ok) throw new Error(r.error);
         setOkCount((n) => n + 1);
       } catch (e) {
@@ -163,6 +168,9 @@ export function ImageBatch() {
               Chọn thư mục
             </Button>
           </div>
+          <p className="mt-3 text-sm text-neutral-600">
+            Ảnh chính: MÃ.jpg · Ảnh phụ: MÃ_2.jpg … MÃ_5.jpg
+          </p>
           <input
             ref={filesInput}
             data-testid="batch-files"
@@ -220,7 +228,9 @@ export function ImageBatch() {
               value={
                 noImage
                   ? noImage.count -
-                    (phase === "done" ? 0 : plan.matched.filter((m) => !m.replaces).length)
+                    (phase === "done"
+                      ? 0
+                      : plan.matched.filter((m) => m.position === 1 && !m.replaces).length)
                   : 0
               }
               tone="warn"
@@ -238,7 +248,7 @@ export function ImageBatch() {
             title="Khớp"
             items={plan.matched.map((m) => ({
               name: m.file.name,
-              note: `→ ${m.product.sku}${m.replaces ? " (thay ảnh cũ)" : ""}`,
+              note: `→ ${m.product.sku}${m.position > 1 ? ` (ảnh ${m.position})` : ""}${m.replaces ? " (thay ảnh cũ)" : ""}`,
             }))}
             testId="list-matched"
           />

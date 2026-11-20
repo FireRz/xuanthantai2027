@@ -1,6 +1,7 @@
 "use server";
 
 import { z } from "zod";
+import { MAX_IMAGES } from "@/lib/image-batch";
 import { createProduct, setProductsActive, updateProduct } from "@/server/services/product";
 import { findProductsBySkus, summarizeProductsWithoutImage } from "@/server/services/product-admin";
 import { attachProductImage } from "@/server/services/product-image";
@@ -9,12 +10,18 @@ import { guarded } from "./guard";
 const idSchema = z.uuid();
 
 /** Gắn / thay ảnh sau khi trình duyệt đã tải lên Blob. */
-export async function attachImageAction(productId: string, imageUrl: string, thumbUrl: string) {
+export async function attachImageAction(
+  productId: string,
+  imageUrl: string,
+  thumbUrl: string,
+  position = 1,
+) {
   return guarded(() =>
     attachProductImage(
       idSchema.parse(productId),
       z.string().max(2000).parse(imageUrl),
       z.string().max(2000).parse(thumbUrl),
+      z.number().int().min(1).max(MAX_IMAGES).parse(position),
     ),
   );
 }

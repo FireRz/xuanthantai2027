@@ -123,7 +123,7 @@ Trang **Danh mục** có hướng dẫn từng bước và đánh dấu bước 
 ### B4. Tải ảnh hàng loạt
 
 1. Đặt tên file ảnh = **mã SP** + đuôi `.jpg`, `.png` hoặc `.webp` (VD `NTT001.jpg`). Không phân biệt hoa thường.
-2. Mỗi SP **một ảnh**; tải lại cùng mã là thay ảnh. Hai file cùng mã → báo "trùng mã", không file nào được gắn.
+2. Mỗi SP tối đa **5 ảnh**: ảnh chính đặt tên `MÃ.jpg`, ảnh phụ `MÃ_2.jpg`, `MÃ_3.jpg`, `MÃ_4.jpg`, `MÃ_5.jpg` (chỉ nhận từ `_2` đến `_5`). Tải lại đúng tên file là thay ảnh ở ô đó; ô nào chưa có ảnh thì web không hiện. Hai file cùng một ô (VD `MÃ_2.jpg` và `MÃ_2.png`) → báo "trùng mã", không file nào được gắn. Xóa một ảnh phụ: mở SP trong **Sản phẩm**.
 3. Vào **Ảnh**, kéo thả nhiều ảnh, một thư mục hoặc một file `.zip` (thư mục con trong zip được chấp nhận).
 4. Xem **Kết quả đối chiếu**: Khớp / Không khớp mã SP nào / Trùng mã / Không phải ảnh / SP chưa có ảnh. Xử lý các mục chưa khớp rồi tải.
 5. Ảnh được thu nhỏ ngay trên máy bạn nên ảnh gốc lớn vẫn tải nhanh. Theo dõi thanh tiến độ cho tới khi báo **Xong**.
