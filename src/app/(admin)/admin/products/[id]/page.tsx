@@ -21,7 +21,10 @@ export default async function EditProductPage({
   await requireAdminPage();
   const { id } = await params;
   if (!z.uuid().safeParse(id).success) notFound();
-  const product = await prisma.product.findUnique({ where: { id } });
+  const product = await prisma.product.findUnique({
+    where: { id },
+    include: { extraImages: { orderBy: { position: "asc" } } },
+  });
   if (!product) notFound();
   const created = (await searchParams).created === "1";
   const options = await loadFormOptions(product);
@@ -39,7 +42,12 @@ export default async function EditProductPage({
           </p>
         )}
       </div>
-      <ImageUploader productId={product.id} sku={product.sku} thumbUrl={product.thumbUrl} />
+      <ImageUploader
+        productId={product.id}
+        sku={product.sku}
+        thumbUrl={product.thumbUrl}
+        extras={product.extraImages.map((e) => ({ position: e.position, thumbUrl: e.thumbUrl }))}
+      />
       <ProductForm
         options={options}
         initial={{

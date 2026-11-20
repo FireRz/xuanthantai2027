@@ -12,6 +12,7 @@ vi.mock("@/server/storage/blob", () => ({ deleteFiles: async () => {} }));
 import {
   attachImageAction,
   createProductAction,
+  removeExtraImageAction,
   setActiveAction,
   updateProductAction,
 } from "@/app/(admin)/admin/products/actions";
@@ -68,5 +69,42 @@ describe("F07 — Server Actions sản phẩm đều qua requireAdmin (ADR-004 A
     expect(await setActiveAction([id], false)).toMatchObject({ ok: true, data: { count: 1 } });
     expect((await prisma.product.findUniqueOrThrow({ where: { id } })).active).toBe(false);
     expect(await setActiveAction(["không-phải-id"], false)).toMatchObject({ ok: false });
+  });
+
+  it("removeExtraImageAction xóa ảnh phụ ô 2", async () => {
+    await signIn();
+    const t = await makeBrandTree();
+    const p = await prisma.product.create({
+      data: { sku: "NTT001", brandId: t.brand.id, productLineId: t.line.id },
+    });
+    await prisma.productExtraImage.createMany({
+      data: [2, 3].map((position) => ({
+        productId: p.id,
+        position,
+        imageUrl: `https://a.blob.vercel-storage.com/products/NTT001/${position}/image.webp`,
+        thumbUrl: `https://a.blob.vercel-storage.com/products/NTT001/${position}/thumb.webp`,
+      })),
+    });
+    expect(await removeExtraImageAction(p.id, 2)).toMatchObject({ ok: true });
+    const left = await prisma.productExtraImage.findMany({ where: { productId: p.id } });
+    expect(left.map((r) => r.position)).toEqual([3]);
+  });
+
+  it("removeExtraImageAction từ chối ô 1 và khi chưa đăng nhập", async () => {
+    const t = await makeBrandTree();
+    const p = await prisma.product.create({
+      data: {
+        sku: "NTT001",
+        brandId: t.brand.id,
+        productLineId: t.line.id,
+        imageUrl: "https://a.blob.vercel-storage.com/products/NTT001/image.webp",
+      },
+    });
+    expect(await removeExtraImageAction(p.id, 2)).toMatchObject({ ok: false });
+    await signIn();
+    expect(await removeExtraImageAction(p.id, 1)).toMatchObject({ ok: false });
+    expect(
+      (await prisma.product.findUniqueOrThrow({ where: { id: p.id } })).imageUrl,
+    ).not.toBeNull();
   });
 });

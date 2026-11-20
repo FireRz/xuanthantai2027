@@ -4,7 +4,7 @@ import { z } from "zod";
 import { MAX_IMAGES } from "@/lib/image-batch";
 import { createProduct, setProductsActive, updateProduct } from "@/server/services/product";
 import { findProductsBySkus, summarizeProductsWithoutImage } from "@/server/services/product-admin";
-import { attachProductImage } from "@/server/services/product-image";
+import { attachProductImage, removeExtraImage } from "@/server/services/product-image";
 import { guarded } from "./guard";
 
 const idSchema = z.uuid();
@@ -24,6 +24,17 @@ export async function attachImageAction(
       z.number().int().min(1).max(MAX_IMAGES).parse(position),
     ),
   );
+}
+
+/** Xóa ảnh phụ ô 2–5; ảnh chính (ô 1) không xóa bằng đường này. */
+export async function removeExtraImageAction(productId: string, position: number) {
+  return guarded(async () => {
+    await removeExtraImage(
+      idSchema.parse(productId),
+      z.number().int().min(2).max(MAX_IMAGES).parse(position),
+    );
+    return { position };
+  });
 }
 
 export async function createProductAction(raw: unknown) {
