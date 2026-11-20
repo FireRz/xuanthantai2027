@@ -13,8 +13,9 @@ export default async function AdminImagesPage() {
       <div>
         <h1 className="text-xl font-semibold">Tải ảnh hàng loạt</h1>
         <p className="mt-1 text-sm text-neutral-600">
-          Đặt tên file ảnh theo mã sản phẩm (VD <code>NTT001.jpg</code>). Mỗi sản phẩm 1 ảnh; tải
-          lại cùng mã sẽ thay ảnh cũ. Chọn nhiều ảnh, một thư mục hoặc một file .zip.
+          Đặt tên file ảnh theo mã sản phẩm (VD <code>NTT001.jpg</code>). Mỗi sản phẩm tối đa 5 ảnh
+          (ảnh phụ: <code>NTT001_2.jpg</code> … <code>NTT001_5.jpg</code>); tải lại cùng tên sẽ thay
+          ảnh cũ. Chọn nhiều ảnh, một thư mục hoặc một file .zip.
         </p>
       </div>
       <section
@@ -31,8 +32,9 @@ export default async function AdminImagesPage() {
             Không phân biệt chữ hoa/thường (<code>ntt001.JPG</code> vẫn khớp).
           </li>
           <li>
-            Mỗi sản phẩm chỉ 1 ảnh. Hai file cùng mã sẽ bị báo &quot;trùng mã&quot; và không file
-            nào được gắn.
+            Ảnh chính: <code>MÃ.jpg</code>. Ảnh phụ: <code>MÃ_2.jpg</code> đến <code>MÃ_5.jpg</code>{" "}
+            (tối đa 5 ảnh / sản phẩm). Hai file cùng một ô sẽ bị báo &quot;trùng mã&quot; và không
+            file nào được gắn.
           </li>
           <li>
             Nén nhiều ảnh thành một file .zip để tải một lần; thư mục con trong .zip được chấp nhận.
