@@ -4,9 +4,7 @@ import { stockStatus } from "@/lib/status";
 import { regionLabel } from "@/lib/region";
 import { cn } from "@/lib/utils";
 import type { ProductDetail } from "@/server/services/product-detail";
-import { HERO } from "./hero-transition";
-import { ImageZoom } from "./image-zoom";
-import { ProductImage } from "./product-image";
+import { ProductGallery } from "./product-gallery";
 import { NeighborPosition } from "./product-swipe";
 import { StatusBadge } from "./status-badge";
 
@@ -52,22 +50,7 @@ export function DetailBody({
         data-swipe-area
         className="grid shrink-0 touch-pan-y touch-pinch-zoom gap-4 p-4 md:grid-cols-[300px_1fr] md:gap-6 md:px-6 md:py-5"
       >
-        {/* Điện thoại: ảnh tối đa 30% chiều cao màn hình để số liệu hiện ngay màn đầu; chế độ hình thì ảnh là nội dung chính nên không giới hạn. */}
-        <ImageZoom
-          src={d.imageUrl ?? d.thumbUrl}
-          alt={d.name ?? d.sku}
-          className={cn("md:max-w-none", !photo && "max-w-[30vh]")}
-        >
-          {/* Đích / nguồn của ảnh thẻ bay vào-ra popup (View Transitions). */}
-          <div data-hero style={{ viewTransitionName: HERO }}>
-            <ProductImage
-              thumbUrl={d.imageUrl ?? d.thumbUrl}
-              alt={d.name ?? d.sku}
-              priority
-              className="border-line aspect-square w-full rounded-xl border"
-            />
-          </div>
-        </ImageZoom>
+        <ProductGallery key={d.sku} images={d.gallery} alt={d.name ?? d.sku} photo={photo} />
         <div className="min-w-0">
           <p className="flex items-baseline justify-between gap-3">
             <span className="text-ink-muted font-medium tracking-wide uppercase">{d.sku}</span>

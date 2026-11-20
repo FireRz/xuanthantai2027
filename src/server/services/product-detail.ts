@@ -18,6 +18,8 @@ export interface ProductDetail {
   /** Ảnh lớn (≈1600px); chưa có ảnh → null. */
   imageUrl: string | null;
   thumbUrl: string | null;
+  /** Ảnh chính (nếu có) rồi ảnh phụ theo ô tăng dần; chỉ gồm ảnh có thật. */
+  gallery: { imageUrl: string; thumbUrl: string }[];
   brandName: string;
   lineName: string;
   collectionName: string | null;
@@ -56,6 +58,7 @@ export async function getProductDetail(
         collection: { select: { name: true } },
         material: { select: { name: true } },
         productType: { select: { name: true } },
+        extraImages: { orderBy: { position: "asc" } },
         quantities: {
           select: {
             storeId: true,
@@ -109,6 +112,18 @@ export async function getProductDetail(
     priceVnd: product.priceVnd,
     imageUrl: product.imageUrl,
     thumbUrl: product.thumbUrl,
+    gallery: [
+      // SP chỉ có thumbnail (chưa có ảnh lớn) vẫn hiện ảnh đó, như trước khi có bộ ảnh.
+      ...((product.imageUrl ?? product.thumbUrl)
+        ? [
+            {
+              imageUrl: (product.imageUrl ?? product.thumbUrl)!,
+              thumbUrl: (product.thumbUrl ?? product.imageUrl)!,
+            },
+          ]
+        : []),
+      ...product.extraImages.map((e) => ({ imageUrl: e.imageUrl, thumbUrl: e.thumbUrl })),
+    ],
     brandName: product.brand.name,
     lineName: product.productLine.name,
     collectionName: product.collection?.name ?? null,

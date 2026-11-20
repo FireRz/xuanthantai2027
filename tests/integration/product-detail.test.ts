@@ -79,3 +79,43 @@ describe("T05.2 — catalog.getProductDetail", () => {
     expect(await getProductDetail("OK1")).toBeNull();
   });
 });
+
+describe("gallery ảnh SP", () => {
+  const img = (n: string) => ({
+    imageUrl: `https://x.test/${n}.webp`,
+    thumbUrl: `https://x.test/${n}-t.webp`,
+  });
+
+  it("gallery: ảnh chính rồi ảnh phụ theo ô, bỏ ô trống", async () => {
+    const { brand, line } = await makeBrandTree();
+    const p = await createProduct({ sku: "NTT001", brandId: brand.id, productLineId: line.id });
+    await prisma.product.update({ where: { id: p.id }, data: img("main") });
+    await prisma.productExtraImage.create({ data: { productId: p.id, position: 4, ...img("o4") } });
+    await prisma.productExtraImage.create({ data: { productId: p.id, position: 2, ...img("o2") } });
+    const d = await getProductDetail("NTT001");
+    expect(d!.gallery.map((g) => g.imageUrl)).toEqual([
+      "https://x.test/main.webp",
+      "https://x.test/o2.webp",
+      "https://x.test/o4.webp",
+    ]);
+    expect(d!.imageUrl).toBe("https://x.test/main.webp");
+  });
+
+  it("gallery rỗng khi chưa có ảnh nào", async () => {
+    const { brand, line } = await makeBrandTree();
+    await createProduct({ sku: "NTT002", brandId: brand.id, productLineId: line.id });
+    expect((await getProductDetail("NTT002"))!.gallery).toEqual([]);
+  });
+
+  it("gallery: SP chỉ có thumbUrl (không có ảnh lớn) vẫn hiện ảnh đó như trước", async () => {
+    const { brand, line } = await makeBrandTree();
+    const p = await createProduct({ sku: "NTT003", brandId: brand.id, productLineId: line.id });
+    await prisma.product.update({
+      where: { id: p.id },
+      data: { thumbUrl: "https://x.test/t.webp" },
+    });
+    expect((await getProductDetail("NTT003"))!.gallery).toEqual([
+      { imageUrl: "https://x.test/t.webp", thumbUrl: "https://x.test/t.webp" },
+    ]);
+  });
+});

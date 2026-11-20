@@ -360,3 +360,133 @@ test.describe("ảnh bay vào popup", () => {
     });
   });
 });
+
+// Bộ ảnh nhiều ảnh: dựng tạm trên các SP đã seed (mỗi project một cặp SP riêng), trả lại sau.
+const PNG = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==",
+  "base64",
+);
+const IMG = (sku: string, n: number) => `https://img.test.invalid/${sku}-${n}.png`;
+
+test.describe("popup SP nhiều ảnh", () => {
+  test.describe.configure({ mode: "serial" });
+  let skus: string[] = [];
+  let saved: { sku: string; imageUrl: string | null; thumbUrl: string | null }[] = [];
+
+  test.beforeAll(async ({ browser }, workerInfo) => {
+    const base = workerInfo.project.name === "mobile" ? 10 : 14;
+    const page = await browser.newPage();
+    await page.goto(new URL("/", workerInfo.project.use.baseURL ?? "http://localhost:3100").href);
+    skus = [];
+    for (const i of [base, base + 1])
+      skus.push((await page.getByTestId("product-card").nth(i).getAttribute("data-sku"))!);
+    await page.close();
+    saved = await prisma.product.findMany({
+      where: { sku: { in: skus } },
+      select: { sku: true, imageUrl: true, thumbUrl: true },
+    });
+  });
+  test.afterAll(async () => {
+    for (const s of saved)
+      await prisma.product.update({
+        where: { sku: s.sku },
+        data: { imageUrl: s.imageUrl, thumbUrl: s.thumbUrl },
+      });
+    await prisma.productExtraImage.deleteMany({ where: { product: { sku: { in: skus } } } });
+  });
+
+  /** SP `sku` có `count` ảnh (ô 1 = ảnh chính, các ô sau = ảnh phụ). */
+  async function setImages(sku: string, count: number) {
+    const p = await prisma.product.findUniqueOrThrow({ where: { sku } });
+    await prisma.productExtraImage.deleteMany({ where: { productId: p.id } });
+    await prisma.product.update({
+      where: { sku },
+      data: count
+        ? { imageUrl: IMG(sku, 1), thumbUrl: IMG(sku, 1) }
+        : { imageUrl: null, thumbUrl: null },
+    });
+    for (let n = 2; n <= count; n++)
+      await prisma.productExtraImage.create({
+        data: { productId: p.id, position: n, imageUrl: IMG(sku, n), thumbUrl: IMG(sku, n) },
+      });
+  }
+
+  test.beforeEach(async ({ page }) => {
+    await page.route("https://img.test.invalid/**", (route) =>
+      route.fulfill({ contentType: "image/png", body: PNG }),
+    );
+  });
+
+  const thumbs = (page: Page) => page.getByTestId("gallery-thumbs");
+  const big = (page: Page) => page.getByTestId("product-detail").locator("[data-hero] img");
+
+  test("SP 3 ảnh: dải ảnh nhỏ có đúng 3 nút, bấm nút 3 đổi ảnh lớn và ảnh phóng to", async ({
+    page,
+  }) => {
+    await setImages(skus[0], 3);
+    await page.goto(`/?sp=${skus[0]}`);
+    await expect(thumbs(page).getByRole("button")).toHaveCount(3);
+    await expect(big(page)).toHaveAttribute("src", IMG(skus[0], 1));
+    await thumbs(page).getByRole("button").nth(2).click();
+    await expect(big(page)).toHaveAttribute("src", IMG(skus[0], 3));
+    await expect(thumbs(page).getByRole("button").nth(2)).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByTestId("image-zoom")).toHaveCount(0); // bấm dải ảnh không mở phóng to
+  });
+
+  test("SP 1 ảnh: không có dải ảnh nhỏ", async ({ page }) => {
+    await setImages(skus[0], 1);
+    await page.goto(`/?sp=${skus[0]}`);
+    await expect(big(page)).toHaveAttribute("src", IMG(skus[0], 1));
+    await expect(thumbs(page)).toHaveCount(0);
+  });
+
+  test("chuyển SP bằng → khi đang ở ảnh 3: SP mới mở ở ảnh 1", async ({ page }) => {
+    await setImages(skus[0], 3);
+    await setImages(skus[1], 2);
+    await page.goto(`/?sp=${skus[0]}`);
+    await expect(page.getByRole("button", { name: "Sản phẩm sau" })).toBeVisible();
+    await thumbs(page).getByRole("button").nth(2).click();
+    await expect(big(page)).toHaveAttribute("src", IMG(skus[0], 3));
+    await page.keyboard.press("ArrowRight");
+    await expect(page.getByTestId("product-detail")).toHaveAttribute("data-sku", skus[1]);
+    await expect(big(page)).toHaveAttribute("src", IMG(skus[1], 1));
+    await expect(thumbs(page).getByRole("button")).toHaveCount(2);
+    await expect(thumbs(page).getByRole("button").first()).toHaveAttribute("aria-pressed", "true");
+    // SP mới chỉ có 1 ảnh → không còn dải ảnh nhỏ
+    await setImages(skus[1], 1);
+    await page.goto(`/?sp=${skus[0]}`);
+    await expect(page.getByRole("button", { name: "Sản phẩm sau" })).toBeVisible();
+    await page.keyboard.press("ArrowRight");
+    await expect(page.getByTestId("product-detail")).toHaveAttribute("data-sku", skus[1]);
+    await expect(thumbs(page)).toHaveCount(0);
+  });
+
+  test("vuốt trên dải ảnh nhỏ không chuyển SP", async ({ page, isMobile }) => {
+    test.skip(!isMobile, "vuốt cảm ứng chỉ kiểm trên điện thoại");
+    await setImages(skus[0], 5);
+    await page.goto(`/?sp=${skus[0]}`);
+    await expect(thumbs(page)).toBeVisible();
+    const box = (await thumbs(page).boundingBox())!;
+    const y = box.y + box.height / 2;
+    const cdp = await page.context().newCDPSession(page);
+    const pt = (x: number) => [{ x, y }];
+    await cdp.send("Input.dispatchTouchEvent", {
+      type: "touchStart",
+      touchPoints: pt(box.x + box.width - 10),
+    });
+    for (let i = 1; i <= 10; i++)
+      await cdp.send("Input.dispatchTouchEvent", {
+        type: "touchMove",
+        touchPoints: pt(box.x + box.width - 10 - i * 30),
+      });
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    await cdp.detach();
+    await page.waitForTimeout(800);
+    await expect(page).toHaveURL(new RegExp(`sp=${skus[0]}`));
+    await expect(page.getByTestId("product-detail")).toHaveAttribute("data-sku", skus[0]);
+    const noHScroll = await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth,
+    );
+    expect(noHScroll).toBe(true);
+  });
+});

@@ -121,7 +121,13 @@ export function ProductSwipe({
     if (!neighbors || e.pointerType === "mouse" || !e.isPrimary) return;
     const t = e.target as HTMLElement;
     if (!t.closest("[data-swipe-area]")) return;
-    if (t.closest("[data-testid=store-qty-table], [data-testid=image-zoom]") || zoomOpen()) return;
+    if (
+      t.closest(
+        "[data-testid=store-qty-table], [data-testid=image-zoom], [data-testid=gallery-thumbs]",
+      ) ||
+      zoomOpen()
+    )
+      return;
     drag.current = { id: e.pointerId, x: e.clientX, y: e.clientY, t: e.timeStamp, axis: null };
   }
 
