@@ -61,11 +61,16 @@ export function ImageUploader({
     if (removing === null) return;
     setRemoveBusy(true);
     setError(null);
-    const r = await removeExtraImageAction(productId, removing);
-    setRemoveBusy(false);
-    setRemoving(null);
-    if (!r.ok) setError(r.error);
-    else router.refresh();
+    try {
+      const r = await removeExtraImageAction(productId, removing);
+      if (!r.ok) setError(r.error);
+      else router.refresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Xóa ảnh thất bại");
+    } finally {
+      setRemoveBusy(false);
+      setRemoving(null);
+    }
   }
 
   return (

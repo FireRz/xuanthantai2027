@@ -132,6 +132,10 @@ describe("Ảnh phụ", () => {
     await removeExtraImage(p.id, 2); // ô không tồn tại: không làm gì
   });
 
+  it("removeExtraImage: lỗi DB không bị nuốt (không báo thành công giả)", async () => {
+    await expect(removeExtraImage("không-phải-uuid", 2)).rejects.toThrow();
+  });
+
   it("findProductsBySkus trả extraPositions [2, 4]", async () => {
     const p = await product();
     await put(p.id, "a1", 4);

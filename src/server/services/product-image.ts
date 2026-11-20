@@ -84,8 +84,10 @@ export async function attachProductImage(
 
 /** Xóa ảnh phụ ô 2–5 (dòng + file Blob); ô không có ảnh thì bỏ qua. */
 export async function removeExtraImage(productId: string, position: number): Promise<void> {
-  const row = await prisma.productExtraImage
-    .delete({ where: { productId_position: { productId, position } } })
-    .catch(() => null);
-  if (row) await deleteFiles([row.imageUrl, row.thumbUrl]).catch(() => {});
+  const key = { productId_position: { productId, position } };
+  const row = await prisma.productExtraImage.findUnique({ where: key });
+  if (!row) return;
+  // deleteMany: hai lần xóa cùng lúc không văng lỗi "không tìm thấy"; lỗi DB thật vẫn nổi lên.
+  const { count } = await prisma.productExtraImage.deleteMany({ where: { productId, position } });
+  if (count > 0) await deleteFiles([row.imageUrl, row.thumbUrl]).catch(() => {});
 }
