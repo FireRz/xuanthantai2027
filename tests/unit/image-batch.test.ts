@@ -7,7 +7,12 @@ const img = (name: string, type = "image/jpeg"): BatchFile => ({
   name,
   blob: new Blob(["x"], { type }),
 });
-const product = (sku: string, hasImage = false) => ({ id: `id-${sku}`, sku, hasImage });
+const product = (sku: string, hasImage = false, extraPositions: number[] = []) => ({
+  id: `id-${sku}`,
+  sku,
+  hasImage,
+  extraPositions,
+});
 
 describe("T07.8 — đối chiếu tên file với mã SP", () => {
   it("tên file bỏ đuôi, không phân biệt hoa/thường", () => {
@@ -51,6 +56,65 @@ describe("T07.8 — đối chiếu tên file với mã SP", () => {
     expect(
       candidateSkus([img("a1.jpg"), img("A1.png", "image/png"), img("x.pdf", "application/pdf")]),
     ).toEqual(["A1"]);
+  });
+});
+
+describe("Ảnh phụ SKU_N", () => {
+  const REASON = "Ảnh phụ chỉ nhận _2 đến _5";
+
+  it("NTT001_2.jpg → ô 2 của NTT001", () => {
+    const plan = planBatch([img("NTT001_2.jpg")], [product("NTT001")]);
+    expect(plan.matched[0]).toMatchObject({ position: 2, product: { sku: "NTT001" } });
+  });
+
+  it("NTT001.jpg và NTT001_2.jpg không trùng nhau", () => {
+    const plan = planBatch([img("NTT001.jpg"), img("NTT001_2.jpg")], [product("NTT001")]);
+    expect(plan.matched).toHaveLength(2);
+    expect(plan.duplicates).toHaveLength(0);
+    expect(plan.matched.map((e) => e.position)).toEqual([1, 2]);
+  });
+
+  it("NTT001_2.jpg và NTT001_2.png trùng ô 2", () => {
+    const plan = planBatch(
+      [img("NTT001_2.jpg"), img("NTT001_2.png", "image/png")],
+      [product("NTT001")],
+    );
+    expect(plan.duplicates).toHaveLength(2);
+    expect(plan.matched).toHaveLength(0);
+  });
+
+  it("NTT_2.jpg luôn là ảnh phụ ô 2 của NTT", () => {
+    const plan = planBatch([img("NTT_2.jpg")], [product("NTT"), product("NTT_2")]);
+    expect(plan.matched[0]).toMatchObject({ position: 2, product: { sku: "NTT" } });
+  });
+
+  it("mã có _ ở giữa: AB_C.jpg → ô 1, AB_C_3.jpg → ô 3 của AB_C", () => {
+    const plan = planBatch([img("AB_C.jpg"), img("AB_C_3.jpg")], [product("AB_C")]);
+    expect(plan.matched.map((e) => [e.product.sku, e.position])).toEqual([
+      ["AB_C", 1],
+      ["AB_C", 3],
+    ]);
+  });
+
+  it("NTT001_6.jpg, NTT001_1.jpg, NTT001_02.jpg → không khớp với lý do ảnh phụ", () => {
+    const plan = planBatch(
+      [img("NTT001_6.jpg"), img("NTT001_1.jpg"), img("NTT001_02.jpg"), img("NTT001_3.jpg")],
+      [product("NTT001")],
+    );
+    expect(plan.unmatched.map((e) => e.reason)).toEqual([REASON, REASON, REASON]);
+    expect(plan.matched).toHaveLength(1);
+  });
+
+  it("replaces đúng theo ô", () => {
+    const plan = planBatch(
+      [img("NTT001_3.jpg"), img("NTT001_2.jpg")],
+      [product("NTT001", false, [3])],
+    );
+    expect(plan.matched.map((e) => e.replaces)).toEqual([true, false]);
+  });
+
+  it("candidateSkus tách hậu tố", () => {
+    expect(candidateSkus([img("A_2.jpg"), img("A.jpg")])).toEqual(["A"]);
   });
 });
 
