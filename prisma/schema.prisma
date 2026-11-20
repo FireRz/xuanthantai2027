@@ -135,6 +135,7 @@ model Product {
   productType   ProductType?      @relation(fields: [productTypeId], references: [id], onDelete: Restrict)
   priceRange    PriceRange?       @relation(fields: [priceRangeId], references: [id], onDelete: Restrict)
   quantities    StoreProductQty[]
+  extraImages   ProductExtraImage[]
 
   @@index([brandId])
   @@index([productLineId])
@@ -145,6 +146,18 @@ model Product {
   @@index([updatedAt])
   @@index([priceVnd])
   @@map("product")
+}
+
+/// Ảnh phụ ô 2–5 của SP (CHECK trong migration); ô 1 là product.image_url.
+model ProductExtraImage {
+  productId String  @map("product_id") @db.Uuid
+  position  Int
+  imageUrl  String  @map("image_url")
+  thumbUrl  String  @map("thumb_url")
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@id([productId, position])
+  @@map("product_extra_image")
 }
 
 /// SL đặt / đã về theo (SP, cửa hàng) — ADR-002. Ghi đè khi cập nhật.

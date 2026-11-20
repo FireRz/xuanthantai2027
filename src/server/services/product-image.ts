@@ -10,9 +10,12 @@ import { PRODUCT_IMAGE_PREFIX } from "@/server/storage/upload-policy";
 
 const BLOB_HOST = /\.blob\.vercel-storage\.com$/i;
 
-/** Đường dẫn Blob của ảnh SP: `products/<mã>/image.webp` và `products/<mã>/thumb.webp`. */
-export const productImagePath = (sku: string, kind: "image" | "thumb") =>
-  `${PRODUCT_IMAGE_PREFIX}${sku}/${kind}.webp`;
+/**
+ * Đường dẫn Blob của ảnh SP: ô 1 = `products/<mã>/image.webp` (+ `thumb.webp`),
+ * ô N ≥ 2 = `products/<mã>/<N>/image.webp`.
+ */
+export const productImagePath = (sku: string, kind: "image" | "thumb", position = 1) =>
+  `${PRODUCT_IMAGE_PREFIX}${sku}/${position > 1 ? `${position}/` : ""}${kind}.webp`;
 
 /** URL phải là file trong thư mục `products/<mã SP>/` của chính store Blob. */
 export function isProductImageUrl(url: string, sku: string): boolean {
@@ -27,12 +30,23 @@ export function isProductImageUrl(url: string, sku: string): boolean {
   return path.toLowerCase().startsWith(`${PRODUCT_IMAGE_PREFIX}${sku}/`.toLowerCase());
 }
 
-export async function attachProductImage(productId: string, imageUrl: string, thumbUrl: string) {
+export async function attachProductImage(
+  productId: string,
+  imageUrl: string,
+  thumbUrl: string,
+  position = 1,
+) {
   const product = await prisma.product.findUnique({
     where: { id: productId },
     select: { id: true, sku: true, imageUrl: true, thumbUrl: true },
   });
   const fresh = [imageUrl, thumbUrl];
+  if (!Number.isInteger(position) || position < 1 || position > 5) {
+    await deleteFiles(product ? fresh.filter((u) => isProductImageUrl(u, product.sku)) : []).catch(
+      () => {},
+    );
+    throw new DomainError("IMAGE_POSITION_INVALID", "Ô ảnh phải từ 1 đến 5");
+  }
   if (!product) {
     await deleteFiles(fresh).catch(() => {});
     throw new DomainError("PRODUCT_NOT_FOUND", "Sản phẩm không tồn tại");
@@ -43,16 +57,35 @@ export async function attachProductImage(productId: string, imageUrl: string, th
     throw new DomainError("IMAGE_URL_INVALID", "Địa chỉ ảnh không hợp lệ");
   }
 
+  let oldUrls: (string | null)[];
   try {
-    await prisma.product.update({ where: { id: productId }, data: { imageUrl, thumbUrl } });
+    if (position === 1) {
+      await prisma.product.update({ where: { id: productId }, data: { imageUrl, thumbUrl } });
+      oldUrls = [product.imageUrl, product.thumbUrl];
+    } else {
+      const key = { productId_position: { productId, position } };
+      const prev = await prisma.productExtraImage.findUnique({ where: key });
+      await prisma.productExtraImage.upsert({
+        where: key,
+        create: { productId, position, imageUrl, thumbUrl },
+        update: { imageUrl, thumbUrl },
+      });
+      oldUrls = [prev?.imageUrl ?? null, prev?.thumbUrl ?? null];
+    }
   } catch (e) {
     await deleteFiles(fresh).catch(() => {});
     throw e;
   }
   // Ảnh mới đã gắn xong mới xóa ảnh cũ; lỗi xóa không làm hỏng việc thay ảnh.
-  const old = [product.imageUrl, product.thumbUrl].filter(
-    (u): u is string => !!u && !fresh.includes(u),
-  );
+  const old = oldUrls.filter((u): u is string => !!u && !fresh.includes(u));
   await deleteFiles(old).catch(() => {});
   return { imageUrl, thumbUrl };
+}
+
+/** Xóa ảnh phụ ô 2–5 (dòng + file Blob); ô không có ảnh thì bỏ qua. */
+export async function removeExtraImage(productId: string, position: number): Promise<void> {
+  const row = await prisma.productExtraImage
+    .delete({ where: { productId_position: { productId, position } } })
+    .catch(() => null);
+  if (row) await deleteFiles([row.imageUrl, row.thumbUrl]).catch(() => {});
 }

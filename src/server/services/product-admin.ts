@@ -61,6 +61,8 @@ export interface SkuLookupRow {
   id: string;
   sku: string;
   hasImage: boolean;
+  /** Các ô 2–5 đang có ảnh phụ, tăng dần. */
+  extraPositions: number[];
 }
 
 /** Tra SP theo danh sách mã (không phân biệt hoa/thường) để đối chiếu tên file ảnh. */
@@ -69,7 +71,17 @@ export async function findProductsBySkus(skus: string[]): Promise<SkuLookupRow[]
   if (upper.length === 0) return [];
   const rows = await prisma.$queryRaw<{ id: string; sku: string; image_url: string | null }[]>`
     SELECT id, sku, image_url FROM product WHERE UPPER(sku) = ANY(${upper}::text[])`;
-  return rows.map((r) => ({ id: r.id, sku: r.sku, hasImage: !!r.image_url }));
+  const extras = await prisma.productExtraImage.findMany({
+    where: { productId: { in: rows.map((r) => r.id) } },
+    orderBy: { position: "asc" },
+    select: { productId: true, position: true },
+  });
+  return rows.map((r) => ({
+    id: r.id,
+    sku: r.sku,
+    hasImage: !!r.image_url,
+    extraPositions: extras.filter((e) => e.productId === r.id).map((e) => e.position),
+  }));
 }
 
 /** Số SP chưa có ảnh và vài mã đầu tiên để quản trị biết cần bổ sung. */

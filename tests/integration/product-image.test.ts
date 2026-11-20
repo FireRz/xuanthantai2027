@@ -9,7 +9,12 @@ vi.mock("@/server/storage/blob", () => ({
   },
 }));
 
-import { attachProductImage, productImagePath } from "@/server/services/product-image";
+import {
+  attachProductImage,
+  productImagePath,
+  removeExtraImage,
+} from "@/server/services/product-image";
+import { findProductsBySkus } from "@/server/services/product-admin";
 import { createProduct } from "@/server/services/product";
 import { makeBrandTree, resetDb } from "./helpers";
 
@@ -19,8 +24,8 @@ beforeEach(async () => {
 });
 afterAll(() => prisma.$disconnect());
 
-const url = (sku: string, kind: "image" | "thumb", v: string) =>
-  `https://abc.public.blob.vercel-storage.com/${productImagePath(sku, kind).replace(".webp", `-${v}.webp`)}`;
+const url = (sku: string, kind: "image" | "thumb", v: string, position = 1) =>
+  `https://abc.public.blob.vercel-storage.com/${productImagePath(sku, kind, position).replace(".webp", `-${v}.webp`)}`;
 
 async function product(sku = "NTT001") {
   const t = await makeBrandTree();
@@ -73,5 +78,65 @@ describe("T07.3 — gắn / thay ảnh sản phẩm", () => {
     await expect(
       attachProductImage("00000000-0000-4000-8000-000000000009", "u1", "u2"),
     ).rejects.toMatchObject({ code: "PRODUCT_NOT_FOUND" });
+  });
+});
+
+describe("Ảnh phụ", () => {
+  const put = (id: string, v: string, pos: number, sku = "NTT001") =>
+    attachProductImage(id, url(sku, "image", v, pos), url(sku, "thumb", v, pos), pos);
+
+  it("gắn ảnh phụ ô 3: lưu dòng product_extra_image, ảnh chính không đổi", async () => {
+    const p = await product();
+    await put(p.id, "a1", 3);
+    const rows = await prisma.productExtraImage.findMany({ where: { productId: p.id } });
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ position: 3, imageUrl: url("NTT001", "image", "a1", 3) });
+    const r = await prisma.product.findUniqueOrThrow({ where: { id: p.id } });
+    expect(r.imageUrl).toBeNull();
+  });
+
+  it("thay ảnh phụ ô 3: URL mới, file cũ của ô 3 bị xóa, ô 2 giữ nguyên", async () => {
+    const p = await product();
+    await put(p.id, "k1", 2);
+    await put(p.id, "a1", 3);
+    deleted.calls = [];
+    await put(p.id, "b2", 3);
+    const rows = await prisma.productExtraImage.findMany({
+      where: { productId: p.id },
+      orderBy: { position: "asc" },
+    });
+    expect(rows.map((r) => r.imageUrl)).toEqual([
+      url("NTT001", "image", "k1", 2),
+      url("NTT001", "image", "b2", 3),
+    ]);
+    expect(deleted.calls.flat().sort()).toEqual(
+      [url("NTT001", "image", "a1", 3), url("NTT001", "thumb", "a1", 3)].sort(),
+    );
+  });
+
+  it("ô 6 bị từ chối và xóa file vừa tải", async () => {
+    const p = await product();
+    await expect(put(p.id, "a1", 6)).rejects.toMatchObject({ code: "IMAGE_POSITION_INVALID" });
+    expect(deleted.calls.flat()).toContain(url("NTT001", "image", "a1", 6));
+  });
+
+  it("removeExtraImage xóa dòng và file", async () => {
+    const p = await product();
+    await put(p.id, "a1", 2);
+    deleted.calls = [];
+    await removeExtraImage(p.id, 2);
+    expect(await prisma.productExtraImage.count()).toBe(0);
+    expect(deleted.calls.flat().sort()).toEqual(
+      [url("NTT001", "image", "a1", 2), url("NTT001", "thumb", "a1", 2)].sort(),
+    );
+    await removeExtraImage(p.id, 2); // ô không tồn tại: không làm gì
+  });
+
+  it("findProductsBySkus trả extraPositions [2, 4]", async () => {
+    const p = await product();
+    await put(p.id, "a1", 4);
+    await put(p.id, "a1", 2);
+    const [row] = await findProductsBySkus(["ntt001"]);
+    expect(row.extraPositions).toEqual([2, 4]);
   });
 });
