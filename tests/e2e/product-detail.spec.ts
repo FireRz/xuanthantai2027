@@ -123,9 +123,23 @@ test.describe("T05.5 ?sp= và đóng popup", () => {
     await page.goto("/?sort=price_desc&n=48");
     await expect(cards(page)).toHaveCount(48);
     await page.getByTestId("product-grid").locator("> li").nth(40).scrollIntoViewIfNeeded();
-    const y = await page.evaluate(() => Math.round(window.scrollY));
+    const card = cards(page).nth(40);
+    // Playwright có thể cuộn thêm trong click(); lấy mốc ngay trước khi popup mở.
+    const scrollAtOpen = await card.evaluateHandle((element) => {
+      const position = { y: 0 };
+      element.addEventListener(
+        "click",
+        () => {
+          position.y = Math.round(window.scrollY);
+        },
+        { capture: true, once: true },
+      );
+      return position;
+    });
+    await card.click();
+    const { y } = await scrollAtOpen.jsonValue();
+    await scrollAtOpen.dispose();
     expect(y).toBeGreaterThan(300);
-    await cards(page).nth(40).click();
     await expect(dialog(page)).toBeVisible();
     await page.goBack();
     await expect(dialog(page)).toHaveCount(0);
