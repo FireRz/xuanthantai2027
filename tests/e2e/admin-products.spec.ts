@@ -117,12 +117,13 @@ test.describe("quản trị sản phẩm (F07)", () => {
     await mk(a);
     await mk(b);
     await mk(c);
+    const card = (sku: string) => page.locator(`[data-testid="product-card"][data-sku="${sku}"]`);
 
     await login(page, admin.username, admin.password);
     await expect(page).toHaveURL(/\/admin$/);
 
     await page.goto(`/?q=HID${t}`);
-    await expect(page.locator(`[data-sku="${a}"]`)).toBeVisible();
+    await expect(card(a)).toBeVisible();
 
     // Ẩn một SP
     await page.goto(`/admin/products?q=HID${t}`);
@@ -131,7 +132,7 @@ test.describe("quản trị sản phẩm (F07)", () => {
     await expect(rowA).toContainText("Đã ẩn");
     await page.goto(`/?q=HID${t}`);
     await expect(page.locator(`[data-sku="${a}"]`)).toHaveCount(0);
-    await expect(page.locator(`[data-sku="${b}"]`)).toBeVisible();
+    await expect(card(b)).toBeVisible();
 
     // Hiện lại
     await page.goto(`/admin/products?q=HID${t}`);
@@ -148,7 +149,7 @@ test.describe("quản trị sản phẩm (F07)", () => {
     await page.getByRole("button", { name: "Ẩn đã chọn" }).click();
     await expect(page.getByText("Đã ẩn 2 sản phẩm.")).toBeVisible();
     await page.goto(`/?q=HID${t}`);
-    await expect(page.locator(`[data-sku="${a}"]`)).toBeVisible();
+    await expect(card(a)).toBeVisible();
     await expect(page.locator(`[data-sku="${b}"]`)).toHaveCount(0);
     await expect(page.locator(`[data-sku="${c}"]`)).toHaveCount(0);
     expect(await prisma.product.count({ where: { sku: { startsWith: `HID${t}` } } })).toBe(3);

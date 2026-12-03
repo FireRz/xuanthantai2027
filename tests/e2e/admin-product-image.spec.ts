@@ -197,7 +197,8 @@ test.describe("ảnh phụ — xem trước (không tải lên Blob)", () => {
     await login(page, admin.username, admin.password);
     await expect(page).toHaveURL(/\/admin$/);
     await page.goto("/admin/images");
-    await expect(page.getByText("Ảnh phụ: MÃ_2.jpg")).toBeVisible();
+    const namingGuide = page.getByRole("region", { name: "Hướng dẫn đặt tên ảnh", exact: true });
+    await expect(namingGuide.getByText("Ảnh phụ: MÃ_2.jpg")).toBeVisible();
     await page.getByTestId("batch-files").setInputFiles([
       { name: `${sku}_2.png`, mimeType: "image/png", buffer: makePng(300, 300, [1, 2, 3]) },
       { name: `${sku}_7.png`, mimeType: "image/png", buffer: makePng(300, 300, [3, 2, 1]) },

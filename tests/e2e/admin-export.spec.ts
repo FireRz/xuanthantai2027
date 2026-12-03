@@ -43,6 +43,8 @@ test.describe("xuất dữ liệu quản trị (T11.5)", () => {
       "Mã cửa hàng",
       "SL đặt",
       "SL đã về",
+      "Bán",
+      "Tồn",
     ]);
 
     // File mẫu (trang Nhập Excel)
