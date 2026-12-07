@@ -1,4 +1,5 @@
 import type { Prisma } from "@prisma/client";
+import type { Occasion } from "@/lib/occasion";
 import { prisma } from "@/server/db";
 
 /** Danh sách SP cho quản trị: thấy cả SP đang ẩn (ADR-008 P2). */
@@ -10,6 +11,7 @@ export type StatusFilter = "all" | "active" | "hidden";
 export interface AdminProductQuery {
   q?: string;
   brandId?: string;
+  occasion?: Occasion;
   status?: StatusFilter;
   /** Chỉ SP chưa có ảnh (T07.9). */
   noImage?: boolean;
@@ -22,6 +24,7 @@ export function adminProductWhere(query: AdminProductQuery): Prisma.ProductWhere
   const q = query.q?.trim();
   if (q) and.push({ sku: { contains: q, mode: "insensitive" } });
   if (query.brandId) and.push({ brandId: query.brandId });
+  if (query.occasion) and.push({ occasion: query.occasion });
   if (query.status === "active") and.push({ active: true });
   if (query.status === "hidden") and.push({ active: false });
   if (query.noImage) and.push({ imageUrl: null });
@@ -47,6 +50,7 @@ export async function listAdminProducts(query: AdminProductQuery) {
       thumbUrl: true,
       imageUrl: true,
       active: true,
+      occasion: true,
       brand: { select: { name: true } },
       productLine: { select: { name: true } },
       collection: { select: { name: true } },

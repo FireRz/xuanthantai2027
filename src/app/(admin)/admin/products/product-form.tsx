@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useMemo, useState, useTransition } from "react";
 import { FormMessage } from "@/components/admin/form-controls";
 import { Button } from "@/components/ui/button";
+import { OCCASIONS, OCCASION_SHEET_LABELS, type Occasion } from "@/lib/occasion";
 import { createProductAction, updateProductAction } from "./actions";
 
 export interface FormOptions {
@@ -23,6 +24,7 @@ export interface ProductFormValues {
   sku: string;
   name: string;
   brandId: string;
+  occasion: Occasion;
   productLineId: string;
   collectionId: string;
   materialId: string;
@@ -36,6 +38,7 @@ const EMPTY: ProductFormValues = {
   sku: "",
   name: "",
   brandId: "",
+  occasion: "THAN_TAI",
   productLineId: "",
   collectionId: "",
   materialId: "",
@@ -76,6 +79,7 @@ export function ProductForm({
       sku: v.sku,
       name: v.name,
       brandId: v.brandId,
+      occasion: v.occasion,
       productLineId: v.productLineId,
       collectionId: v.collectionId,
       materialId: v.materialId,
@@ -141,6 +145,21 @@ export function ProductForm({
             {options.brands.map((b) => (
               <option key={b.id} value={b.id}>
                 {b.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="block text-sm font-medium">
+          Dịp
+          <select
+            name="occasion"
+            value={v.occasion}
+            onChange={(e) => set({ occasion: e.target.value as Occasion })}
+            className={inputCls}
+          >
+            {OCCASIONS.map((dip) => (
+              <option key={dip} value={dip}>
+                {OCCASION_SHEET_LABELS[dip]}
               </option>
             ))}
           </select>

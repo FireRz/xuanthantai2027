@@ -55,6 +55,7 @@ export default async function EditProductPage({
           sku: product.sku,
           name: product.name ?? "",
           brandId: product.brandId,
+          occasion: product.occasion,
           productLineId: product.productLineId,
           collectionId: product.collectionId ?? "",
           materialId: product.materialId ?? "",

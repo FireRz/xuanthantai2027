@@ -9,6 +9,7 @@ describe("T07.1 — schema sản phẩm", () => {
     const r = createProductSchema.parse(valid);
     expect(r).toMatchObject({
       sku: "NTT001",
+      occasion: "THAN_TAI",
       name: null,
       collectionId: null,
       materialId: null,
@@ -52,5 +53,6 @@ describe("T07.1 — schema sản phẩm", () => {
   it("schema sửa không nhận mã: trường sku bị bỏ", () => {
     const r = updateProductSchema.parse({ ...valid, sku: "KHAC999" });
     expect(r).not.toHaveProperty("sku");
+    expect(r).not.toHaveProperty("occasion");
   });
 });

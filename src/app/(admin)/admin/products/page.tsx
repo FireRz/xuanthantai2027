@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { z } from "zod";
+import { OCCASIONS, OCCASION_SHEET_LABELS, type Occasion } from "@/lib/occasion";
 import { requireAdminPage } from "@/server/auth/require-admin";
 import { prisma } from "@/server/db";
 import { ProductTable } from "./product-table";
@@ -15,6 +16,7 @@ const parseStatus = (v?: string): StatusFilter => (v === "active" || v === "hidd
 interface Filters {
   q?: string;
   brand?: string;
+  occasion?: Occasion;
   status: StatusFilter;
   noImage: boolean;
 }
@@ -23,6 +25,7 @@ function pageHref(f: Filters, page: number) {
   const sp = new URLSearchParams();
   if (f.q) sp.set("q", f.q);
   if (f.brand) sp.set("brand", f.brand);
+  if (f.occasion) sp.set("dip", f.occasion);
   if (f.status !== "all") sp.set("status", f.status);
   if (f.noImage) sp.set("noimage", "1");
   if (page > 1) sp.set("page", String(page));
@@ -38,9 +41,11 @@ export default async function AdminProductsPage({
   await requireAdminPage();
   const raw = await searchParams;
   const brandParam = z.uuid().safeParse(first(raw.brand));
+  const occasion = z.enum(OCCASIONS).safeParse(first(raw.dip));
   const f: Filters = {
     q: first(raw.q)?.trim() || undefined,
     brand: brandParam.success ? brandParam.data : undefined,
+    occasion: occasion.success ? occasion.data : undefined,
     status: parseStatus(first(raw.status)),
     noImage: first(raw.noimage) === "1",
   };
@@ -49,6 +54,7 @@ export default async function AdminProductsPage({
     listAdminProducts({
       q: f.q,
       brandId: f.brand,
+      occasion: f.occasion,
       status: f.status,
       noImage: f.noImage,
       page: Number(first(raw.page)) || 1,
@@ -108,6 +114,21 @@ export default async function AdminProductsPage({
           </select>
         </label>
         <label className="text-sm font-medium">
+          Dịp
+          <select
+            name="dip"
+            defaultValue={f.occasion ?? ""}
+            className="mt-1 block h-10 w-36 rounded-md border border-neutral-300 bg-white px-2 text-sm"
+          >
+            <option value="">Tất cả</option>
+            {OCCASIONS.map((dip) => (
+              <option key={dip} value={dip}>
+                {OCCASION_SHEET_LABELS[dip]}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="text-sm font-medium">
           Trạng thái
           <select
             name="status"
@@ -139,6 +160,7 @@ export default async function AdminProductsPage({
           priceVnd: r.priceVnd,
           thumbUrl: r.thumbUrl,
           active: r.active,
+          occasion: r.occasion,
           brand: r.brand.name,
           line: r.productLine.name,
           collection: r.collection?.name ?? null,

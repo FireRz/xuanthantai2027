@@ -12,6 +12,24 @@ beforeEach(resetDb);
 afterAll(() => prisma.$disconnect());
 
 describe("T07.4 — danh sách SP cho quản trị", () => {
+  it("lọc theo dịp trước khi phân trang và trả dịp trong danh sách", async () => {
+    const { brand, line } = await makeBrandTree();
+    const refs = { brandId: brand.id, productLineId: line.id };
+    await prisma.product.createMany({
+      data: [
+        { ...refs, sku: "A0" },
+        { ...refs, sku: "V1", occasion: "VALENTINE" },
+        { ...refs, sku: "V2", occasion: "VALENTINE" },
+      ],
+    });
+    expect((await listAdminProducts({})).total).toBe(3);
+    const valentine = await listAdminProducts({ occasion: "VALENTINE", pageSize: 1, page: 2 });
+    expect(valentine).toMatchObject({
+      total: 2,
+      rows: [{ sku: "V2", occasion: "VALENTINE" }],
+    });
+  });
+
   it("tìm theo mã (không phân biệt hoa/thường), thấy cả SP ẩn, lọc nhãn/trạng thái", async () => {
     const a = await makeBrandTree("Nhãn A");
     const b = await makeBrandTree("Nhãn B");

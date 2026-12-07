@@ -6,6 +6,7 @@ import { useState, useTransition } from "react";
 import { ProductImage } from "@/components/catalog/product-image";
 import { Button } from "@/components/ui/button";
 import { formatVnd } from "@/lib/format";
+import { OCCASION_SHEET_LABELS, type Occasion } from "@/lib/occasion";
 import { setActiveAction } from "./actions";
 
 export interface ProductRow {
@@ -16,6 +17,7 @@ export interface ProductRow {
   thumbUrl: string | null;
   active: boolean;
   brand: string;
+  occasion: Occasion;
   line: string;
   collection: string | null;
   material: string | null;
@@ -117,6 +119,7 @@ export function ProductTable({ rows }: { rows: ProductRow[] }) {
               <th className="p-3">Mã</th>
               <th className="p-3">Tên</th>
               <th className="p-3">Nhãn</th>
+              <th className="p-3">Dịp</th>
               <th className="p-3">Dòng</th>
               <th className="p-3">BST</th>
               <th className="p-3">Tuổi vàng</th>
@@ -131,7 +134,7 @@ export function ProductTable({ rows }: { rows: ProductRow[] }) {
           <tbody>
             {rows.length === 0 && (
               <tr>
-                <td colSpan={11} className="p-6 text-center text-neutral-500">
+                <td colSpan={13} className="p-6 text-center text-neutral-500">
                   Không có sản phẩm nào khớp.
                 </td>
               </tr>
@@ -165,6 +168,7 @@ export function ProductTable({ rows }: { rows: ProductRow[] }) {
                 </td>
                 <td className="p-3">{r.name ?? "—"}</td>
                 <td className="p-3">{r.brand}</td>
+                <td className="p-3">{OCCASION_SHEET_LABELS[r.occasion]}</td>
                 <td className="p-3">{r.line}</td>
                 <td className="p-3">{r.collection ?? "—"}</td>
                 <td className="p-3">{r.material ?? "—"}</td>

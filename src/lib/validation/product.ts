@@ -1,8 +1,10 @@
 import { z } from "zod";
+import { OCCASIONS } from "@/lib/occasion";
 
 const MAX_SKU = 50;
 const MAX_NAME = 200;
 const MAX_PRICE = 2_000_000_000; // vừa trong int32 của CSDL
+const occasion = z.enum(OCCASIONS, { error: "Dịp phải là Thần Tài hoặc Valentine" });
 
 const collapse = (s: string) => s.trim().replace(/\s+/g, " ");
 
@@ -83,12 +85,16 @@ const editableFields = {
 };
 
 /** Tạo SP: bắt buộc Mã, Nhãn, Dòng (ADR-008 P4). */
-export const createProductSchema = z.object({ sku: skuSchema, ...editableFields });
+export const createProductSchema = z.object({
+  sku: skuSchema,
+  ...editableFields,
+  occasion: occasion.default("THAN_TAI"),
+});
 export type CreateProductInput = z.infer<typeof createProductSchema>;
 
 /**
  * Sửa SP: KHÔNG có `sku` — mã không sửa được (ADR-008 P1). Trường `sku` gửi kèm bị bỏ qua
  * (z.object mặc định loại khóa lạ), nên không thể đổi mã qua đường này.
  */
-export const updateProductSchema = z.object(editableFields);
+export const updateProductSchema = z.object({ ...editableFields, occasion: occasion.optional() });
 export type UpdateProductInput = z.infer<typeof updateProductSchema>;

@@ -27,8 +27,40 @@ describe("T07.2 — service sản phẩm", () => {
   it("tạo SP đủ trường bắt buộc; trường tùy chọn để trống", async () => {
     const { a } = await setup();
     const p = await createProduct({ ...base(a), collectionId: a.collection.id, priceVnd: "1000" });
-    expect(p).toMatchObject({ sku: "NTT001", active: true, priceVnd: 1000, name: null });
+    expect(p).toMatchObject({
+      sku: "NTT001",
+      active: true,
+      priceVnd: 1000,
+      name: null,
+      occasion: "THAN_TAI",
+    });
     expect(p.collectionId).toBe(a.collection.id);
+  });
+
+  it("lưu dịp Valentine và giữ dịp khi sửa không gửi occasion", async () => {
+    const { a } = await setup();
+    const input = base(a);
+    const created = await createProduct({ ...input, occasion: "VALENTINE" });
+    expect(created.occasion).toBe("VALENTINE");
+    const updated = await updateProduct(created.id, { ...input, name: "Tên mới" });
+    expect(updated).toMatchObject({ occasion: "VALENTINE", name: "Tên mới" });
+    await expect(
+      updateProduct(created.id, { ...input, occasion: "THAN_TAI" }),
+    ).resolves.toMatchObject({
+      occasion: "THAN_TAI",
+    });
+  });
+
+  it("từ chối dịp lạ khi tạo hoặc sửa", async () => {
+    const { a } = await setup();
+    const input = base(a);
+    await expect(createProduct({ ...input, occasion: "TET" })).rejects.toMatchObject({
+      code: "PRODUCT_INVALID",
+    });
+    const created = await createProduct(input);
+    await expect(updateProduct(created.id, { ...input, occasion: "TET" })).rejects.toMatchObject({
+      code: "PRODUCT_INVALID",
+    });
   });
 
   it("thiếu Dòng → lỗi; trùng mã (kể cả khác hoa/thường) → lỗi", async () => {
