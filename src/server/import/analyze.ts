@@ -20,6 +20,7 @@ import type {
 } from "@/lib/import-types";
 import { skuSchema } from "@/lib/validation/product";
 import type { SheetRow, WorkbookData } from "./read-workbook";
+import { OCCASION_SHEET_LABELS, parseOccasionCell, type Occasion } from "@/lib/occasion";
 
 /**
  * Kiểm tra & phân loại file nhập theo R3–R15 (T08.7). HÀM THUẦN: nhận dữ liệu file đã đọc và dữ liệu
@@ -43,6 +44,7 @@ export interface RefStore {
 export interface RefProduct {
   id: string;
   sku: string;
+  occasion: Occasion;
   name: string | null;
   brandId: string;
   productLineId: string;
@@ -75,6 +77,7 @@ export interface ReferenceData {
 // ---- Kế hoạch ghi -------------------------------------------------------------------------------
 
 export interface ProductValues {
+  occasion: Occasion;
   name: string | null;
   brandId: string;
   productLineId: string;
@@ -87,8 +90,10 @@ export interface ProductValues {
 export interface NewProductPlan extends ProductValues {
   sku: string;
 }
-export interface ProductUpdatePlan extends ProductValues {
+export interface ProductUpdatePlan extends Omit<ProductValues, "occasion"> {
   id: string;
+  /** Ô trống giữ dịp hiện có ngay tại thời điểm ghi. */
+  occasion?: Occasion;
 }
 export interface QuantityWritePlan {
   /** SP đã có (id) hoặc SP mới tạo trong cùng lần nhập (mã, so khớp không phân biệt hoa/thường). */
@@ -402,6 +407,10 @@ export function analyzeImport(file: WorkbookData, ref: ReferenceData): ImportAna
         else price = n;
       }
 
+      const rawOccasion = c.occasion?.trim();
+      const occasion = rawOccasion ? parseOccasionCell(rawOccasion) : undefined;
+      if (occasion === null) fail("occasion", "Dịp phải là Thần Tài hoặc Valentine");
+
       // Bắt buộc khi tạo mới (P4) / nhất quán nhãn khi đổi nhãn (R9, R13)
       if (!existing) {
         if (c.brand === undefined) fail("brand", "Bắt buộc khi tạo SP mới");
@@ -425,6 +434,7 @@ export function analyzeImport(file: WorkbookData, ref: ReferenceData): ImportAna
       // Giá trị sau khi áp dụng (ô trống = giữ nguyên — R6)
       const next: ProductValues = existing
         ? {
+            occasion: occasion ?? existing.occasion,
             name: name ?? existing.name,
             brandId: brandId ?? existing.brandId,
             productLineId: lineId ?? existing.productLineId,
@@ -435,6 +445,7 @@ export function analyzeImport(file: WorkbookData, ref: ReferenceData): ImportAna
             priceVnd: price ?? existing.priceVnd,
           }
         : {
+            occasion: occasion ?? "THAN_TAI",
             name: name ?? null,
             brandId: brandId!,
             productLineId: lineId!,
@@ -508,6 +519,12 @@ export function analyzeImport(file: WorkbookData, ref: ReferenceData): ImportAna
         display.price(next.priceVnd),
         (old?.priceVnd ?? null) === next.priceVnd,
       );
+      add(
+        "occasion",
+        old ? OCCASION_SHEET_LABELS[old.occasion] : EMPTY,
+        OCCASION_SHEET_LABELS[next.occasion],
+        old?.occasion === next.occasion,
+      );
 
       if (!existing) {
         summary.newProducts++;
@@ -516,7 +533,7 @@ export function analyzeImport(file: WorkbookData, ref: ReferenceData): ImportAna
       } else if (changes.length > 0) {
         summary.changedProducts++;
         productItems.push({ row: r.row, sku: existing.sku, kind: "changed", changes });
-        plan.productUpdates.push({ id: existing.id, ...next });
+        plan.productUpdates.push({ id: existing.id, ...next, occasion: occasion ?? undefined });
       } else {
         summary.unchangedProducts++;
       }

@@ -27,6 +27,7 @@ export async function loadReference(file: WorkbookData, db: Db = prisma): Promis
         select: {
           id: true,
           sku: true,
+          occasion: true,
           name: true,
           brandId: true,
           productLineId: true,

@@ -134,6 +134,7 @@ export async function applyImport(buffer: Buffer, opts: ApplyOptions = {}): Prom
             return {
               id,
               sku: p.sku,
+              occasion: p.occasion,
               name: p.name,
               brandId: p.brandId,
               productLineId: p.productLineId,
@@ -155,13 +156,16 @@ export async function applyImport(buffer: Buffer, opts: ApplyOptions = {}): Prom
           UPDATE product p SET
             name = v.name, brand_id = v.brand_id, product_line_id = v.line_id,
             collection_id = v.collection_id::uuid, material_id = v.material_id::uuid,
-            product_type_id = v.product_type_id::uuid, price_range_id = v.price_range_id::uuid, price_vnd = v.price_vnd, updated_at = now()
+            product_type_id = v.product_type_id::uuid, price_range_id = v.price_range_id::uuid,
+            price_vnd = v.price_vnd, occasion = COALESCE(v.occasion::occasion, p.occasion),
+            updated_at = now()
           FROM unnest(
             ${part.map((p) => p.id)}::uuid[], ${part.map((p) => p.name)}::text[],
             ${part.map((p) => p.brandId)}::uuid[], ${part.map((p) => p.productLineId)}::uuid[],
             ${part.map((p) => p.collectionId)}::text[], ${part.map((p) => p.materialId)}::text[],
-            ${part.map((p) => p.productTypeId)}::text[], ${part.map((p) => p.priceRangeId)}::text[], ${part.map((p) => p.priceVnd)}::int[]
-          ) AS v(id, name, brand_id, line_id, collection_id, material_id, product_type_id, price_range_id, price_vnd)
+            ${part.map((p) => p.productTypeId)}::text[], ${part.map((p) => p.priceRangeId)}::text[],
+            ${part.map((p) => p.priceVnd)}::int[], ${part.map((p) => p.occasion ?? null)}::text[]
+          ) AS v(id, name, brand_id, line_id, collection_id, material_id, product_type_id, price_range_id, price_vnd, occasion)
           WHERE p.id = v.id`;
       }
       opts.onStep?.("products-updated");

@@ -89,9 +89,19 @@ describe("T11.4 — xuất quản trị", () => {
     );
   });
 
-  it("AC3: xuất rồi nhập lại ngay → 0 lỗi, 0 thay đổi", async () => {
+  it("AC3: xuất cả hai dịp rồi nhập lại ngay → 0 lỗi, 0 thay đổi", async () => {
     await seed();
-    const p = await previewImport(await workbookBuffer(await adminTemplate()));
+    await prisma.product.update({ where: { sku: "00789" }, data: { occasion: "VALENTINE" } });
+    const buf = await workbookBuffer(await adminTemplate());
+    const wb = new ExcelJS.Workbook();
+    await wb.xlsx.load(buf as unknown as ArrayBuffer);
+    const sp = wb.getWorksheet("SanPham")!;
+    expect([sp.getCell("J1").value, sp.getCell("J2").value, sp.getCell("J3").value]).toEqual([
+      "Dịp",
+      "Valentine",
+      "Thần Tài",
+    ]);
+    const p = await previewImport(buf);
     expect(p.issues).toEqual([]);
     expect(p.summary).toEqual({
       newProducts: 0,

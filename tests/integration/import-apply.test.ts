@@ -39,7 +39,11 @@ async function xlsx(build: (wb: ExcelJS.Workbook) => void) {
   return Buffer.from(await wb.xlsx.writeBuffer());
 }
 
-const file = (products: (string | number | null)[][], quantities: (string | number | null)[][]) =>
+const file = (
+  products: (string | number | null)[][],
+  quantities: (string | number | null)[][],
+  includeOccasion = false,
+) =>
   xlsx((wb) => {
     const sp = wb.addWorksheet("SanPham");
     sp.addRow([
@@ -51,6 +55,7 @@ const file = (products: (string | number | null)[][], quantities: (string | numb
       "Tuổi vàng",
       "Khung giá",
       "Giá bán lẻ",
+      ...(includeOccasion ? ["Dịp"] : []),
     ]);
     products.forEach((r) => sp.addRow(r));
     const sl = wb.addWorksheet("SoLuong");
@@ -59,6 +64,58 @@ const file = (products: (string | number | null)[][], quantities: (string | numb
   });
 
 describe("T08.9 — áp dụng trong một transaction", () => {
+  it("file cũ và ô Dịp trống giữ dịp hiện có, SP mới mặc định Thần Tài", async () => {
+    const t = await seed();
+    await prisma.product.update({ where: { id: t.p.id }, data: { occasion: "VALENTINE" } });
+    expect(await applyImport(await file([["AK0001"]], []))).toEqual({
+      newProducts: 0,
+      updatedProducts: 0,
+      quantityRows: 0,
+    });
+    expect(await prisma.product.findUniqueOrThrow({ where: { id: t.p.id } })).toMatchObject({
+      occasion: "VALENTINE",
+    });
+
+    const blank = await file(
+      [
+        ["AK0001", "Tên mới"],
+        ["MOI01", null, t.b.name, t.lac.name],
+      ],
+      [],
+      true,
+    );
+    expect(await applyImport(blank)).toEqual({
+      newProducts: 1,
+      updatedProducts: 1,
+      quantityRows: 0,
+    });
+    expect(await prisma.product.findMany({ orderBy: { sku: "asc" } })).toMatchObject([
+      { sku: "AK0001", name: "Tên mới", occasion: "VALENTINE" },
+      { sku: "MOI01", occasion: "THAN_TAI" },
+    ]);
+  });
+
+  it("ghi dịp Valentine cho cả SP mới và SP được đổi dịp", async () => {
+    const t = await seed();
+    const buf = await file(
+      [
+        ["AK0001", null, null, null, null, null, null, null, "Valentine"],
+        ["MOI01", null, t.b.name, t.lac.name, null, null, null, null, "Valentine"],
+      ],
+      [],
+      true,
+    );
+    expect(await applyImport(buf)).toEqual({
+      newProducts: 1,
+      updatedProducts: 1,
+      quantityRows: 0,
+    });
+    expect(await prisma.product.findMany({ orderBy: { sku: "asc" } })).toMatchObject([
+      { sku: "AK0001", occasion: "VALENTINE" },
+      { sku: "MOI01", occasion: "VALENTINE" },
+    ]);
+  });
+
   it("tạo SP mới, cập nhật SP đổi, ghi đè SL; ô trống giữ nguyên (AC2, AC3)", async () => {
     const t = await seed();
     const buf = await file(

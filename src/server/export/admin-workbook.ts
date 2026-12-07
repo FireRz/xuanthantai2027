@@ -1,4 +1,5 @@
 import type { Writable } from "node:stream";
+import { OCCASION_SHEET_LABELS } from "@/lib/occasion";
 import ExcelJS from "exceljs";
 import {
   LIST_COLUMNS,
@@ -22,6 +23,7 @@ export type WorkbookLists = Record<ListKey, string[]>;
 
 export interface ProductSheetRow {
   sku: string;
+  occasion: string;
   name: string | null;
   brand: string;
   line: string;
@@ -56,6 +58,7 @@ export const EMPTY_LISTS: WorkbookLists = {
   productType: [],
   priceRange: [],
   store: [],
+  occasion: Object.values(OCCASION_SHEET_LABELS),
 };
 
 const XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
@@ -75,6 +78,7 @@ const PRODUCT_LIST_COLUMNS: Partial<Record<(typeof PRODUCT_COLUMNS)[number]["key
   material: "material",
   productType: "productType",
   priceRange: "priceRange",
+  occasion: "occasion",
 };
 
 const colLetter = (index1: number) => String.fromCharCode(64 + index1);
@@ -99,17 +103,19 @@ function addListValidation(
   const formula = listFormula(key, lists[key].length);
   if (!formula) return;
   const L = colLetter(column);
+  const fixedOccasion = key === "occasion";
   // Kiểu của exceljs không khai báo `dataValidations` trên worksheet (có ở runtime, cả chế độ stream).
   (ws as unknown as DataValidationHost).dataValidations.add(`${L}2:${L}${VALIDATION_ROWS + 1}`, {
     type: "list",
     allowBlank: true,
     formulae: [formula],
-    // Cảnh báo (không chặn): giá trị đang ẩn trên web vẫn nhập lại được; lỗi thật do bước xem trước báo.
+    // Danh mục có thể nhập lại giá trị đang ẩn. Dịp chỉ chấp nhận hai giá trị cố định.
     showErrorMessage: true,
-    errorStyle: "warning",
-    errorTitle: "Giá trị chưa có trong danh sách",
-    error:
-      "Giá trị này chưa có trên web. Khi nhập file, hệ thống sẽ tự tạo mới (xem ở bước xem trước).",
+    errorStyle: fixedOccasion ? "stop" : "warning",
+    errorTitle: fixedOccasion ? "Dịp không hợp lệ" : "Giá trị chưa có trong danh sách",
+    error: fixedOccasion
+      ? "Dịp phải là Thần Tài hoặc Valentine"
+      : "Giá trị này chưa có trên web. Khi nhập file, hệ thống sẽ tự tạo mới (xem ở bước xem trước).",
     showInputMessage: true,
     prompt,
   });
@@ -212,6 +218,8 @@ export async function writeAdminWorkbook(
             return p.productType ?? "";
           case "priceRange":
             return p.priceRange ?? "";
+          case "occasion":
+            return p.occasion;
           case "price":
             return p.price;
         }

@@ -32,7 +32,8 @@ export type ProductKey =
   | "material"
   | "productType"
   | "priceRange"
-  | "price";
+  | "price"
+  | "occasion";
 export type QuantityKey = "sku" | "store" | "ordered" | "received" | "sold" | "stock";
 
 export const PRODUCT_COLUMNS: readonly TemplateColumn<ProductKey>[] = [
@@ -99,6 +100,13 @@ export const PRODUCT_COLUMNS: readonly TemplateColumn<ProductKey>[] = [
     requiredColumn: false,
     help: "Tùy chọn. Số nguyên VND ≥ 0 (VD 12500000). Để trống = giữ nguyên.",
   },
+  {
+    key: "occasion",
+    header: "Dịp",
+    width: 16,
+    requiredColumn: false,
+    help: "Tùy chọn. Thần Tài hoặc Valentine. Để trống = giữ nguyên (SP mới: Thần Tài).",
+  },
 ];
 
 export const QUANTITY_COLUMNS: readonly TemplateColumn<QuantityKey>[] = [
@@ -155,6 +163,7 @@ export const LIST_COLUMNS = [
   { key: "productType", header: "Chủng loại" },
   { key: "priceRange", header: "Khung giá" },
   { key: "store", header: "Mã cửa hàng" },
+  { key: "occasion", header: "Dịp" },
 ] as const;
 export type ListKey = (typeof LIST_COLUMNS)[number]["key"];
 

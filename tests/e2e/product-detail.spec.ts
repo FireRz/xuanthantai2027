@@ -42,7 +42,7 @@ test.describe("T05.3 popup chi tiết", () => {
     await page.goto("/?view=list");
     const row = page.getByTestId("product-row").nth(1);
     const sku = (await row.getAttribute("data-sku"))!;
-    await row.click({ position: { x: 5, y: 5 } });
+    await row.getByRole("cell").first().click();
     await expect(page.getByTestId("product-detail")).toHaveAttribute("data-sku", sku);
   });
 });

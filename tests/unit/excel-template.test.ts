@@ -31,6 +31,7 @@ describe("T08.3 — định nghĩa mẫu Excel", () => {
       "Chủng loại",
       "Khung giá",
       "Giá bán lẻ",
+      "Dịp",
     ]);
   });
 
@@ -56,7 +57,7 @@ describe("T08.3 — định nghĩa mẫu Excel", () => {
     ]);
   });
 
-  it("danh sách chọn: nhãn, dòng, BST, tuổi vàng, chủng loại, khung giá, mã cửa hàng", () => {
+  it("danh sách chọn có cột dịp sau mã cửa hàng", () => {
     expect(LIST_COLUMNS.map((c) => c.key)).toEqual([
       "brand",
       "line",
@@ -65,6 +66,7 @@ describe("T08.3 — định nghĩa mẫu Excel", () => {
       "productType",
       "priceRange",
       "store",
+      "occasion",
     ]);
   });
 

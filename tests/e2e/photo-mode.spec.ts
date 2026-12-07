@@ -84,6 +84,7 @@ test.describe("chế độ Chỉ xem hình", () => {
     // Không chờ "load": máy chủ dev biên dịch lần đầu có thể lâu hơn lúc gợi ý tự tắt (9 giây).
     await page.goto("/", { waitUntil: "commit" });
     await expect(page.getByTestId("photo-hint")).toBeVisible({ timeout: 25_000 });
+    await expect(cards(page).first()).toBeVisible();
     await page.evaluate(() => window.scrollTo(0, 800));
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
     await expect(page.getByTestId("photo-hint")).toBeVisible();

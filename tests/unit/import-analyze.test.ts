@@ -35,6 +35,7 @@ function ref(): ReferenceData {
       {
         id: "p1",
         sku: "AK0001",
+        occasion: "THAN_TAI",
         name: "Nhẫn A",
         brandId: B1,
         productLineId: "l1",
@@ -47,6 +48,7 @@ function ref(): ReferenceData {
       {
         id: "p2",
         sku: "AK0002",
+        occasion: "THAN_TAI",
         name: null,
         brandId: B1,
         productLineId: "l1",
@@ -83,6 +85,23 @@ function file(
 const run = (f: WorkbookData, r = ref()) => analyzeImport(f, r);
 const reasons = (f: WorkbookData, r = ref()) =>
   run(f, r).issues.map((i) => `${i.sheet}|${i.row}|${i.column}|${i.reason}`);
+
+it.each([
+  [" valentine ", "VALENTINE"],
+  ["THẦN TÀI", "THAN_TAI"],
+  ["Thần Tài".normalize("NFD"), "THAN_TAI"],
+  ["Xuân  Thần Tài", "THAN_TAI"],
+])("đọc giá trị dịp %s trong file", (occasion, expected) => {
+  const a = run(file([prod(2, { sku: "NEW1", brand: "Phúc Lộc", line: "Nhẫn", occasion })]));
+  expect(a.issues).toEqual([]);
+  expect(a.plan.newProducts[0].occasion).toBe(expected);
+});
+
+it("giá trị dịp lạ báo lỗi đúng dòng và cột", () => {
+  expect(reasons(file([prod(2, { sku: "AK0001", occasion: "Tết" })]))).toEqual([
+    "SanPham|2|Dịp|Dịp phải là Thần Tài hoặc Valentine",
+  ]);
+});
 
 describe("T08.7 — phân loại (AC4)", () => {
   it("SP mới, SP thay đổi, không đổi, dòng SL thay đổi, không đổi", () => {

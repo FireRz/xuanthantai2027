@@ -71,7 +71,7 @@ Go-live **trong 6–8 tuần** (Q-21) → mục tiêu **2026-12-18**, hạn chó
 | BR-17 | Ô trống trong file = giữ nguyên | R6 |
 | BR-18 | Không xóa, chỉ ẩn; ẩn nhãn/dòng/BST/chất liệu → SP thuộc nó ẩn theo | Q-23, bổ sung |
 | BR-19 | Giá bán lẻ công khai, một giá mỗi SP | Bổ sung |
-| BR-20 | Chỉ một mùa; không lưu lịch sử thay đổi | Q-16, Q-17 |
+| BR-20 | Hai dịp Xuân Thần Tài và Valentine. Mỗi mã SP thuộc một dịp. Không lưu lịch sử thay đổi. | Q-16, Q-17, [thiết kế tab Valentine](docs/superpowers/specs/2026-12-07-valentine-tab-design.md) |
 
 Chi tiết: [ADR-002](docs/decisions/ADR-002-quantity-model.md), [ADR-003](docs/decisions/ADR-003-classification.md), [ADR-004](docs/decisions/ADR-004-auth.md), [ADR-006](docs/decisions/ADR-006-import-and-images.md), [ADR-007](docs/decisions/ADR-007-display-filter-sort.md), [ADR-008](docs/decisions/ADR-008-product-data-rules.md).
 

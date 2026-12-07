@@ -10,6 +10,8 @@ Không cần đăng nhập. Mở đường link được gửi; dùng được t
 
 ### A1. Xem danh mục
 
+- Chọn tab **Xuân Thần Tài** hoặc **Valentine** ngay dưới banner. Link cũ mở Xuân Thần Tài. Thêm `?dip=valentine` vào đường dẫn trang chủ để chia sẻ tab Valentine. Danh mục, trang phân tích và file Excel người xem đều hiển thị số liệu theo dịp đang chọn.
+- Khi đổi tab, cửa hàng, khu vực, kiểu xem và chế độ **Chỉ xem hình** được giữ. Bộ lọc nhóm và mã tìm được xóa.
 - Trang chủ hiện các sản phẩm (SP): ảnh, mã, tên, tuổi vàng, giá bán lẻ, số lượng **Đặt / Về / Còn thiếu**, tỷ lệ về và nhãn trạng thái màu.
 - Nút **Lưới** / **Bảng** đổi cách hiển thị. Cuối danh sách bấm **Xem thêm** để tải tiếp.
 - Bấm vào một SP để mở cửa sổ chi tiết: ảnh lớn và bảng số lượng **theo từng cửa hàng**. Bấm **Đóng** để quay lại.
@@ -107,12 +109,13 @@ Trang **Danh mục** có hướng dẫn từng bước và đánh dấu bước 
 ### B3. Nhập Excel
 
 1. Vào **Nhập Excel → Tải file mẫu**. File có sheet:
-   - **SanPham** — mỗi SP một dòng: Mã SP, Tên SP, Nhãn hàng, Dòng hàng, Bộ sưu tập, Tuổi vàng, Chủng loại, Khung giá, Giá bán lẻ.
+   - **SanPham** — mỗi SP một dòng: Mã SP, Tên SP, Nhãn hàng, Dòng hàng, Bộ sưu tập, Tuổi vàng, Chủng loại, Khung giá, Giá bán lẻ, Dịp.
    - **SoLuong** — mỗi cặp (SP, cửa hàng) một dòng: Mã SP, Mã cửa hàng, SL đặt, SL đã về.
-   - **HuongDan** — giải thích từng cột. Các cột Nhãn, Dòng, BST, Tuổi vàng, Chủng loại, Khung giá, Mã cửa hàng có ô chọn từ danh sách.
+   - **HuongDan** — giải thích từng cột. Các cột Nhãn, Dòng, BST, Tuổi vàng, Chủng loại, Khung giá, Dịp và Mã cửa hàng có ô chọn từ danh sách.
 2. Điền file, lưu dạng **.xlsx**. Quy tắc:
    - Mã SP không trùng, không có khoảng trắng; mã chưa có trên web → tạo SP mới (SP mới cần Nhãn hàng và Dòng hàng).
    - Dòng phải thuộc đúng nhãn của SP; BST cũng vậy.
+   - Cột **Dịp** nhận **Thần Tài** hoặc **Valentine**. Nếu để trống hoặc dùng file cũ chưa có cột này, SP hiện có giữ dịp đã lưu và SP mới mặc định Thần Tài.
    - Số lượng là số nguyên ≥ 0; SL về được phép lớn hơn SL đặt.
    - **Ô để trống = giữ nguyên**. Muốn về 0 thì gõ 0. Giá trị có trong file **ghi đè** số cũ.
    - Cửa hàng chưa có trên web sẽ báo lỗi → tạo ở **Danh mục** trước. Nhãn, dòng, BST, tuổi vàng, khung giá chưa có sẽ được tự tạo khi áp dụng (bản xem trước liệt kê sẵn).
@@ -131,7 +134,7 @@ Trang **Danh mục** có hướng dẫn từng bước và đánh dấu bước 
 
 ### B5. Thêm / sửa từng sản phẩm
 
-**Sản phẩm → Thêm sản phẩm** (hoặc bấm vào một SP để sửa): chọn Nhãn trước rồi mới chọn được Dòng và BST của nhãn đó; bấm **Lưu thay đổi**. Lọc danh sách theo **Đang hiện / Đang ẩn**.
+Vào **Sản phẩm → Thêm sản phẩm** hoặc bấm vào một SP để sửa. Chọn **Dịp** và **Nhãn hàng**, rồi chọn Dòng và BST nếu có. Bấm **Thêm sản phẩm** hoặc **Lưu thay đổi**. Danh sách cho phép lọc theo dịp và trạng thái **Đang hiện / Đang ẩn**.
 
 ### B6. Sửa nhanh số lượng
 

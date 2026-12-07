@@ -61,6 +61,7 @@ describe("T08.5 — file mẫu Excel", () => {
       productType: ["Dây chuyền", "Nhẫn trơn"],
       priceRange: ["< 1tr", "2tr < 5tr"],
       store: ["CH01", "CH02"],
+      occasion: ["Thần Tài", "Valentine"],
     });
     const buf = await workbookBuffer(data);
     const wb = new ExcelJS.Workbook();
@@ -92,10 +93,22 @@ describe("T08.5 — file mẫu Excel", () => {
     expect(slRules[0][1]).toBe("DanhMuc!$G$2:$G$3");
   });
 
-  it("DB trống: vẫn tạo được file mẫu (không có ô chọn)", async () => {
+  it("DB trống: file mẫu vẫn có hai lựa chọn dịp và chặn giá trị lạ", async () => {
     const buf = await workbookBuffer(await templateData());
     const wb = new ExcelJS.Workbook();
     await wb.xlsx.load(buf as unknown as ArrayBuffer);
-    expect(wb.getWorksheet("SanPham")).toBeDefined();
+    expect(wb.getWorksheet("SanPham")!.getCell("J2").dataValidation).toMatchObject({
+      type: "list",
+      allowBlank: true,
+      showErrorMessage: true,
+      errorStyle: "stop",
+      error: "Dịp phải là Thần Tài hoặc Valentine",
+      formulae: ["DanhMuc!$H$2:$H$3"],
+    });
+    const lists = wb.getWorksheet("DanhMuc")!;
+    expect([lists.getCell("H2").value, lists.getCell("H3").value]).toEqual([
+      "Thần Tài",
+      "Valentine",
+    ]);
   });
 });

@@ -1,4 +1,5 @@
 import { prisma } from "@/server/db";
+import { OCCASION_SHEET_LABELS } from "@/lib/occasion";
 import type {
   AdminWorkbookData,
   ProductSheetRow,
@@ -41,6 +42,7 @@ export async function loadWorkbookLists(): Promise<WorkbookLists> {
     // Khung giá giữ thứ tự theo khoảng giá (ADR-010 K3), không xếp chữ cái.
     priceRange: ranges.map((x) => x.name),
     store: stores.map((x) => x.code),
+    occasion: Object.values(OCCASION_SHEET_LABELS),
   };
 }
 
@@ -63,6 +65,7 @@ async function* exportProducts(): AsyncGenerator<ProductSheetRow> {
       ...(cursor ? { skip: 1, cursor: { sku: cursor } } : {}),
       select: {
         sku: true,
+        occasion: true,
         name: true,
         priceVnd: true,
         brand: { select: { name: true } },
@@ -78,6 +81,7 @@ async function* exportProducts(): AsyncGenerator<ProductSheetRow> {
     for (const p of batch) {
       yield {
         sku: p.sku,
+        occasion: OCCASION_SHEET_LABELS[p.occasion],
         name: p.name,
         brand: p.brand.name,
         line: p.productLine.name,
