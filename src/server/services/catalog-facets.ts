@@ -40,7 +40,7 @@ export interface FacetCounts {
 }
 
 export type FacetParams = Pick<CatalogParams, "store" | "all" | "q"> &
-  Partial<Pick<CatalogParams, "kv" | "brand" | "line" | "col" | "mat" | "typ" | "pr">>;
+  Partial<Pick<CatalogParams, "kv" | "brand" | "line" | "col" | "mat" | "typ" | "pr" | "dip">>;
 
 type CountRow = { id: string | null; n: number };
 const toMap = (rows: CountRow[]) => new Map<string | null, number>(rows.map((r) => [r.id, r.n]));
@@ -57,6 +57,7 @@ const toMap = (rows: CountRow[]) => new Map<string | null, number>(rows.map((r) 
 export async function getFacetCounts(params: FacetParams): Promise<FacetCounts> {
   const store = await findScope(params);
   const filters: FilterInput = {
+    dip: params.dip,
     q: params.q,
     brand: params.brand,
     line: params.line,

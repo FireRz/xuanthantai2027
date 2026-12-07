@@ -5,6 +5,7 @@
  * Id nhãn/dòng/BST/tuổi vàng là UUID; cửa hàng theo mã.
  */
 import { z } from "zod";
+import type { Occasion } from "./occasion";
 
 export const SORTS = ["sku", "updated", "price_asc", "price_desc", "shortage", "sold"] as const;
 export type Sort = (typeof SORTS)[number];
@@ -26,6 +27,7 @@ export const PAGE_SIZE = 24;
 const MAX_SHOWN = 3000;
 
 export interface CatalogParams {
+  dip: Occasion;
   brand: string[];
   line: string[];
   /** Id BST hoặc NO_COLLECTION. */
@@ -70,6 +72,7 @@ const listOf = (accept: (s: string) => boolean) =>
   });
 
 const schema = z.object({
+  dip: single.transform((v): Occasion => (v === "valentine" ? "VALENTINE" : "THAN_TAI")),
   brand: listOf(isId),
   line: listOf(isId),
   col: listOf((s) => s === NO_COLLECTION || isId(s)),
@@ -115,6 +118,7 @@ export function buildCatalogQuery(p: Partial<CatalogParams>): string {
   if (p.sp) u.set("sp", p.sp);
   if (p.photo) u.set("xem", "hinh");
   if (p.n && p.n > PAGE_SIZE) u.set("n", String(p.n));
+  if (p.dip === "VALENTINE") u.set("dip", "valentine");
   const s = u.toString();
   return s ? `?${s}` : "";
 }

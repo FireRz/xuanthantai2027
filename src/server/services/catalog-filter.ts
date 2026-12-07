@@ -7,7 +7,7 @@ import { visibleProductSql } from "@/server/repositories/visibility";
 export type GroupFilter = "brand" | "line" | "col" | "mat" | "typ" | "pr";
 
 export type FilterInput = Pick<CatalogParams, "q"> &
-  Partial<Pick<CatalogParams, "brand" | "line" | "col" | "mat" | "typ" | "pr">>;
+  Partial<Pick<CatalogParams, "brand" | "line" | "col" | "mat" | "typ" | "pr" | "dip">>;
 
 /** Phạm vi số liệu: một cửa hàng (`id`) hoặc một khu vực (tổng các cửa hàng đang hiện trong khu vực). */
 export type ScopeStore = { id: string } | { region: string };
@@ -48,7 +48,7 @@ export function buildWhere(
   f: FilterInput,
   opts: { store: ScopeStore | null; all: boolean; omit?: GroupFilter | "store" },
 ): Prisma.Sql[] {
-  const where: Prisma.Sql[] = [visibleProductSql];
+  const where = [visibleProductSql, Prisma.sql`p.occasion = ${f.dip ?? "THAN_TAI"}::occasion`];
 
   if (opts.store && !opts.all && opts.omit !== "store") {
     where.push(Prisma.sql`COALESCE(q.qty_ordered, 0) > 0`);

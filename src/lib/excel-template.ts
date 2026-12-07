@@ -2,6 +2,9 @@
  * Định nghĩa mẫu Excel dùng chung cho tạo mẫu, nhập (F08) và xuất quản trị (F11) — ADR-006, ADR-010.
  * Sửa tên sheet / cột ở đây là đổi cả ba nơi cùng lúc, nên file xuất luôn nhập lại được.
  */
+import { normalizeText } from "./normalize-text";
+
+export { normalizeText };
 
 export const SHEET_PRODUCTS = "SanPham";
 export const SHEET_QUANTITIES = "SoLuong";
@@ -157,14 +160,6 @@ export type ListKey = (typeof LIST_COLUMNS)[number]["key"];
 
 /** Số dòng dữ liệu được gắn ô chọn (ngoài dữ liệu hiện có còn chỗ nhập thêm). */
 export const VALIDATION_ROWS = 10_000;
-
-/**
- * Chuẩn hóa chuỗi để so khớp (R15): bỏ khoảng trắng thừa, không phân biệt hoa/thường,
- * và gộp dạng Unicode (chữ Việt gõ trên Mac có thể ở dạng tổ hợp).
- */
-export function normalizeText(s: string): string {
-  return s.normalize("NFC").trim().replace(/\s+/g, " ").toLocaleLowerCase("vi");
-}
 
 export const normalizeHeader = normalizeText;
 

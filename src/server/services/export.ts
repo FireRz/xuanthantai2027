@@ -1,7 +1,9 @@
 import { listProducts, type ProductListItem, type Scope } from "./catalog";
 import type { CatalogParams } from "@/lib/catalog-params";
+import type { Occasion } from "@/lib/occasion";
 
 export interface ViewerExport {
+  dip: Occasion;
   items: ProductListItem[];
   scope: Scope;
   /** Thời điểm xuất (ghi vào tiêu đề file). */
@@ -14,9 +16,11 @@ export interface ViewerExport {
  */
 export async function viewerList(
   params: Pick<CatalogParams, "store" | "all" | "q"> &
-    Partial<Pick<CatalogParams, "brand" | "line" | "col" | "mat" | "typ" | "pr" | "sort">>,
+    Partial<
+      Pick<CatalogParams, "brand" | "line" | "col" | "mat" | "typ" | "pr" | "sort" | "kv" | "dip">
+    >,
   now: Date = new Date(),
 ): Promise<ViewerExport> {
   const { items, scope } = await listProducts({ ...params, limit: null, offset: 0 });
-  return { items, scope, exportedAt: now };
+  return { items, scope, dip: params.dip ?? "THAN_TAI", exportedAt: now };
 }

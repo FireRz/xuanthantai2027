@@ -1,0 +1,2 @@
+CREATE TYPE "occasion" AS ENUM ('THAN_TAI', 'VALENTINE');
+ALTER TABLE "product" ADD COLUMN "occasion" "occasion" NOT NULL DEFAULT 'THAN_TAI';

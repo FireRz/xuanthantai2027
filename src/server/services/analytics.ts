@@ -13,7 +13,7 @@ export type AnalyticsParams = Pick<
   CatalogParams,
   "brand" | "line" | "col" | "mat" | "typ" | "pr" | "store" | "all" | "q"
 > &
-  Partial<Pick<CatalogParams, "kv">>;
+  Partial<Pick<CatalogParams, "kv" | "dip">>;
 
 export interface AnalyticsTotals {
   products: number;

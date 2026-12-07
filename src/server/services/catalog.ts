@@ -64,7 +64,9 @@ type Row = {
 };
 
 type ListParams = Pick<CatalogParams, "store" | "all" | "q"> &
-  Partial<Pick<CatalogParams, "kv" | "brand" | "line" | "col" | "mat" | "typ" | "pr" | "sort">> & {
+  Partial<
+    Pick<CatalogParams, "kv" | "brand" | "line" | "col" | "mat" | "typ" | "pr" | "sort" | "dip">
+  > & {
     /** Số SP lấy về (mặc định 24); `null` = không giới hạn (dùng khi xuất Excel). */
     limit?: number | null;
     offset?: number;

@@ -107,11 +107,19 @@ model Store {
   @@map("store")
 }
 
+enum Occasion {
+  THAN_TAI
+  VALENTINE
+
+  @@map("occasion")
+}
+
 model Product {
   id            String            @id @default(uuid()) @db.Uuid
   /// Không sửa sau khi tạo (ADR-008 P1).
   sku           String            @unique
   name          String?
+  occasion      Occasion          @default(THAN_TAI)
   brandId       String            @map("brand_id") @db.Uuid
   productLineId String            @map("product_line_id") @db.Uuid
   collectionId  String?           @map("collection_id") @db.Uuid

@@ -12,6 +12,7 @@ const ID = "0f8fad5b-d9cb-469f-a165-70867728950e";
 describe("parseCatalogParams", () => {
   it("không có tham số → mặc định: Lưới, Mã A→Z, tổng hệ thống", () => {
     expect(parseCatalogParams({})).toEqual({
+      dip: "THAN_TAI",
       brand: [],
       line: [],
       col: [],
@@ -114,6 +115,7 @@ describe("T04.2 — bộ đọc/ghi URL cho đủ 5 bộ lọc", () => {
     const url = `?brand=${B1},${B2}&line=${ID}&col=${ID},none&mat=${B1}&typ=${ID},rác&pr=${B2},rác&kv=2&store=CH01&all=1&q=ntt&sort=shortage&view=list&sp=NTT001&n=48`;
     const p = parseCatalogParams(Object.fromEntries(new URLSearchParams(url)));
     expect(p).toEqual({
+      dip: "THAN_TAI",
       brand: [B1, B2],
       line: [ID],
       col: [ID, "none"],
@@ -187,4 +189,11 @@ describe("visibleSorts", () => {
     expect(r).not.toContain("sold");
     expect(r).toContain("sku");
   });
+});
+it("đọc và ghi tham số dịp", () => {
+  expect(parseCatalogParams({}).dip).toBe("THAN_TAI");
+  expect(parseCatalogParams({ dip: "abc" }).dip).toBe("THAN_TAI");
+  expect(parseCatalogParams({ dip: "valentine" }).dip).toBe("VALENTINE");
+  expect(buildCatalogQuery({ dip: "THAN_TAI" })).toBe("");
+  expect(buildCatalogQuery({ dip: "VALENTINE", n: 48 })).toBe("?n=48&dip=valentine");
 });
