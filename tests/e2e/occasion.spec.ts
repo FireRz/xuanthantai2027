@@ -14,6 +14,26 @@ test("mở danh mục Thần Tài theo mặc định và đổi sang Valentine",
   await expect(page.getByRole("heading", { name: "Valentine 2027", exact: true })).toHaveCount(1);
 });
 
+test("đổi dịp sau khi cuộn giữ hàng tab tại vị trí cũ", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByTestId("scope-label")).toBeVisible();
+  const tabs = page.getByTestId("occasion-tabs");
+  await page.evaluate(() => window.scrollTo({ top: 80, behavior: "instant" }));
+  const scrollY = () => page.evaluate(() => window.scrollY);
+  const tabTop = () => tabs.evaluate((nav) => nav.getBoundingClientRect().top);
+  const before = await tabTop();
+  expect(await scrollY()).toBe(80);
+
+  for (const name of ["Valentine", "Xuân Thần Tài"]) {
+    const tab = tabs.getByRole("link", { name });
+    await tab.click();
+    await expect(tab).toHaveAttribute("aria-current", "page");
+    await expect(page.getByTestId("scope-label")).toBeVisible();
+    expect(await scrollY()).toBe(80);
+    expect(await tabTop()).toBeCloseTo(before, 0);
+  }
+});
+
 test("xóa lọc vẫn ở dịp Valentine", async ({ page }) => {
   await page.goto("/?dip=valentine&q=khongco");
   await page.getByTestId("empty-state").getByRole("link", { name: "Xóa lọc" }).click();
