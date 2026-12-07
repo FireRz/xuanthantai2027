@@ -21,7 +21,7 @@ export function OccasionTabs({
     <nav
       aria-label="Dịp"
       data-testid="occasion-tabs"
-      className="mx-auto flex max-w-7xl gap-2 px-4 py-3 sm:px-6"
+      className="border-line flex justify-center gap-9 border-b px-4"
     >
       {OCCASIONS.map((dip) => (
         <Link
@@ -29,7 +29,7 @@ export function OccasionTabs({
           href={occasionHref(params, dip, path, keep)}
           prefetch={false}
           aria-current={params.dip === dip ? "page" : undefined}
-          className="border-line text-navy hover:bg-gold-soft focus-visible:outline-brand aria-[current=page]:border-brand-dark aria-[current=page]:bg-brand-dark inline-flex min-h-11 flex-1 items-center justify-center rounded-lg border bg-white px-3 text-center text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 aria-[current=page]:text-white sm:max-w-48"
+          className="font-display text-ink-muted hover:text-brand-dark focus-visible:outline-brand aria-[current=page]:border-gold aria-[current=page]:text-brand-dark inline-flex min-h-12 items-center border-b-[3px] border-transparent py-2 text-center text-[19px] leading-snug font-semibold focus-visible:outline-2 focus-visible:outline-offset-[-2px]"
         >
           {OCCASION_TAB_LABELS[dip]}
         </Link>
