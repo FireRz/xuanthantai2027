@@ -14,7 +14,7 @@ export async function GET(req: Request) {
     const params = parseCatalogParams(raw);
     if (!params.sp) return Response.json({ error: "missing sp" }, { status: 400 });
     const [detail, neighbors] = await Promise.all([
-      getProductDetail(params.sp, params.store, params.kv),
+      getProductDetail(params.sp, params.store, params.kv, params.dip),
       getProductNeighbors(params, params.sp),
     ]);
     if (!detail) return Response.json({ error: "not found" }, { status: 404 });

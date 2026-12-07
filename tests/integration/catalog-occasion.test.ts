@@ -1,4 +1,5 @@
 import { afterAll, beforeEach, expect, it } from "vitest";
+import { GET as productView } from "@/app/api/product-view/route";
 import { parseCatalogParams } from "@/lib/catalog-params";
 import { prisma } from "@/server/db";
 import { getAnalyticsSummary, getGroupBreakdown } from "@/server/services/analytics";
@@ -38,4 +39,9 @@ it("tách sản phẩm và số liệu theo dịp trong danh mục, phân tích 
   ]);
   expect(await getProductNeighbors(params, "VL1")).toMatchObject({ total: 1 });
   expect(await viewerList(params)).toMatchObject({ dip: "VALENTINE", items: [{ sku: "VL1" }] });
+
+  const wrongDip = new Request("http://localhost/api/product-view?sp=TT1&dip=valentine");
+  expect((await productView(wrongDip)).status).toBe(404);
+  const sameDip = new Request("http://localhost/api/product-view?sp=VL1&dip=valentine");
+  expect((await productView(sameDip)).status).toBe(200);
 });

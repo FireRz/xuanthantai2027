@@ -13,6 +13,7 @@ import { CatalogNavProvider } from "@/components/catalog/catalog-nav";
 import { AllProductsSwitch } from "@/components/catalog/catalog-toolbar";
 import { FilterBar } from "@/components/catalog/filter-bar";
 import { Logo } from "@/components/catalog/logo";
+import { OccasionTabs } from "@/components/catalog/occasion-tabs";
 import {
   ProductDetailFallback,
   ProductDetailSection,
@@ -22,11 +23,13 @@ import { StoreBar } from "@/components/catalog/store-bar";
 import { GROUP_DIM_LABELS, parseGroupDim } from "@/lib/analytics-params";
 import {
   PAGE_SIZE,
+  buildCatalogQuery,
   parseCatalogParams,
   pruneInvalidSelections,
   type CatalogParams,
   type RawSearchParams,
 } from "@/lib/catalog-params";
+import { OCCASION_TITLES, type Occasion } from "@/lib/occasion";
 import { hasViewerAccess, isViewerPasswordSet } from "@/server/auth/viewer-pass";
 import { regionLabel } from "@/lib/region";
 import { prisma } from "@/server/db";
@@ -57,10 +60,11 @@ export default async function AnalyticsPage({
   searchParams: Promise<RawSearchParams>;
 }) {
   const raw = await searchParams;
+  const catalog = parseCatalogParams(raw);
   if (!(await hasViewerAccess())) {
     const open = await isViewerPasswordSet();
     return (
-      <GateCard>
+      <GateCard occasion={catalog.dip}>
         {open ? (
           <ViewerPasswordForm next={currentQuery(raw)} />
         ) : (
@@ -79,7 +83,7 @@ export default async function AnalyticsPage({
   // Chỉ dùng bộ lọc và phạm vi cửa hàng của danh mục; sắp xếp, kiểu xem, số SP, chế độ hình
   // không có nghĩa ở đây (popup SP sắp trước/sau theo Mã A→Z và luôn hiện số).
   const parsed: CatalogParams = {
-    ...parseCatalogParams(raw),
+    ...catalog,
     sort: "sku",
     view: "grid",
     n: PAGE_SIZE,
@@ -114,13 +118,11 @@ export default async function AnalyticsPage({
       ? `${regionLabel(region)}${suffix}`
       : "Tất cả cửa hàng";
 
+  const keep = dim === "brand" ? "" : `nhom=${dim}`;
   return (
-    <CatalogNavProvider
-      params={params}
-      path="/phan-tich"
-      keep={dim === "brand" ? "" : `nhom=${dim}`}
-    >
-      <AnalyticsHeader />
+    <CatalogNavProvider params={params} path="/phan-tich" keep={keep}>
+      <AnalyticsHeader occasion={params.dip} />
+      <OccasionTabs params={params} path="/phan-tich" keep={keep} />
       <StoreBar stores={stores} showPhotoSwitch={false} />
       <main className="mx-auto max-w-7xl px-4 pb-16 sm:px-6">
         <section id="san-pham" className="scroll-mt-24 pt-6 md:pt-8" aria-label="Bộ lọc">
@@ -156,7 +158,7 @@ export default async function AnalyticsPage({
                 Không có sản phẩm phù hợp
               </p>
               <Link
-                href={analyticsHref(parseCatalogParams({}), dim)}
+                href={analyticsHref({ ...parseCatalogParams({}), dip: params.dip }, dim)}
                 scroll={false}
                 prefetch={false}
                 data-testid="analytics-clear"
@@ -200,7 +202,7 @@ export default async function AnalyticsPage({
       )}
       <BackToTop />
       <Suspense fallback={null}>
-        <SiteFooter />
+        <SiteFooter occasion={params.dip} />
       </Suspense>
     </CatalogNavProvider>
   );
@@ -232,7 +234,7 @@ function Block({
 }
 
 /** Đầu trang gọn (không banner): logo, tên trang và đường về danh mục. */
-function AnalyticsHeader() {
+function AnalyticsHeader({ occasion }: { occasion: Occasion }) {
   return (
     <header className="bg-brand-dark text-festive-text">
       <div className="mx-auto flex max-w-7xl items-center gap-3 px-4 py-3 sm:px-6 md:py-4">
@@ -242,11 +244,11 @@ function AnalyticsHeader() {
             Phân tích
           </h1>
           <p className="hidden truncate text-sm sm:block">
-            Xuân Thần Tài 2027 · số tổng theo bộ lọc
+            {OCCASION_TITLES[occasion]} · số tổng theo bộ lọc
           </p>
         </div>
         <Link
-          href="/"
+          href={`/${buildCatalogQuery({ dip: occasion })}`}
           className="focus-visible:outline-gold inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full px-3 text-sm font-semibold text-white hover:bg-white/10 focus-visible:outline-2"
         >
           <ArrowLeft className="size-4" aria-hidden />
@@ -258,7 +260,7 @@ function AnalyticsHeader() {
 }
 
 /** Khung giữa màn hình cho cổng mật khẩu, cùng kiểu thẻ nhỏ như trang đăng nhập. */
-function GateCard({ children }: { children: React.ReactNode }) {
+function GateCard({ children, occasion }: { children: React.ReactNode; occasion: Occasion }) {
   return (
     <main className="flex min-h-dvh items-center justify-center px-4 py-10">
       <div className="border-line w-full max-w-sm overflow-hidden rounded-xl border bg-white shadow-sm">
@@ -266,7 +268,7 @@ function GateCard({ children }: { children: React.ReactNode }) {
           <Logo />
           <div>
             <h1 className="font-display text-lg leading-tight font-bold text-white">Phân tích</h1>
-            <p className="text-festive-text text-sm">Xuân Thần Tài 2027</p>
+            <p className="text-festive-text text-sm">{OCCASION_TITLES[occasion]}</p>
           </div>
         </div>
         <div className="p-6">{children}</div>

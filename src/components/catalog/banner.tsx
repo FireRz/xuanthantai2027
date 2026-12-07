@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { OCCASION_TITLES, type Occasion } from "@/lib/occasion";
 import { BRANCH_FULL } from "@/lib/site";
 import { BannerFx } from "./banner-fx";
 import { WaveEdge } from "./wave-edge";
@@ -7,7 +8,25 @@ import { WaveEdge } from "./wave-edge";
  * Banner Tết (ADR-009 U4', U14', U18'): ảnh tranh Tết làm nền toàn banner, chữ căn giữa trên
  * phần nền đỏ trơn; Viền lượn vàng ở đáy.
  */
-export function Banner() {
+export function Banner({ occasion }: { occasion: Occasion }) {
+  if (occasion === "VALENTINE") {
+    return (
+      <header className="bg-festive relative aspect-[8/3] w-full overflow-hidden lg:max-h-[640px]">
+        <Image
+          src="/brand/valentine-banner-2048.webp"
+          alt=""
+          fill
+          priority
+          sizes="100vw"
+          unoptimized
+          className="object-cover"
+        />
+        <h1 className="sr-only">{OCCASION_TITLES[occasion]}</h1>
+        <WaveEdge className="absolute inset-x-0 bottom-[-1px] z-10 h-2 w-full sm:h-6 md:h-10" />
+      </header>
+    );
+  }
+
   return (
     <header className="bg-festive relative flex aspect-[2400/900] w-full flex-col overflow-hidden text-center text-white sm:aspect-auto sm:min-h-[420px] lg:aspect-[2400/900] lg:max-h-[640px] lg:min-h-0">
       {/* Tranh ngang (WebP nén sẵn từ docs/brand/banner_tet_2400x900.png) phủ kín banner; `unoptimized` để dùng chung đúng file với BannerFx — chỉ tải một lần; điện thoại thu nhỏ đúng tỉ lệ 2400:900 (chữ co theo chiều rộng). */}

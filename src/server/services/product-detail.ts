@@ -1,4 +1,5 @@
 import { computeMetrics, totalMetrics, type QtyMetrics } from "@/lib/metrics";
+import type { Occasion } from "@/lib/occasion";
 import { sameRegion } from "@/lib/region";
 import { prisma } from "@/server/db";
 import { visibleProductWhere } from "@/server/repositories/visibility";
@@ -46,12 +47,13 @@ export async function getProductDetail(
   sku: string,
   storeCode?: string | null,
   regionCode?: string | null,
+  occasion: Occasion = "THAN_TAI",
 ): Promise<ProductDetail | null> {
   const code = sku.trim();
   if (!code) return null;
   const [product, stores] = await Promise.all([
     prisma.product.findFirst({
-      where: { sku: { equals: code, mode: "insensitive" }, ...visibleProductWhere },
+      where: { sku: { equals: code, mode: "insensitive" }, occasion, ...visibleProductWhere },
       include: {
         brand: { select: { name: true } },
         productLine: { select: { name: true } },

@@ -16,7 +16,7 @@ export async function ProductDetailSection({
   params: CatalogParams;
 }) {
   const [detail, neighbors] = await Promise.all([
-    getProductDetail(sku, params.store, params.kv),
+    getProductDetail(sku, params.store, params.kv, params.dip),
     getProductNeighbors(params, sku),
   ]);
   if (!detail) {

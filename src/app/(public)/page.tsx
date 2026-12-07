@@ -4,6 +4,7 @@ import { Banner } from "@/components/catalog/banner";
 import { CatalogSection } from "@/components/catalog/catalog-section";
 import { FilterSection } from "@/components/catalog/filter-section";
 import { CatalogNavProvider } from "@/components/catalog/catalog-nav";
+import { OccasionTabs } from "@/components/catalog/occasion-tabs";
 import {
   ProductDetailFallback,
   ProductDetailSection,
@@ -49,7 +50,8 @@ export default async function HomePage({
 
   return (
     <CatalogNavProvider params={params}>
-      <Banner />
+      <Banner occasion={params.dip} />
+      <OccasionTabs params={params} />
       <StoreBar stores={stores} />
       <main className="mx-auto max-w-7xl px-4 pb-16 sm:px-6">
         <section id="san-pham" className="scroll-mt-24 pt-8 md:pt-10" aria-labelledby="sp-heading">
@@ -84,7 +86,7 @@ export default async function HomePage({
       )}
       <BackToTop />
       <Suspense fallback={null}>
-        <SiteFooter />
+        <SiteFooter occasion={params.dip} />
       </Suspense>
     </CatalogNavProvider>
   );

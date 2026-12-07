@@ -1,5 +1,8 @@
+import ExcelJS from "exceljs";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
+import { GET as exportViewer } from "@/app/api/export/route";
 import { prisma } from "@/server/db";
+import { viewerFileName } from "@/server/export/viewer-workbook";
 import { listProducts } from "@/server/services/catalog";
 import { viewerList } from "@/server/services/export";
 import { fixture } from "./catalog-fixture";
@@ -9,6 +12,22 @@ beforeEach(resetDb);
 afterAll(() => prisma.$disconnect());
 
 const base = { store: null, all: false, q: "" };
+
+it("Excel Valentine có tên file và tiêu đề theo dịp", async () => {
+  const at = new Date("2027-02-14T01:00:00Z");
+  expect(viewerFileName({ kind: "total" }, at, "VALENTINE")).toBe(
+    "danh-sach-san-pham_valentine_tong-he-thong_20270214-0800.xlsx",
+  );
+  const res = await exportViewer(new Request("http://localhost/api/export?dip=valentine"));
+  expect(res.headers.get("Content-Disposition")).toContain(
+    'filename="danh-sach-san-pham_valentine_',
+  );
+  const wb = new ExcelJS.Workbook();
+  await wb.xlsx.load(await res.arrayBuffer());
+  expect(wb.getWorksheet("DanhSach")?.getCell("A1").value).toBe(
+    "Danh sách sản phẩm — Valentine 2027",
+  );
+});
 
 describe("T11.1 — export.viewerList", () => {
   it("số dòng = số kết quả trên trang (không phân trang), cùng thứ tự", async () => {

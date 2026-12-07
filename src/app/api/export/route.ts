@@ -26,7 +26,7 @@ export async function GET(req: Request) {
   return new Response(Readable.toWeb(out) as ReadableStream, {
     headers: {
       "Content-Type": XLSX,
-      "Content-Disposition": `attachment; filename="${viewerFileName(data.scope, data.exportedAt)}"`,
+      "Content-Disposition": `attachment; filename="${viewerFileName(data.scope, data.exportedAt, data.dip)}"`,
       "Cache-Control": "no-store",
     },
   });

@@ -2,6 +2,7 @@ import type { Writable } from "node:stream";
 import { regionLabel } from "@/lib/region";
 import ExcelJS from "exceljs";
 import { EMPTY, formatDateTime, formatInt, orDash } from "@/lib/format";
+import { OCCASION_TITLES, type Occasion } from "@/lib/occasion";
 import type { ViewerExport } from "@/server/services/export";
 
 export const VIEWER_SHEET = "DanhSach";
@@ -37,7 +38,7 @@ function rateCell(rate: number | null): number | string {
 }
 
 /** Tên file tải về: phạm vi + thời điểm xuất (chỉ ký tự ASCII an toàn). */
-export function viewerFileName(scope: ViewerExport["scope"], at: Date): string {
+export function viewerFileName(scope: ViewerExport["scope"], at: Date, dip?: Occasion): string {
   const p = Object.fromEntries(
     new Intl.DateTimeFormat("en-GB", {
       timeZone: "Asia/Ho_Chi_Minh",
@@ -57,7 +58,8 @@ export function viewerFileName(scope: ViewerExport["scope"], at: Date): string {
       : scope.kind === "region"
         ? `khu-vuc-${scope.region.normalize("NFD").replace(/[^A-Za-z0-9_-]/g, "")}`
         : scope.code.replace(/[^A-Za-z0-9_-]/g, "");
-  return `danh-sach-san-pham_${who}_${p.year}${p.month}${p.day}-${p.hour}${p.minute}.xlsx`;
+  const occasion = dip === "VALENTINE" ? "valentine_" : "";
+  return `danh-sach-san-pham_${occasion}${who}_${p.year}${p.month}${p.day}-${p.hour}${p.minute}.xlsx`;
 }
 
 /**
@@ -66,14 +68,14 @@ export function viewerFileName(scope: ViewerExport["scope"], at: Date): string {
  */
 export async function writeViewerWorkbook(data: ViewerExport, stream: Writable): Promise<void> {
   const wb = new ExcelJS.stream.xlsx.WorkbookWriter({ stream, useStyles: true });
-  wb.creator = "Xuân Thần Tài 2027";
+  wb.creator = OCCASION_TITLES[data.dip];
   wb.created = data.exportedAt;
   const ws = wb.addWorksheet(VIEWER_SHEET, {
     views: [{ state: "frozen", ySplit: VIEWER_HEADER_ROW }],
   });
   ws.columns = VIEWER_COLUMNS.map((c) => ({ key: c.key, width: c.width }));
 
-  const title = ws.addRow(["Danh sách sản phẩm — Xuân Thần Tài 2027"]);
+  const title = ws.addRow([`Danh sách sản phẩm — ${OCCASION_TITLES[data.dip]}`]);
   title.font = { bold: true, size: 14 };
   title.commit();
   ws.addRow([`Phạm vi số liệu: ${scopeText(data.scope)}`]).commit();
