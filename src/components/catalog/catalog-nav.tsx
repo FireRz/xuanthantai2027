@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { createContext, useContext, useState, useTransition } from "react";
+import { createContext, useContext, useOptimistic, useState, useTransition } from "react";
 import {
   buildCatalogQuery,
   PAGE_SIZE,
@@ -9,6 +9,7 @@ import {
   type CatalogParams,
   type OwnedOption,
 } from "@/lib/catalog-params";
+import type { Occasion } from "@/lib/occasion";
 
 /** Chuyển đổi một lựa chọn (thêm/bỏ) trong danh sách. */
 export function toggleId(list: string[], id: string): string[] {
@@ -28,6 +29,8 @@ interface CatalogNav {
   /** Trạng thái lọc hiện hành, đã tính cả lựa chọn vừa bấm mà máy chủ chưa trả về (lạc quan). */
   state: CatalogParams;
   go: (patch: Partial<CatalogParams>, opts?: GoOptions) => void;
+  occasion: Occasion;
+  goToOccasion: (dip: Occasion, href: string) => void;
   /** URL đầy đủ của trang hiện hành cho một trạng thái lọc: `path` + truy vấn + tham số giữ lại + neo. */
   hrefFor: (state: CatalogParams, hash?: string) => string;
   pending: boolean;
@@ -55,6 +58,7 @@ export function CatalogNavProvider({
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
+  const [occasion, setOccasion] = useOptimistic(params.dip);
   const key = JSON.stringify([buildCatalogQuery(params), params.showSales]);
   const [state, setState] = useState(params);
   const [prevKey, setPrevKey] = useState(key);
@@ -85,7 +89,18 @@ export function CatalogNavProvider({
     });
   };
 
-  return <Ctx.Provider value={{ state, go, hrefFor, pending }}>{children}</Ctx.Provider>;
+  const goToOccasion: CatalogNav["goToOccasion"] = (dip, href) => {
+    startTransition(() => {
+      setOccasion(dip);
+      router.push(href, { scroll: false });
+    });
+  };
+
+  return (
+    <Ctx.Provider value={{ state, go, occasion, goToOccasion, hrefFor, pending }}>
+      {children}
+    </Ctx.Provider>
+  );
 }
 
 export function useCatalogNav(): CatalogNav {

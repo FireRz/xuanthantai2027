@@ -20,6 +20,7 @@ import {
   ProductDetailFallback,
   ProductDetailSection,
 } from "@/components/catalog/product-detail-section";
+import { ResultsFade } from "@/components/catalog/results-fade";
 import { SiteFooter } from "@/components/catalog/site-footer";
 import { StoreBar } from "@/components/catalog/store-bar";
 import { GROUP_DIM_LABELS, parseGroupDim } from "@/lib/analytics-params";
@@ -150,7 +151,7 @@ export default async function AnalyticsPage({
           </div>
         </section>
 
-        <div id="ket-qua" className="scroll-mt-24 space-y-8 md:space-y-10">
+        <ResultsFade className="scroll-mt-24 space-y-8 md:space-y-10">
           <DataDate />
           {summary.products === 0 ? (
             <div
@@ -201,7 +202,7 @@ export default async function AnalyticsPage({
               </Block>
             </>
           )}
-        </div>
+        </ResultsFade>
       </main>
       {params.sp && (
         <Suspense key="sp" fallback={<ProductDetailFallback />}>

@@ -28,10 +28,65 @@ test("đổi dịp sau khi cuộn giữ hàng tab tại vị trí cũ", async ({
     const tab = tabs.getByRole("link", { name });
     await tab.click();
     await expect(tab).toHaveAttribute("aria-current", "page");
+    await expect(page).toHaveURL(name === "Valentine" ? /\?dip=valentine$/ : /\/$/);
     await expect(page.getByTestId("scope-label")).toBeVisible();
     expect(await scrollY()).toBe(80);
     expect(await tabTop()).toBeCloseTo(before, 0);
   }
+});
+
+test("tab dịp phản hồi bằng bàn phím trước khi dữ liệu về, rồi nút Back khôi phục tab", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  const tabs = page.getByTestId("occasion-tabs");
+  const thanTai = tabs.getByRole("link", { name: "Xuân Thần Tài" });
+  const valentine = tabs.getByRole("link", { name: "Valentine" });
+  const results = page.locator("#ket-qua");
+  await expect(page.getByTestId("scope-label")).toBeVisible();
+
+  const { promise: responseGate, resolve: release } = Promise.withResolvers<void>();
+  await page.route(/\?dip=valentine(?:&|$)/, async (route) => {
+    await responseGate;
+    await route.continue();
+  });
+  try {
+    const request = page.waitForRequest(/\?dip=valentine(?:&|$)/);
+    await valentine.press("Enter");
+    await request;
+    await expect(valentine).toHaveAttribute("aria-current", "page");
+    await expect(thanTai).not.toHaveAttribute("aria-current", "page");
+    await expect(results).toHaveAttribute("aria-busy", "true");
+    await expect(results).toHaveCSS("opacity", "0.4");
+    await expect(page).toHaveURL(/\/$/);
+  } finally {
+    release();
+  }
+
+  await expect(page).toHaveURL(/\?dip=valentine$/);
+  await expect(results).toHaveAttribute("aria-busy", "false");
+  await expect(results).toHaveCSS("opacity", "1");
+  await page.goBack();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(thanTai).toHaveAttribute("aria-current", "page");
+});
+
+test("mở Valentine trong tab mới không đổi dịp hiện tại", async ({ page, context, isMobile }) => {
+  test.skip(isMobile, "Tổ hợp phím mở tab mới dùng trên máy tính");
+  await page.goto("/");
+  const tabs = page.getByTestId("occasion-tabs");
+  const [popup] = await Promise.all([
+    context.waitForEvent("page"),
+    tabs.getByRole("link", { name: "Valentine" }).click({ modifiers: ["ControlOrMeta"] }),
+  ]);
+  await expect(popup).toHaveURL(/\?dip=valentine$/);
+  await expect(page).toHaveURL(/\/$/);
+  await expect(tabs.getByRole("link", { name: "Xuân Thần Tài" })).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
+  await expect(page.locator("#ket-qua")).toHaveAttribute("aria-busy", "false");
 });
 
 test("xóa lọc vẫn ở dịp Valentine", async ({ page }) => {

@@ -86,6 +86,33 @@ async function pickFirstBrand(page: Page, isMobile: boolean) {
 }
 
 test.describe("trang /phan-tich", () => {
+  test("tab dịp phản hồi và làm mờ kết quả trước khi dữ liệu phân tích về", async ({ page }) => {
+    await openAnalytics(page, "?nhom=line");
+    const valentine = page.getByTestId("occasion-tabs").getByRole("link", { name: "Valentine" });
+    const results = page.locator("#ket-qua");
+    const destination = /\/phan-tich\?dip=valentine&nhom=line(?:&|$)/;
+    const { promise: responseGate, resolve: release } = Promise.withResolvers<void>();
+    await page.route(destination, async (route) => {
+      await responseGate;
+      await route.continue();
+    });
+    try {
+      const request = page.waitForRequest(destination);
+      await valentine.click();
+      await request;
+      await expect(valentine).toHaveAttribute("aria-current", "page");
+      await expect(results).toHaveAttribute("aria-busy", "true");
+      await expect(results).toHaveCSS("opacity", "0.4");
+      await expect(page).toHaveURL(/\/phan-tich\?nhom=line$/);
+    } finally {
+      release();
+    }
+    await expect(page).toHaveURL(destination);
+    await expect(valentine).toHaveAttribute("aria-current", "page");
+    await expect(results).toHaveAttribute("aria-busy", "false");
+    await expect(results).toHaveCSS("opacity", "1");
+  });
+
   test("chưa có cookie → form; sai → 'Mật khẩu không đúng'; đúng → thấy Số mã", async ({
     page,
   }) => {
