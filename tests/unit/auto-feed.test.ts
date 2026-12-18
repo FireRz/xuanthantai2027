@@ -141,14 +141,16 @@ it("ghi 0 cho cặp web và lần thành công trước, bỏ SKU ẩn, giữ m�
   await admin([sku], ["0012", "45"]);
   expect((await execute()).exportedPairs).toEqual([[sku, "0012"]]);
 });
-it("khớp đủ 17, không cộng biến thể, giữ latest khi xung đột 13/17", async () => {
+it("cộng biến thể theo 13 và xuất đúng mã 17, giữ latest khi xung đột 13/17", async () => {
   await fixtures();
   const full = material.toUpperCase();
   await admin([full, "Z".repeat(13)], ["0012", "45"]);
   const first = await execute();
   expect(first.error).toBe("");
   expect(first.exportedPairs).toContainEqual([full, "0012"]);
-  expect(first.totals?.ordered).toBe(4);
+  expect(first.totals?.ordered).toBe(6);
+  await admin([full, sku + ".000"], ["0012"]);
+  expect((await execute()).error).toContain("Xung đột tiền tố");
   await admin([sku, full], ["0012"]);
   expect((await execute()).error).toContain("Xung đột tiền tố");
   expect(await readFile(join(c.out, "latest-report.md"), "utf8")).toContain(first.runId);
@@ -160,6 +162,7 @@ it("tách DC khỏi mã lạ và cả dòng 0 từ web, gộp lượng theo plan
     { D: material, E: 1011, F: 3 },
     { D: material, E: "1011.0", F: 4 },
     { D: material, E: "88", F: 1 },
+    { D: material, E: "1226", F: 1 },
     { D: "Y".repeat(17), E: "0012", F: 9 },
   ]);
   await make(receipt("1000"), "received", [{ D: material, E: "1011", H: 5, K: "15/01/2026" }]);
@@ -177,10 +180,12 @@ it("tách DC khỏi mã lạ và cả dòng 0 từ web, gộp lượng theo plan
     stock: 6,
   });
   expect(result.exportedPairs).toEqual([[sku, "0012"]]);
-  expect(await readFile(join(result.dir, "report.md"), "utf8")).toContain("|1011|5|7|5|-2|6|");
+  expect(await readFile(join(result.dir, "report.md"), "utf8")).toContain(
+    "|1011|Kho DC|5|7|5|-2|6|",
+  );
   const unknown = await readFile(join(result.dir, "unmatched.csv"), "utf8");
   expect(unknown).toContain('"88"');
-  expect(unknown).not.toMatch(/1011|YYYY/);
+  expect(unknown).not.toMatch(/1011|1226|YYYY/);
   expect(await readFile(join(result.dir, "unknown-skus.csv"), "utf8")).toContain("Y".repeat(13));
 });
 it("loại BH Nhận/Trả, cảnh báo lượng âm ngoài phạm vi nhưng vẫn chặn mã trong danh mục", async () => {
@@ -188,7 +193,8 @@ it("loại BH Nhận/Trả, cảnh báo lượng âm ngoài phạm vi nhưng v�
   const st = { A: "ZF01", C: "01", D: "Kho", E: material, J: "0012", K: 0, L: 0, M: -1 };
   await make(c.stockFile, "stock", [
     { ...st, E: "V".repeat(17) },
-    { ...st, D: "BH (Nhận) Style", M: 2 },
+    { ...st, D: "Bạc TTBH", M: 5 },
+    { ...st, D: "Kho BH (Nhận) Style", M: 2 },
     { ...st, D: "BH (Trả) Style", M: 3 },
   ]);
   const result = await execute(true);
@@ -260,11 +266,11 @@ it("gộp đúng khóa, kiểm tra web, bỏ bản trùng, xuất nguyên tử v
   ).toBe(4);
   expect(await readFile(join(result.dir, "can-duyet.csv"), "utf8")).toContain('"\'=BAD",2,15');
   expect(await readFile(join(result.dir, "manifest.json"), "utf8")).not.toContain("PRIVATE");
-  c.excludedLocations = ["01"];
+
   const trial = await execute(true);
   expect(trial.error).toBe("");
   expect(trial.totals?.stock).toBe(12);
-  expect(trial.locations.map((l) => l.excluded)).toEqual([true, false, false]);
+  expect(trial.locations.map((l) => l.excluded)).toEqual([false, true, true]);
   expect(await readFile(join(c.out, "latest-report.md"), "utf8")).toContain(result.runId);
   await writeFile(duplicate, "other");
   expect((await execute()).error).toMatch(/SHA-256/);
@@ -310,9 +316,20 @@ it("qua năm vẫn yêu cầu đủ Về và đổi tên file Bán", async () =>
 });
 it("tươi dữ liệu theo UTC+7", () => {
   expect(localDay(now)).toBe("2026-01-16");
-  const input = { path: "test", key: "test", mtime: new Date(now - 3600000).toISOString() };
+  const input = { path: "test", key: "2026-01-1000", mtime: new Date(now - 3600000).toISOString() };
   expect(() => freshness({ ...input, source: "stock" }, now, c)).toThrow();
   expect(() => freshness({ ...input, source: "sold" }, now, c)).toThrow();
   expect(freshness({ ...input, source: "ordered" }, now, c)).toBeUndefined();
+  expect(
+    freshness({ ...input, source: "received", key: "2025-12-5000" }, now + 2 * 86400000, c),
+  ).toBeUndefined();
   expect(freshness({ ...input, source: "received" }, now + 2 * 86400000, c)).toMatch(/cũ/);
+});
+
+it("cảnh báo riêng tháng hiện tại bị thiếu", async () => {
+  await fixtures();
+  await rm(receipt("5000"));
+  const r = await execute();
+  expect(r.warnings.join(" ")).toContain("Thiếu file NHẬP tháng hiện tại: 2026-01-5000");
+  expect(r.error).toContain("thiếu");
 });

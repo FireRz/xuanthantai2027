@@ -25,7 +25,7 @@ const schema = z
     maxAnomalies: z.number().int().nonnegative(),
     materialTypes: z.array(path).min(1),
     ignoredPlants: z.array(path),
-    excludedLocations: z.array(z.string()).nullable(),
+    ignoredPlantReasons: z.record(path, path),
   })
   .strict();
 

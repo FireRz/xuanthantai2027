@@ -24,7 +24,7 @@ export function receiptKey(name: string) {
   );
   return m ? [m[3], m[2], m[1]].join("-") : null;
 }
-export async function discover(c: Config, day: string, files: Input[]) {
+export async function discover(c: Config, day: string, files: Input[], warnings: string[] = []) {
   files.push(
     { path: c.orderFile, key: "ordered", source: "ordered" },
     { path: c.stockFile, key: "stock", source: "stock" },
@@ -63,6 +63,8 @@ export async function discover(c: Config, day: string, files: Input[]) {
     }
   }
   await list(c.receiptDir);
+  const current = [...missing].filter((k) => k.startsWith(day.slice(0, 7)));
+  if (current.length) warnings.push("Thiếu file NHẬP tháng hiện tại: " + current.join(", "));
   if (unknown.length || missing.size)
     throw Error("NHẬP thiếu nhóm/tháng [" + [...missing] + "] tên lạ [" + unknown + "]");
 }
@@ -71,7 +73,11 @@ export function freshness(f: Input, now: number, c: Config) {
   const time = Date.parse(f.mtime!);
   if (f.source === "sold" || f.source === "stock") {
     if (localDay(time) !== localDay(now)) throw Error("Chưa cập nhật hôm nay: " + f.path);
-  } else if (now - time > c.staleDays * 86400000) return "File cũ: " + f.path;
+  } else if (
+    (f.source !== "received" || f.key.startsWith(localDay(now).slice(0, 7))) &&
+    now - time > c.staleDays * 86400000
+  )
+    return "File cũ: " + f.path;
 }
 
 async function metadata(path: string) {

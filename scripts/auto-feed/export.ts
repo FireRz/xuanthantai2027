@@ -141,7 +141,7 @@ export async function run(
     try {
       const catalog = await readCatalog(config.webExportPath);
       for (const plant of feed.ignored.keys()) catalog.stores.delete(plant);
-      feed.skus = catalog.skus;
+      feed.skuByPrefix = catalog.skuByPrefix;
       feed.stores = catalog.stores;
       const mtime = (await stat(config.webExportPath)).mtime;
       if (now - mtime.getTime() > config.webExportMaxDays * 86400000)
@@ -151,7 +151,7 @@ export async function run(
             " ngày. Hãy tải lại để cập nhật SKU và cửa hàng mới.",
         );
       const previous = await previousPairs(config.out);
-      await discover(config, day, files);
+      await discover(config, day, files, feed.warnings);
       await snapshot(feed, files, copies, now, wait);
       for (const f of files)
         if (f.copy) {
@@ -239,7 +239,11 @@ export async function run(
       dryRun,
       error,
       instruction,
-      ignoredPlants: { label: "Bỏ qua có chủ đích", plants: Object.fromEntries(feed.ignored) },
+      ignoredPlants: {
+        label: "Bỏ qua có chủ đích",
+        reasons: config.ignoredPlantReasons,
+        plants: Object.fromEntries(feed.ignored),
+      },
       catalogSummary,
       exportedPairs: error ? [] : [...feed.pairs.values()].map(({ sku, store }) => [sku, store]),
       beforeFilter,
@@ -288,10 +292,20 @@ export async function run(
       "",
       "## Bỏ qua có chủ đích",
       "",
-      "| Plant | Số dòng | Đặt | Về | Bán | Tồn |",
-      "|---|---:|---:|---:|---:|---:|",
+      "| Plant | Lý do | Số dòng | Đặt | Về | Bán | Tồn |",
+      "|---|---|---:|---:|---:|---:|---:|",
       ...[...feed.ignored].map(([plant, q]) =>
-        ["", md(plant), q.rows, q.ordered, q.received, q.sold, q.stock, ""].join("|"),
+        [
+          "",
+          md(plant),
+          md(config.ignoredPlantReasons[plant] ?? ""),
+          q.rows,
+          q.ordered,
+          q.received,
+          q.sold,
+          q.stock,
+          "",
+        ].join("|"),
       ),
       "",
       "| File | Dòng | Hợp lệ | Loại | Tổng hợp lệ |",

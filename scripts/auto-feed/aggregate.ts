@@ -41,8 +41,40 @@ export const defaults = {
   webExportMaxDays: 14,
   maxAnomalies: 0,
   materialTypes: ["ZF01", "ZT01"],
-  ignoredPlants: ["1011"],
-  excludedLocations: null as string[] | null,
+  ignoredPlants: [
+    "1011",
+    "1226",
+    "1261",
+    "1321",
+    "1341",
+    "1349",
+    "1453",
+    "1533",
+    "1589",
+    "1593",
+    "1606",
+    "1616",
+    "1625",
+    "1633",
+    "1636",
+  ],
+  ignoredPlantReasons: {
+    "1226": "Đã đóng cửa",
+    "1261": "Đã đóng cửa",
+    "1321": "Đã đóng cửa",
+    "1341": "Đã đóng cửa",
+    "1349": "Đã đóng cửa",
+    "1453": "Đã đóng cửa",
+    "1533": "Đã đóng cửa",
+    "1589": "Đã đóng cửa",
+    "1593": "Đã đóng cửa",
+    "1606": "Đã đóng cửa",
+    "1616": "Đã đóng cửa",
+    "1625": "Đã đóng cửa",
+    "1633": "Đã đóng cửa",
+    "1636": "Đã đóng cửa",
+    "1011": "Kho DC",
+  } as Record<string, string>,
 };
 export type Config = typeof defaults;
 const fold = (s: string) =>
@@ -62,10 +94,10 @@ function dateOf(s: string) {
 }
 export class Feed {
   pairs = new Map<string, Pair>();
-  skus = new Set<string>();
+  skuByPrefix = new Map<string, string>();
   stores = new Set<string>();
   inScope(sku: string, store: string) {
-    return this.skus.has(sku) && this.stores.has(store);
+    return this.skuByPrefix.get(sku.slice(0, 13)) === sku && this.stores.has(store);
   }
   locations = new Map<
     string,
@@ -125,8 +157,8 @@ export class Feed {
       if (source === "stock") {
         const code = normalizeCode(r.C ?? ""),
           description = r.D ?? "";
-        const matched = /BAOHANH|MUALAI|^BH(?:NHAN|TRA)/.test(fold(description));
-        const excluded = this.config.excludedLocations?.includes(code) ?? matched;
+        const matched = /BAOHANH|TTBH|MUALAI|BH(?:NHAN|TRA)/.test(fold(description));
+        const excluded = matched;
         this.locations.set(JSON.stringify([code, description]), {
           code,
           description,
@@ -155,13 +187,6 @@ export class Feed {
       } else qty = number("F");
       stats.total += qty;
       store = normalizeCode(store ?? "").replace(/^(\d+)\.0+$/, "$1");
-      const ignored = this.ignored.get(store);
-      if (ignored) {
-        stats.ignored++;
-        ignored.rows++;
-        ignored[source] += qty;
-        return;
-      }
       material = normalizeCode(material ?? "");
       if (material.length !== 17) {
         const key = source + ":" + material;
@@ -171,7 +196,14 @@ export class Feed {
         this.review.set(key, item);
         return;
       }
-      const sku = this.skus.has(material) ? material : material.slice(0, 13);
+      const ignored = this.ignored.get(store);
+      if (ignored) {
+        stats.ignored++;
+        ignored.rows++;
+        ignored[source] += qty;
+        return;
+      }
+      const sku = this.skuByPrefix.get(material.slice(0, 13)) ?? material.slice(0, 13);
       if (!store || /\s/.test(sku) || /^\d+\.\d+$/.test(store))
         throw Error(source + " sai khóa dòng " + n);
       if (qty < 0 || !Number.isInteger(qty) || qty > 2e9) {

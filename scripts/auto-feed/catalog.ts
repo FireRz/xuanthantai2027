@@ -41,11 +41,13 @@ export async function readCatalog(path: string) {
   }
   const skus = codes(products, PRODUCT_COLUMNS.findIndex((c) => c.key === "sku") + 1);
   const stores = codes(lists, LIST_COLUMNS.findIndex((c) => c.key === "store") + 1);
-  const conflicts = [...skus].filter((s) => s.length === 17 && skus.has(s.slice(0, 13)));
-  if (conflicts.length)
-    throw Error(
-      "Xung đột tiền tố SKU 13/17: " + conflicts.map((s) => s.slice(0, 13) + " / " + s).join(", "),
-    );
+  const skuByPrefix = new Map<string, string>();
+  for (const sku of skus) {
+    const key = sku.slice(0, 13);
+    const other = skuByPrefix.get(key);
+    if (other) throw Error("Xung đột tiền tố SKU: " + other + " / " + sku);
+    skuByPrefix.set(key, sku);
+  }
   const pairs: { sku: string; store: string }[] = [];
   quantities.eachRow((row, n) => {
     if (n === 1) return;
@@ -59,5 +61,11 @@ export async function readCatalog(path: string) {
     if (skus.has(sku)) pairs.push({ sku, store });
   });
   if (!stores.size) throw Error("Danh mục cửa hàng trống");
-  return { skus, stores, pairs, hash: createHash("sha256").update(bytes).digest("hex") };
+  return {
+    skus,
+    skuByPrefix,
+    stores,
+    pairs,
+    hash: createHash("sha256").update(bytes).digest("hex"),
+  };
 }
