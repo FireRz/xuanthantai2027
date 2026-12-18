@@ -183,6 +183,21 @@ it("tách DC khỏi mã lạ và cả dòng 0 từ web, gộp lượng theo plan
   expect(unknown).not.toMatch(/1011|YYYY/);
   expect(await readFile(join(result.dir, "unknown-skus.csv"), "utf8")).toContain("Y".repeat(13));
 });
+it("loại BH Nhận/Trả, cảnh báo lượng âm ngoài phạm vi nhưng vẫn chặn mã trong danh mục", async () => {
+  await fixtures();
+  const st = { A: "ZF01", C: "01", D: "Kho", E: material, J: "0012", K: 0, L: 0, M: -1 };
+  await make(c.stockFile, "stock", [
+    { ...st, E: "V".repeat(17) },
+    { ...st, D: "BH (Nhận) Style", M: 2 },
+    { ...st, D: "BH (Trả) Style", M: 3 },
+  ]);
+  const result = await execute(true);
+  expect(result.error).toBe("");
+  expect(result.warnings.join(" ")).toContain("ngoài danh mục");
+  expect(result.totals?.stock).toBe(0);
+  await make(c.stockFile, "stock", [st]);
+  expect((await execute(true)).error).toMatch(/ngoài miền/);
+});
 it("plant lạ có số dòng và lượng đã gộp", async () => {
   await fixtures();
   await make(c.orderFile, "ordered", [

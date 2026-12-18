@@ -142,6 +142,7 @@ export async function run(
       const catalog = await readCatalog(config.webExportPath);
       for (const plant of feed.ignored.keys()) catalog.stores.delete(plant);
       feed.skus = catalog.skus;
+      feed.stores = catalog.stores;
       const mtime = (await stat(config.webExportPath)).mtime;
       if (now - mtime.getTime() > config.webExportMaxDays * 86400000)
         feed.warnings.push(

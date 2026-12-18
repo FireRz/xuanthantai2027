@@ -63,6 +63,10 @@ function dateOf(s: string) {
 export class Feed {
   pairs = new Map<string, Pair>();
   skus = new Set<string>();
+  stores = new Set<string>();
+  inScope(sku: string, store: string) {
+    return this.skus.has(sku) && this.stores.has(store);
+  }
   locations = new Map<
     string,
     { code: string; description: string; excluded: boolean; matched: boolean }
@@ -121,7 +125,7 @@ export class Feed {
       if (source === "stock") {
         const code = normalizeCode(r.C ?? ""),
           description = r.D ?? "";
-        const matched = /BAOHANH|MUALAI/.test(fold(description));
+        const matched = /BAOHANH|MUALAI|^BH(?:NHAN|TRA)/.test(fold(description));
         const excluded = this.config.excludedLocations?.includes(code) ?? matched;
         this.locations.set(JSON.stringify([code, description]), {
           code,
@@ -171,9 +175,21 @@ export class Feed {
       if (!store || /\s/.test(sku) || /^\d+\.\d+$/.test(store))
         throw Error(source + " sai khóa dòng " + n);
       if (qty < 0 || !Number.isInteger(qty) || qty > 2e9) {
-        this.anomalies++;
+        const included = this.inScope(sku, store);
+        if (included) this.anomalies++;
         if (this.anomalies <= 10)
-          this.warnings.push(source + " dòng " + n + " lượng bất thường " + qty);
+          this.warnings.push(
+            source +
+              " dòng " +
+              n +
+              " lượng bất thường " +
+              qty +
+              " " +
+              sku +
+              " / " +
+              store +
+              (included ? "" : " (ngoài danh mục)"),
+          );
       }
       stats.valid++;
       stats.accepted += qty;
@@ -195,7 +211,7 @@ export class Feed {
     const totals = quantities();
     for (const p of this.pairs.values()) {
       for (const k of sources) {
-        if (!Number.isInteger(p[k]) || p[k] < 0 || p[k] > 2e9)
+        if (this.inScope(p.sku, p.store) && (!Number.isInteger(p[k]) || p[k] < 0 || p[k] > 2e9))
           throw Error(
             "Tổng ngoài miền cho phép " + k + " " + p.sku + " / " + p.store + " = " + p[k],
           );
