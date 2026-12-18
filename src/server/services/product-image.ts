@@ -1,3 +1,4 @@
+import { logError } from "@/lib/error-log";
 import { prisma } from "@/server/db";
 import { DomainError } from "@/server/errors";
 import { deleteFiles } from "@/server/storage/blob";
@@ -9,6 +10,19 @@ import { PRODUCT_IMAGE_PREFIX } from "@/server/storage/upload-policy";
  */
 
 const BLOB_HOST = /\.blob\.vercel-storage\.com$/i;
+
+// Không ghi URL, token hoặc thông điệp gốc của SDK vào log.
+async function cleanupImages(urls: string[]) {
+  if (!urls.length) return;
+  try {
+    await deleteFiles(urls);
+  } catch (err) {
+    const type = err instanceof Error ? err.constructor.name : "Unknown";
+    logError(new Error(`Không xóa được ${urls.length} tệp ảnh trên Blob (${type}).`), {
+      routeType: "blob_delete",
+    });
+  }
+}
 
 /**
  * Đường dẫn Blob của ảnh SP: ô 1 = `products/<mã>/image.webp` (+ `thumb.webp`),
@@ -42,18 +56,16 @@ export async function attachProductImage(
   });
   const fresh = [imageUrl, thumbUrl];
   if (!Number.isInteger(position) || position < 1 || position > 5) {
-    await deleteFiles(product ? fresh.filter((u) => isProductImageUrl(u, product.sku)) : []).catch(
-      () => {},
-    );
+    if (product) await cleanupImages(fresh.filter((u) => isProductImageUrl(u, product.sku)));
     throw new DomainError("IMAGE_POSITION_INVALID", "Ô ảnh phải từ 1 đến 5");
   }
   if (!product) {
-    await deleteFiles(fresh).catch(() => {});
+    await cleanupImages(fresh);
     throw new DomainError("PRODUCT_NOT_FOUND", "Sản phẩm không tồn tại");
   }
   if (!fresh.every((u) => isProductImageUrl(u, product.sku)) || imageUrl === thumbUrl) {
     // Không xóa file lạ: chỉ xóa nếu chắc là file ảnh SP của store mình.
-    await deleteFiles(fresh.filter((u) => isProductImageUrl(u, product.sku))).catch(() => {});
+    await cleanupImages(fresh.filter((u) => isProductImageUrl(u, product.sku)));
     throw new DomainError("IMAGE_URL_INVALID", "Địa chỉ ảnh không hợp lệ");
   }
 
@@ -73,12 +85,12 @@ export async function attachProductImage(
       oldUrls = [prev?.imageUrl ?? null, prev?.thumbUrl ?? null];
     }
   } catch (e) {
-    await deleteFiles(fresh).catch(() => {});
+    await cleanupImages(fresh);
     throw e;
   }
   // Ảnh mới đã gắn xong mới xóa ảnh cũ; lỗi xóa không làm hỏng việc thay ảnh.
   const old = oldUrls.filter((u): u is string => !!u && !fresh.includes(u));
-  await deleteFiles(old).catch(() => {});
+  await cleanupImages(old);
   return { imageUrl, thumbUrl };
 }
 
@@ -89,5 +101,5 @@ export async function removeExtraImage(productId: string, position: number): Pro
   if (!row) return;
   // deleteMany: hai lần xóa cùng lúc không văng lỗi "không tìm thấy"; lỗi DB thật vẫn nổi lên.
   const { count } = await prisma.productExtraImage.deleteMany({ where: { productId, position } });
-  if (count > 0) await deleteFiles([row.imageUrl, row.thumbUrl]).catch(() => {});
+  if (count > 0) await cleanupImages([row.imageUrl, row.thumbUrl]);
 }
