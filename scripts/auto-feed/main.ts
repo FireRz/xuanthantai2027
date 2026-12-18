@@ -12,6 +12,7 @@ const path = z.string().min(1);
 const schema = z
   .object({
     orderFile: path,
+    webExportPath: path,
     stockFile: path,
     receiptDir: path,
     saleDir: path,

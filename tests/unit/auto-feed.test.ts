@@ -12,6 +12,7 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import ExcelJS from "exceljs";
+import { LIST_COLUMNS, PRODUCT_COLUMNS, QUANTITY_COLUMNS } from "@/lib/excel-template";
 import { defaults, headers, type Source } from "../../scripts/auto-feed/aggregate";
 import { run } from "../../scripts/auto-feed/export";
 import {
@@ -76,10 +77,23 @@ async function fixtures() {
     { ...st, C: "03", D: "mua lai" },
   ]);
 }
+async function admin(skus: string[], stores: string[]) {
+  const book = new ExcelJS.Workbook();
+  const products = book.addWorksheet("SanPham");
+  products.addRow(PRODUCT_COLUMNS.map((c) => c.header));
+  for (const code of skus) products.addRow([code]);
+  book.addWorksheet("SoLuong").addRow(QUANTITY_COLUMNS.map((c) => c.header));
+  book.addWorksheet("HuongDan");
+  const lists = book.addWorksheet("DanhMuc", { state: "hidden" });
+  lists.addRow(LIST_COLUMNS.map((c) => c.header));
+  for (const code of stores) lists.addRow([]).getCell("G").value = code;
+  await book.xlsx.writeFile(c.webExportPath);
+}
 beforeEach(async () => {
   root = await mkdtemp(join(tmpdir(), "auto-feed-"));
   c = {
     ...defaults,
+    webExportPath: file("web.xlsx"),
     orderFile: file("order.xlsx"),
     stockFile: file("stock.xlsx"),
     receiptDir: root,
@@ -87,6 +101,7 @@ beforeEach(async () => {
     out: file("out"),
     maxAnomalies: 1,
   };
+  await admin([sku, "Z".repeat(13)], ["0012", "45"]);
 });
 afterEach(async () => {
   await rm(root, { recursive: true, force: true });
@@ -95,6 +110,21 @@ const execute = (dry = false) =>
   run(c, dry, now, async (ms) => {
     expect(ms).toBe(60000);
   });
+it("lọc mã chính xác từ SanPham và DanhMuc, báo cửa hàng vắng, chặn sai mẫu", async () => {
+  await fixtures();
+  await admin([sku, "Z".repeat(17)], ["0012", "99"]);
+  const result = await execute(true);
+  expect(result.error).toBe("");
+  expect(result.catalogSummary).toMatchObject({ absent: ["99"], unmatched: 1 });
+  expect(result.beforeFilter?.ordered).toBe(6);
+  expect(result.totals?.ordered).toBe(5);
+  expect(result.pairs).toBe(1);
+  expect(await readFile(join(result.dir, "unmatched.csv"), "utf8")).toContain("Z".repeat(13));
+  await admin([], ["0012"]);
+  expect((await execute()).error).toMatch(/trống/);
+  await copyFile(c.orderFile, c.webExportPath);
+  expect((await execute()).error).toMatch(/Sai mẫu/);
+});
 it("gộp đúng khóa, kiểm tra web, bỏ bản trùng, xuất nguyên tử và giữ latest khi lỗi", async () => {
   await fixtures();
   const archive = file("NHẬP_NO update");

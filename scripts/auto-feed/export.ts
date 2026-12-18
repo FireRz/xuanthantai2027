@@ -15,10 +15,15 @@ import { basename, join } from "node:path";
 import { QUANTITY_COLUMNS, SHEET_QUANTITIES } from "@/lib/excel-template";
 import { readWorkbook } from "@/server/import/read-workbook";
 import { analyzeImport, type ReferenceData } from "@/server/import/analyze";
-import { Feed, sources, type Config } from "./aggregate";
+import { Feed, sources, quantities, type Config } from "./aggregate";
+import { readCatalog } from "./catalog";
 import { discover, localDay, snapshot, type Input } from "./sources";
 
-async function workbook(path: string, feed: Feed) {
+async function workbook(
+  path: string,
+  feed: Feed,
+  catalog: Awaited<ReturnType<typeof readCatalog>>,
+) {
   const book = new ExcelJS.stream.xlsx.WorkbookWriter({ filename: path });
   const sheet = book.addWorksheet(SHEET_QUANTITIES);
   sheet.columns = QUANTITY_COLUMNS.map(({ key, header, width }) => ({
@@ -26,11 +31,8 @@ async function workbook(path: string, feed: Feed) {
     header,
     width: width + 3,
   }));
-  const products = new Set<string>(),
-    stores = new Set<string>();
+  const { skus: products, stores } = catalog;
   for (const pair of feed.pairs.values()) {
-    products.add(pair.sku);
-    stores.add(pair.store);
     sheet.addRow(pair).commit();
   }
   await book.commit();
@@ -79,7 +81,7 @@ function csv(text: string) {
   return '"' + safe.replaceAll('"', '""') + '"';
 }
 const instruction =
-  "Chỉ xuất cặp khác 0. Bật Thay toàn bộ theo cửa hàng sau khi kiểm tra phạm vi và các dòng sẽ về 0 (kể cả SP ẩn). Cửa hàng vắng hoàn toàn không được đặt về 0. Chưa đối chiếu danh mục thật.";
+  "Chỉ xuất cặp khác 0 thuộc danh mục hoạt động. Bật Thay toàn bộ theo cửa hàng chỉ sau khi kiểm tra phạm vi và các dòng sẽ về 0 (kể cả SP ẩn). Cửa hàng vắng hoàn toàn không được đặt về 0.";
 const md = (s: string) => s.replace(/[|\r\n<>]/g, " ");
 export async function run(
   config: Config,
@@ -111,11 +113,14 @@ export async function run(
       }) + "\n",
     );
   let error = "",
-    totals;
+    totals,
+    beforeFilter,
+    catalogSummary;
   await log("start");
   try {
     const copies = await mkdtemp(join(stage, "copies-"));
     try {
+      const catalog = await readCatalog(config.webExportPath);
       await discover(config, day, files);
       await snapshot(feed, files, copies, now, wait);
       for (const f of files)
@@ -123,8 +128,46 @@ export async function run(
           f.stats = await feed.add(f.source, f.copy);
           await rm(f.copy);
         }
-      totals = feed.finish();
-      await workbook(join(stage, "import.xlsx"), feed);
+      beforeFilter = feed.finish();
+      totals = quantities();
+      const absent = new Set(catalog.stores);
+      const unmatched = ["SKU,Cửa hàng,Đặt,Về,Bán,Tồn,Thiếu SKU,Thiếu cửa hàng"];
+      for (const [key, p] of feed.pairs) {
+        const noSku = !catalog.skus.has(p.sku),
+          noStore = !catalog.stores.has(p.store);
+        if (noSku || noStore) {
+          unmatched.push(
+            [
+              csv(p.sku),
+              csv(p.store),
+              ...sources.map((k) => p[k]),
+              Number(noSku),
+              Number(noStore),
+            ].join(","),
+          );
+          feed.pairs.delete(key);
+        } else {
+          absent.delete(p.store);
+          for (const k of sources) totals[k] += p[k];
+        }
+      }
+      catalogSummary = {
+        path: config.webExportPath,
+        hash: catalog.hash,
+        skus: catalog.skus.size,
+        stores: catalog.stores.size,
+        absent: [...absent],
+        unmatched: unmatched.length - 1,
+      };
+      if (unmatched.length > 1) {
+        await writeFile(join(stage, "unmatched.csv"), "\uFEFF" + unmatched.join("\r\n"));
+        feed.warnings.push(
+          catalogSummary.unmatched + " cặp ngoài danh mục hoạt động, xem unmatched.csv",
+        );
+      }
+      if (absent.size) feed.warnings.push("Cửa hàng vắng, giữ số cũ: " + [...absent].join(", "));
+      if (!feed.pairs.size) throw Error("Không có cặp khớp danh mục");
+      await workbook(join(stage, "import.xlsx"), feed, catalog);
     } catch (e) {
       error = String(e);
       await rm(join(stage, "import.xlsx"), { force: true });
@@ -139,6 +182,8 @@ export async function run(
       dryRun,
       error,
       instruction,
+      catalogSummary,
+      beforeFilter,
       files,
       totals,
       pairs: feed.pairs.size,

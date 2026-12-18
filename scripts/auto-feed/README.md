@@ -7,7 +7,7 @@ node --max-old-space-size=4096 --import tsx scripts/auto-feed/main.ts --dry-run 
 node --max-old-space-size=4096 --import tsx scripts/auto-feed/main.ts
 ```
 
-Lệnh đầu tạo đủ kết quả thử và giữ nguyên latest. Lệnh sau cập nhật latest khi thành công. Đợi ít nhất 60 giây để kiểm tra kích thước và giờ sửa trước khi sao chép. Chỉ phân tích bản sao. JSZip đọc XML theo luồng, Bán chỉ giải mã ô A/B/C/M/P và chuỗi tham chiếu tương ứng. Không chạy VBA hay làm mới Pivot. ExcelJS ghi tệp và bộ nhập web đọc lại với danh mục giả.
+Lệnh đầu tạo đủ kết quả thử và giữ nguyên latest. Lệnh sau cập nhật latest khi thành công. Đợi ít nhất 60 giây để kiểm tra kích thước và giờ sửa trước khi sao chép. Chỉ phân tích bản sao. JSZip đọc XML theo luồng, Bán chỉ giải mã ô A/B/C/M/P và chuỗi tham chiếu tương ứng. Không chạy VBA hay làm mới Pivot. ExcelJS ghi tệp và bộ nhập web đọc lại với mã từ bản xuất Quản trị.
 
 ## Đọc kết quả
 
@@ -19,7 +19,7 @@ Lệnh đầu tạo đủ kết quả thử và giữ nguyên latest. Lệnh sau
 
 ## Nhập trên web
 
-**Chưa đối chiếu mã thật.** Một SKU hoặc cửa hàng lạ chặn cả file. Cần thống nhất danh mục trước khi nhập. Có thể dùng bản xuất Quản trị (SanPham và danh sách đầy đủ mã cửa hàng trong DanhMuc, lưu ý SP ẩn) hoặc đối chiếu phía máy chủ. Chưa sinh unmatched khi chưa có danh mục thật.
+Vào **Quản trị → Xuất dữ liệu → Tải file Excel** (không có bộ lọc), lưu bản mới tại đường dẫn webExportPath. Thiếu file, sai mẫu hoặc danh mục rỗng sẽ dừng. Chỉ khớp chính xác SKU trong SanPham và mã cửa hàng trong DanhMuc ẩn. Kiểm tra unmatched.csv và danh sách cửa hàng vắng trước khi nhập. Web chỉ xuất danh mục hoạt động, không có tùy chọn lấy đủ mã ẩn. Không tự cắt SKU web dài 17 hoặc tự thêm dòng 0 cho cửa hàng vắng.
 
 Tại Nhập Excel, chọn file, bật **Thay toàn bộ theo cửa hàng** để cặp đã về 0 được xóa số cũ. Chỉ áp dụng sau khi xem trước và kiểm tra toàn bộ phạm vi. Mọi cặp vắng ở cửa hàng có trong file sẽ về 0, kể cả SP ẩn và ngoài chiến dịch. Cửa hàng không còn cặp khác 0 sẽ vắng hoàn toàn và giữ số cũ, cần xử lý riêng.
 
@@ -29,6 +29,7 @@ Tùy chọn tạo `D:\AutoFeed\config.json` UTF-8 với các trường cần đ�
 
 ```json
 {
+  "webExportPath": "D:/AutoFeed/web-report.xlsx",
   "orderFile": "E:/BI INCENTIVE/FACT/FACT_BPH/FACT_BPH UPDATE.xlsx",
   "receiptDir": "E:/BI INCENTIVE/FACT/FACT_NHẬP",
   "saleDir": "E:/BI INCENTIVE/FACT/FACT_SALE/2026",

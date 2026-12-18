@@ -27,6 +27,7 @@ export const sources = Object.keys(headers) as Source[];
 export const quantities = () => ({ ordered: 0, received: 0, sold: 0, stock: 0 });
 export type Pair = ReturnType<typeof quantities> & { sku: string; store: string };
 export const defaults = {
+  webExportPath: "D:/AutoFeed/web-report.xlsx",
   orderFile: "E:/BI INCENTIVE/FACT/FACT_BPH/FACT_BPH UPDATE.xlsx",
   receiptDir: "E:/BI INCENTIVE/FACT/FACT_NHẬP",
   saleDir: "E:/BI INCENTIVE/FACT/FACT_SALE/2026",
