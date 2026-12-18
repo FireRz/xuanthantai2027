@@ -11,6 +11,10 @@ const LIMIT_MS = Number(process.env.PERF_LIMIT_MS ?? 1000);
 beforeAll(async () => {
   await resetDb();
   await seed(prisma, { ...LARGE });
+  // TRUNCATE rồi seed tạo UUID mới. Cập nhật thống kê trước khi đo, không chờ
+  // autovacuum hoặc dùng phân bố mã cửa hàng từ bài nhập/xuất chạy trước.
+  await prisma.$executeRaw`ANALYZE product, store_product_qty, store, brand, product_line,
+    collection, material, product_type, price_range`;
 }, 300_000);
 afterAll(() => prisma.$disconnect());
 
