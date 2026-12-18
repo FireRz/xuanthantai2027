@@ -594,8 +594,11 @@ test.describe("ADR-009 U19 cột lọc bên trái", () => {
     test.skip(isMobile, "Chỉ màn hình rộng");
     await page.setViewportSize({ width: 1900, height: 1000 });
     await page.goto("/");
-    await page.evaluate(() => window.scrollTo(0, 1600));
     const sidebar = page.getByTestId("filter-sidebar");
+    // Cột bên được gắn sau khi thanh lọc khởi tạo bộ lắng nghe cuộn.
+    await expect(page.getByTestId("filter-bar")).toBeVisible();
+    await expect(sidebar).toBeAttached();
+    await page.evaluate(() => window.scrollTo(0, 1600));
     await expect(sidebar).toBeVisible();
     const groups = sidebar.locator("button[aria-expanded]");
     await expect(groups.first()).toBeVisible();
