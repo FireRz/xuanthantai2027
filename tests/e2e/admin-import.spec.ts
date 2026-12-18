@@ -172,13 +172,11 @@ test.describe("nhập Excel — xem trước và áp dụng (T08.8)", () => {
     const option = page.getByLabel("Thay toàn bộ số lượng của các cửa hàng có trong file");
     await expect(option).not.toBeChecked();
     await option.check();
-    await page
-      .getByLabel("Chọn file Excel")
-      .setInputFiles({
-        name: "replace.xlsx",
-        mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-        buffer: await xlsx([], [[keep, store.code, 0, 0]]),
-      });
+    await page.getByLabel("Chọn file Excel").setInputFiles({
+      name: "replace.xlsx",
+      mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      buffer: await xlsx([], [[keep, store.code, 0, 0]]),
+    });
     await expect(page.getByText("1 cửa hàng · 1 cặp sẽ về 0", { exact: false })).toBeVisible();
     await expect(page.getByText(store.code + " — 1 cặp (mã mẫu: " + sku + ")")).toBeVisible();
     await expect(page.getByText(/không thể hoàn tác/)).toBeVisible();
