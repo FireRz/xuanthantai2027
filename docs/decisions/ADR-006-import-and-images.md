@@ -29,8 +29,8 @@ Về kỹ thuật **có thể** đọc ảnh chèn trong Excel, nhưng **không 
 | NTT001 | … | … | … | *(trống = không đổi; SP mới để trống = không thuộc BST)* | … | 12500000 |
 
 **Sheet `SoLuong`** — một dòng mỗi cặp (sản phẩm, cửa hàng)
-| Mã SP | Mã cửa hàng | SL đặt | SL đã về |
-|-------|-------------|--------|----------|
+| Mã SP | Mã cửa hàng | SL đặt | SL đã về | Bán | Tồn |
+|-------|-------------|--------|----------|-----|-----|
 
 ✅ Đã chọn dạng "một dòng mỗi cửa hàng": thêm/bớt cửa hàng không phải đổi mẫu, dễ kiểm tra lỗi.
 
@@ -38,6 +38,7 @@ Về kỹ thuật **có thể** đọc ảnh chèn trong Excel, nhưng **không 
 - **Sản phẩm** mới → được tạo từ file.
 - **Cửa hàng, Nhãn, Dòng, BST, Chất liệu** chưa có → **báo lỗi**, phải tạo trên web trước.
 - Ô trống → giữ nguyên giá trị hiện có.
+- Mặc định, cặp vắng giữ nguyên. Khi quản trị chọn thay toàn bộ và xác nhận ở bản xem trước, chỉ xét cửa hàng có dòng hợp lệ trong `SoLuong`. Mỗi cặp vắng ở cửa hàng đó có số khác 0 được giữ dòng và đặt cả Đặt, Về, Bán, Tồn về 0. Máy chủ tính lại trong giao dịch áp dụng. File lỗi vẫn bị từ chối toàn bộ.
 
 ## Ảnh: định dạng chấp nhận
 JPG, PNG, WEBP; sau khi thu nhỏ trên trình duyệt lưu dạng WEBP *(mặc định kỹ thuật)*.

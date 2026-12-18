@@ -16,8 +16,9 @@ export default async function ImportPage() {
         <div>
           <h1 className="text-xl font-semibold">Nhập Excel</h1>
           <p className="mt-1 max-w-2xl text-sm text-neutral-600">
-            Cập nhật sản phẩm và số lượng đặt / đã về theo từng cửa hàng bằng file Excel. Luôn có
-            bước xem trước; chỉ khi hết lỗi mới áp dụng được, và áp dụng là “tất cả hoặc không”.
+            Cập nhật sản phẩm và số lượng đặt / đã về / bán / tồn theo từng cửa hàng bằng file
+            Excel. Luôn có bước xem trước; chỉ khi hết lỗi mới áp dụng được, và áp dụng là “tất cả
+            hoặc không”.
           </p>
         </div>
         <div className="flex gap-2">

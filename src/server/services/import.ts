@@ -1,4 +1,4 @@
-import type { Prisma, PrismaClient } from "@prisma/client";
+import { Prisma, type PrismaClient } from "@prisma/client";
 import { normalizeCode } from "@/lib/excel-template";
 import { PREVIEW_DETAIL_LIMIT, type ImportPreview } from "@/lib/import-types";
 import { prisma } from "@/server/db";
@@ -12,8 +12,12 @@ import { readWorkbook, type WorkbookData } from "@/server/import/read-workbook";
 
 type Db = PrismaClient | Prisma.TransactionClient;
 
-/** Dữ liệu hiện có cần cho việc đối chiếu; SL chỉ đọc cho những SP có trong sheet SoLuong. */
-export async function loadReference(file: WorkbookData, db: Db = prisma): Promise<ReferenceData> {
+/** Dữ liệu hiện có cần cho việc đối chiếu; Khi thay toàn bộ, đọc theo cửa hàng để thấy cả SP vắng trong file. */
+export async function loadReference(
+  file: WorkbookData,
+  db: Db = prisma,
+  replaceStores = false,
+): Promise<ReferenceData> {
   const [brands, lines, collections, materials, productTypes, priceRanges, stores, products] =
     await Promise.all([
       db.brand.findMany({ select: { id: true, name: true } }),
@@ -41,9 +45,14 @@ export async function loadReference(file: WorkbookData, db: Db = prisma): Promis
     ]);
 
   const idBySku = new Map(products.map((p) => [normalizeCode(p.sku), p.id]));
+  const idByStore = new Map(stores.map((s) => [normalizeCode(s.code), s.id]));
   const wantedIds = new Set<string>();
   for (const r of file.quantities?.rows ?? []) {
-    const id = r.cells.sku === undefined ? undefined : idBySku.get(normalizeCode(r.cells.sku));
+    const code = replaceStores ? r.cells.store : r.cells.sku;
+    const id =
+      code === undefined
+        ? undefined
+        : (replaceStores ? idByStore : idBySku).get(normalizeCode(code));
     if (id) wantedIds.add(id);
   }
   const quantities =
@@ -60,7 +69,7 @@ export async function loadReference(file: WorkbookData, db: Db = prisma): Promis
               qty_stock: number;
             }[]
           >`SELECT product_id, store_id, qty_ordered, qty_received, qty_sold, qty_stock FROM store_product_qty
-            WHERE product_id = ANY(${[...wantedIds]}::uuid[])`
+            WHERE ${replaceStores ? Prisma.sql`store_id` : Prisma.sql`product_id`} = ANY(${[...wantedIds]}::uuid[])`
         ).map((q) => ({
           productId: q.product_id,
           storeId: q.store_id,
@@ -84,15 +93,20 @@ export async function loadReference(file: WorkbookData, db: Db = prisma): Promis
 }
 
 /** Đọc + đối chiếu + phân loại: dùng chung cho xem trước và áp dụng. */
-export async function analyzeFile(buffer: Buffer, db: Db = prisma): Promise<ImportAnalysis> {
+export async function analyzeFile(
+  buffer: Buffer,
+  db: Db = prisma,
+  replaceStores = false,
+): Promise<ImportAnalysis> {
   const file = await readWorkbook(buffer);
-  return analyzeImport(file, await loadReference(file, db));
+  return analyzeImport(file, await loadReference(file, db, replaceStores), replaceStores);
 }
 
 /** Bản xem trước gửi về trình duyệt: số liệu tổng đủ, chi tiết cắt ở PREVIEW_DETAIL_LIMIT mỗi loại. */
 export function toPreview(a: ImportAnalysis, limit = PREVIEW_DETAIL_LIMIT): ImportPreview {
   return {
     summary: a.summary,
+    storeResets: a.storeResets,
     sheets: a.sheets,
     issues: a.issues.slice(0, limit),
     productItems: a.productItems.slice(0, limit),
@@ -106,6 +120,6 @@ export function toPreview(a: ImportAnalysis, limit = PREVIEW_DETAIL_LIMIT): Impo
   };
 }
 
-export async function previewImport(buffer: Buffer): Promise<ImportPreview> {
-  return toPreview(await analyzeFile(buffer));
+export async function previewImport(buffer: Buffer, replaceStores = false): Promise<ImportPreview> {
+  return toPreview(await analyzeFile(buffer, prisma, replaceStores));
 }

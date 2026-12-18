@@ -156,6 +156,42 @@ test.describe("nhập Excel — xem trước và áp dụng (T08.8)", () => {
     expect(await prisma.product.count({ where: { sku: `IM${t}B` } })).toBe(1);
   });
 
+  test("chỉ đặt mã vắng về 0 sau khi xác nhận ở bản xem trước", async ({ page }) => {
+    const { store } = await seed(tag());
+    const line = await prisma.productLine.findFirstOrThrow({ where: { brandId } });
+    const sku = tag();
+    const product = await prisma.product.create({ data: { sku, brandId, productLineId: line.id } });
+    await prisma.storeProductQty.create({
+      data: { productId: product.id, storeId: store.id, qtySold: 9 },
+    });
+    const keep = sku + "K";
+    await prisma.product.create({ data: { sku: keep, brandId, productLineId: line.id } });
+    await login(page, admin.username, admin.password);
+    await expect(page).toHaveURL(/\/admin$/);
+    await page.goto("/admin/import");
+    const option = page.getByLabel("Thay toàn bộ số lượng của các cửa hàng có trong file");
+    await expect(option).not.toBeChecked();
+    await option.check();
+    await page
+      .getByLabel("Chọn file Excel")
+      .setInputFiles({
+        name: "replace.xlsx",
+        mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        buffer: await xlsx([], [[keep, store.code, 0, 0]]),
+      });
+    await expect(page.getByText("1 cửa hàng · 1 cặp sẽ về 0", { exact: false })).toBeVisible();
+    await expect(page.getByText(store.code + " — 1 cặp (mã mẫu: " + sku + ")")).toBeVisible();
+    await expect(page.getByText(/không thể hoàn tác/)).toBeVisible();
+    const apply = page.getByRole("button", { name: "Áp dụng", exact: true });
+    await expect(apply).toBeDisabled();
+    await page.getByLabel(/Tôi xác nhận/).check();
+    await apply.click();
+    await expect(page.getByRole("status")).toContainText("1 cặp đã về 0");
+    expect(
+      (await prisma.storeProductQty.findFirstOrThrow({ where: { productId: product.id } })).qtySold,
+    ).toBe(0);
+  });
+
   test("file không phải .xlsx hợp lệ → thông báo lỗi dễ hiểu", async ({ page }) => {
     await login(page, admin.username, admin.password);
     await expect(page).toHaveURL(/\/admin$/);

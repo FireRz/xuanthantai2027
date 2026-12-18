@@ -63,6 +63,29 @@ function ref(): ReferenceData {
   };
 }
 
+it("chỉ đếm mã vắng khác 0 tại cửa hàng có dòng hợp lệ, giữ cả cặp không đổi", () => {
+  const data = ref();
+  const q = data.quantities[0];
+  data.quantities.push(
+    { ...q, productId: "p2", ordered: 0, received: 0, stock: 1 },
+    { ...q, storeId: "s2" },
+  );
+  const input = file(null, [
+    qty(2, { sku: "ak0001", store: "ch01" }),
+    qty(3, { sku: "AK0002", store: "CH02", sold: "-1" }),
+  ]);
+  expect(analyzeImport(input, data).plan.quantityWrites).toEqual([]);
+  const a = analyzeImport(input, data, true);
+  expect(a.storeResets).toEqual([{ store: "CH01", count: 1, samples: ["AK0002"] }]);
+  expect(a.plan.quantityWrites).toEqual([
+    { productId: "p2", newSku: null, storeId: "s1", ordered: 0, received: 0, sold: 0, stock: 0 },
+  ]);
+  data.quantities[1].stock = 0;
+  expect(analyzeImport(input, data, true).storeResets).toEqual([
+    { store: "CH01", count: 0, samples: [] },
+  ]);
+});
+
 const prod = (row: number, cells: Partial<Record<ProductKey, string>>): SheetRow<ProductKey> => ({
   row,
   cells,

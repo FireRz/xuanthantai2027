@@ -9,7 +9,7 @@
 | D1 | Số lượng đặt và số lượng đã về được lưu **theo từng cửa hàng** cho từng sản phẩm | Q-01 |
 | D2 | **Số tổng toàn hệ thống = tổng của tất cả cửa hàng**, được tính tự động, không nhập riêng | Bổ sung |
 | D3 | "Đã về" là **một con số tổng** cho mỗi cặp (sản phẩm, cửa hàng), không ghi theo đợt | Q-02 |
-| D4 | Cập nhật số lượng là **ghi đè**: giá trị nhập vào thay thế giá trị cũ | Q-22 |
+| D4 | Cập nhật số lượng là **ghi đè**: giá trị nhập vào thay thế giá trị cũ. Cặp vắng mặc định giữ nguyên (tùy chọn thay toàn bộ theo ADR-006) | Q-22 |
 | D5 | Trang xem hiển thị **số tổng và số chi tiết của mọi cửa hàng**; có **bộ lọc theo cửa hàng** để mỗi cửa hàng xem hàng của mình | Bổ sung |
 
 ## Hệ quả cho mô hình dữ liệu

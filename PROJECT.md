@@ -55,7 +55,7 @@ Go-live **trong 6–8 tuần** (Q-21) → mục tiêu **2026-12-18**, hạn chó
 | BR-01 | SL đặt và SL đã về lưu theo từng cửa hàng cho từng SP | Q-01 |
 | BR-02 | SL tổng = tổng các cửa hàng, tự tính | Bổ sung |
 | BR-03 | SL đã về là một con số (không theo đợt) | Q-02 |
-| BR-04 | Cập nhật SL là ghi đè | Q-22 |
+| BR-04 | Cập nhật SL là ghi đè. Cặp vắng giữ nguyên trừ khi xác nhận thay toàn bộ tại cửa hàng có dòng SoLuong hợp lệ (ADR-006) | Q-22 |
 | BR-05 | Dòng thuộc 1 nhãn; BST thuộc 1 nhãn, có thể gồm nhiều dòng | Q-04 |
 | BR-06 | SP: đúng 1 nhãn, 1 dòng, 0–1 BST; dòng và BST cùng nhãn với SP | Q-04 |
 | BR-07 | Mã SP duy nhất, không biến thể, không sửa sau khi tạo | Q-09, bổ sung |

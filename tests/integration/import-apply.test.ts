@@ -1,6 +1,7 @@
 import ExcelJS from "exceljs";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { prisma } from "@/server/db";
+import { previewImport } from "@/server/services/import";
 import { applyImport } from "@/server/services/import-apply";
 import { resetDb } from "./helpers";
 
@@ -62,6 +63,77 @@ const file = (
     sl.addRow(["Mã SP", "Mã cửa hàng", "SL đặt", "SL đã về"]);
     quantities.forEach((r) => sl.addRow(r));
   });
+
+describe("thay số lượng theo cửa hàng", () => {
+  const opts = { replaceStores: true };
+  it("giữ cặp vắng mặc định, tính lại khi ghi, chỉ thay cửa hàng trong file và chạy lại không ghi", async () => {
+    const { a, nhan, p, s1, s2 } = await seed();
+    const s3 = await prisma.store.create({ data: { code: "CH03", name: "Ba" } });
+    const other = await prisma.product.create({
+      data: { sku: "OTHER", brandId: a.id, productLineId: nhan.id },
+    });
+    const buf = await file(
+      [],
+      [
+        ["AK0001", "CH01", 10, 2],
+        ["OTHER", "CH02", 7, 1],
+      ],
+    );
+    expect((await previewImport(buf, true)).storeResets?.map((r) => r.count)).toEqual([0, 0]);
+    const missing = [
+      { storeId: s1.id, productId: other.id },
+      { storeId: s2.id, productId: p.id },
+      { storeId: s3.id, productId: p.id },
+    ];
+    const values = { qtyOrdered: 2, qtyReceived: 3, qtySold: 4, qtyStock: 5 };
+    await prisma.storeProductQty.createMany({
+      data: missing.map((pair) => ({ ...pair, ...values })),
+    });
+    const read = () =>
+      Promise.all(missing.map((where) => prisma.storeProductQty.findFirstOrThrow({ where })));
+    expect(await applyImport(buf)).toEqual({ newProducts: 0, updatedProducts: 0, quantityRows: 1 });
+    expect(await read()).toMatchObject([values, values, values]);
+    expect((await previewImport(buf, true)).storeResets).toEqual([
+      { store: "CH01", count: 1, samples: ["OTHER"] },
+      { store: "CH02", count: 1, samples: ["AK0001"] },
+    ]);
+    expect(await applyImport(buf, opts)).toEqual({
+      newProducts: 0,
+      updatedProducts: 0,
+      quantityRows: 0,
+      resetRows: 2,
+    });
+    const zero = { qtyOrdered: 0, qtyReceived: 0, qtySold: 0, qtyStock: 0 };
+    expect(await read()).toMatchObject([zero, zero, values]);
+    expect(
+      await prisma.storeProductQty.findFirstOrThrow({ where: { storeId: s1.id, productId: p.id } }),
+    ).toMatchObject({ qtyOrdered: 10, qtyReceived: 2 });
+    expect(await applyImport(buf, opts)).toEqual({
+      newProducts: 0,
+      updatedProducts: 0,
+      quantityRows: 0,
+      resetRows: 0,
+    });
+  });
+  it("không thay khi sheet rỗng, có lỗi hoặc giao dịch thất bại sau bước số lượng", async () => {
+    await seed();
+    const before = await prisma.storeProductQty.findMany();
+    expect(await applyImport(await file([], []), opts)).toMatchObject({ resetRows: 0 });
+    const products = [["NEW1", "SP", "Phúc Lộc", "Nhẫn"]];
+    const row = ["NEW1", "CH01", 1, 1];
+    await expect(applyImport(await file(products, [row, row]), opts)).rejects.toThrow(/lỗi/);
+    await expect(
+      applyImport(await file(products, [row]), {
+        ...opts,
+        onStep(step) {
+          if (step === "quantities-written") throw new Error("rollback");
+        },
+      }),
+    ).rejects.toThrow("rollback");
+    expect(await prisma.storeProductQty.findMany()).toEqual(before);
+    expect(await prisma.product.count()).toBe(1);
+  });
+});
 
 describe("T08.9 — áp dụng trong một transaction", () => {
   it("file cũ và ô Dịp trống giữ dịp hiện có, SP mới mặc định Thần Tài", async () => {

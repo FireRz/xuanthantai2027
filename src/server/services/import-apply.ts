@@ -16,9 +16,11 @@ export interface ApplyResult {
   newProducts: number;
   updatedProducts: number;
   quantityRows: number;
+  resetRows?: number;
 }
 
 export interface ApplyOptions {
+  replaceStores?: boolean;
   /** Gọi sau mỗi bước ghi (dùng để giả lập lỗi giữa chừng trong test). */
   onStep?: (step: "products-created" | "products-updated" | "quantities-written") => void;
 }
@@ -39,7 +41,11 @@ export async function applyImport(buffer: Buffer, opts: ApplyOptions = {}): Prom
   return prisma.$transaction(
     async (tx) => {
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(${IMPORT_LOCK})`;
-      const analysis = analyzeImport(file, await loadReference(file, tx));
+      const analysis = analyzeImport(
+        file,
+        await loadReference(file, tx, opts.replaceStores),
+        opts.replaceStores,
+      );
       if (analysis.summary.errors > 0) {
         throw new DomainError(
           "IMPORT_HAS_ERRORS",
@@ -202,7 +208,8 @@ export async function applyImport(buffer: Buffer, opts: ApplyOptions = {}): Prom
       return {
         newProducts: newProducts.length,
         updatedProducts: updates.length,
-        quantityRows: rows.length,
+        quantityRows: analysis.summary.changedQuantities,
+        ...(opts.replaceStores && { resetRows: rows.length - analysis.summary.changedQuantities }),
       } satisfies ApplyResult;
     },
     // File lớn (3.000 SP + 100.000 dòng SL) cần nhiều thời gian hơn mặc định 5 giây.

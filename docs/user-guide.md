@@ -110,7 +110,7 @@ Trang **Danh mục** có hướng dẫn từng bước và đánh dấu bước 
 
 1. Vào **Nhập Excel → Tải file mẫu**. File có sheet:
    - **SanPham** — mỗi SP một dòng: Mã SP, Tên SP, Nhãn hàng, Dòng hàng, Bộ sưu tập, Tuổi vàng, Chủng loại, Khung giá, Giá bán lẻ, Dịp.
-   - **SoLuong** — mỗi cặp (SP, cửa hàng) một dòng: Mã SP, Mã cửa hàng, SL đặt, SL đã về.
+   - **SoLuong** — mỗi cặp (SP, cửa hàng) một dòng: Mã SP, Mã cửa hàng, SL đặt, SL đã về, Bán, Tồn.
    - **HuongDan** — giải thích từng cột. Các cột Nhãn, Dòng, BST, Tuổi vàng, Chủng loại, Khung giá, Dịp và Mã cửa hàng có ô chọn từ danh sách.
 2. Điền file, lưu dạng **.xlsx**. Quy tắc:
    - Mã SP không trùng, không có khoảng trắng; mã chưa có trên web → tạo SP mới (SP mới cần Nhãn hàng và Dòng hàng).
@@ -119,9 +119,11 @@ Trang **Danh mục** có hướng dẫn từng bước và đánh dấu bước 
    - Số lượng là số nguyên ≥ 0; SL về được phép lớn hơn SL đặt.
    - **Ô để trống = giữ nguyên**. Muốn về 0 thì gõ 0. Giá trị có trong file **ghi đè** số cũ.
    - Cửa hàng chưa có trên web sẽ báo lỗi → tạo ở **Danh mục** trước. Nhãn, dòng, BST, tuổi vàng, khung giá chưa có sẽ được tự tạo khi áp dụng (bản xem trước liệt kê sẵn).
-3. **Chọn file Excel**. Hệ thống hiện bản **xem trước**: thẻ tổng hợp (SP mới, SP thay đổi, dòng SL thay đổi, lỗi), các tab Tất cả / SP mới / Thay đổi / Lỗi, từng thay đổi dạng **cũ → mới**.
+3. Mặc định, cặp (SP, cửa hàng) vắng trong **SoLuong** giữ nguyên số cũ. Nếu file chứa số liệu cộng dồn đầy đủ, bật **Thay toàn bộ số lượng của các cửa hàng có trong file** trước khi chọn file. Với mỗi cửa hàng có ít nhất một dòng hợp lệ trong **SoLuong**, mã SP vắng tại cửa hàng đó sẽ về 0 ở cả bốn cột Đặt, Về, Bán, Tồn. Dòng dữ liệu vẫn còn. Cửa hàng vắng trong sheet không đổi. Nếu không có dòng hợp lệ thì không đặt lại số lượng.
+   - **Chọn file Excel**. Hệ thống hiện bản **xem trước**: thẻ tổng hợp (SP mới, SP thay đổi, dòng SL thay đổi, lỗi), các tab Tất cả / SP mới / Thay đổi / Lỗi, từng thay đổi dạng **cũ → mới**.
 4. Có lỗi: bảng lỗi ghi rõ **sheet, dòng, cột, lý do**. Sửa file rồi chọn lại (**Nhập file khác**). Nút **Áp dụng** bị khóa cho tới khi hết lỗi.
-5. Hết lỗi, kiểm tra lại số liệu → bấm **Áp dụng**. Áp dụng là "tất cả hoặc không": nếu lỗi giữa chừng, dữ liệu không đổi.
+5. Nếu bật tùy chọn, kiểm tra danh sách cửa hàng, số cặp thực sự sẽ về 0 và mã mẫu ở từng cửa hàng. Tích xác nhận nếu đồng ý. **Không thể hoàn tác sau khi áp dụng thành công.**
+6. Hết lỗi, kiểm tra lại số liệu → bấm **Áp dụng**. Áp dụng là "tất cả hoặc không": nếu lỗi giữa chừng, dữ liệu không đổi.
 
 ### B4. Tải ảnh hàng loạt
 

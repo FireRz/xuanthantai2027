@@ -158,7 +158,7 @@ sequenceDiagram
   S-->>B: SP mới / SP đổi / dòng SL đổi (cũ → mới) / lỗi (dòng, cột, lý do)
   Q->>B: Xác nhận (chỉ khi không còn lỗi)
   B->>S: apply(importId)
-  S->>DB: 1 transaction: upsert SP, upsert SL (ghi đè, ô trống giữ nguyên)
+  S->>DB: 1 transaction: upsert SP, upsert SL (ghi đè, ô trống giữ nguyên), tùy chọn đặt cặp vắng về 0 trong các cửa hàng có dòng SoLuong hợp lệ
   S-->>B: Kết quả
 ```
 

@@ -11,20 +11,25 @@ import { guarded } from "../products/guard";
 const urlSchema = z.string().max(2000);
 
 /** Đọc file đã tải lên Blob và trả bản xem trước (chưa ghi gì). */
-export async function previewImportAction(blobUrl: string) {
+export async function previewImportAction(blobUrl: string, replaceStores = false) {
   return guarded(async () => {
     const started = Date.now();
-    const preview = await previewImport(await fetchImportFile(urlSchema.parse(blobUrl)));
+    const preview = await previewImport(
+      await fetchImportFile(urlSchema.parse(blobUrl)),
+      z.boolean().parse(replaceStores),
+    );
     return { ...preview, elapsedMs: Date.now() - started };
   });
 }
 
 /** Áp dụng file (đọc và kiểm tra lại trên dữ liệu hiện tại) rồi xóa file khỏi Blob. */
-export async function applyImportAction(blobUrl: string) {
+export async function applyImportAction(blobUrl: string, replaceStores = false, confirmed = false) {
   return guarded(async () => {
     const url = urlSchema.parse(blobUrl);
     const started = Date.now();
-    const result = await applyImport(await fetchImportFile(url));
+    const replace = z.boolean().parse(replaceStores);
+    if (replace) z.literal(true).parse(confirmed);
+    const result = await applyImport(await fetchImportFile(url), { replaceStores: replace });
     await deleteFiles(url).catch(() => {});
     revalidatePath("/admin/quantities");
     return { ...result, elapsedMs: Date.now() - started };

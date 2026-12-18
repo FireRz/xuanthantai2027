@@ -15,6 +15,7 @@ import type {
   ImportIssue,
   ImportSheet,
   ImportSummary,
+  StoreReset,
   ProductItem,
   QuantityItem,
 } from "@/lib/import-types";
@@ -131,6 +132,7 @@ export interface ImportAnalysis {
   /** Danh mục sẽ được tạo mới, dạng "Tuổi vàng: Bạc" — để hiện ở bản xem trước. */
   newCatalogLabels: string[];
   plan: ImportPlan;
+  storeResets: StoreReset[];
   sheets: { products: boolean; quantities: boolean };
 }
 
@@ -167,7 +169,11 @@ function byBrandAndName<T extends RefClassification>(items: T[]) {
 
 // ---- Phân tích ----------------------------------------------------------------------------------
 
-export function analyzeImport(file: WorkbookData, ref: ReferenceData): ImportAnalysis {
+export function analyzeImport(
+  file: WorkbookData,
+  ref: ReferenceData,
+  replaceStores = false,
+): ImportAnalysis {
   const issues: ImportIssue[] = [];
   const issue = (sheet: ImportSheet, row: number, column: string, key: string, reason: string) =>
     issues.push({ sheet, row, column, key, reason });
@@ -303,6 +309,7 @@ export function analyzeImport(file: WorkbookData, ref: ReferenceData): ImportAna
   };
   const storeByCode = new Map(ref.stores.map((s) => [normalizeCode(s.code), s]));
   const productBySku = new Map(ref.products.map((p) => [normalizeCode(p.sku), p]));
+  const resets = new Map<string, StoreReset>();
   const qtyByPair = new Map(ref.quantities.map((q) => [`${q.productId}|${q.storeId}`, q]));
 
   /** Mã SP có trong sheet SanPham của file (kể cả dòng lỗi) — dùng cho R11. */
@@ -596,6 +603,12 @@ export function analyzeImport(file: WorkbookData, ref: ReferenceData): ImportAna
       if (!ok || !store || normSku === undefined) continue;
 
       const prev = existing ? qtyByPair.get(`${existing.id}|${store.id}`) : undefined;
+      if (replaceStores) {
+        if (!resets.has(store.id))
+          resets.set(store.id, { store: store.code, count: 0, samples: [] });
+        // Cặp có trong file luôn được giữ, kể cả khi không thay đổi.
+        if (prev) qtyByPair.delete(`${prev.productId}|${store.id}`);
+      }
       const oldQ = {
         ordered: prev?.ordered ?? 0,
         received: prev?.received ?? 0,
@@ -634,6 +647,24 @@ export function analyzeImport(file: WorkbookData, ref: ReferenceData): ImportAna
     }
   }
 
+  if (resets.size) {
+    const skuById = new Map(ref.products.map((p) => [p.id, p.sku]));
+    for (const q of qtyByPair.values()) {
+      const reset = resets.get(q.storeId);
+      if (!reset || !(q.ordered || q.received || q.sold || q.stock)) continue;
+      reset.count++;
+      if (reset.samples.length < 3) reset.samples.push(skuById.get(q.productId)!);
+      plan.quantityWrites.push({
+        productId: q.productId,
+        newSku: null,
+        storeId: q.storeId,
+        ordered: 0,
+        received: 0,
+        sold: 0,
+        stock: 0,
+      });
+    }
+  }
   summary.errors = issues.length;
   return {
     summary,
@@ -642,6 +673,7 @@ export function analyzeImport(file: WorkbookData, ref: ReferenceData): ImportAna
     quantityItems,
     newCatalogLabels,
     plan,
+    storeResets: [...resets.values()],
     sheets: { products: !!file.products, quantities: !!file.quantities },
   };
 }

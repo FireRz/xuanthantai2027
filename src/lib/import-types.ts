@@ -46,7 +46,14 @@ export interface ImportSummary {
 /** Số mục chi tiết tối đa gửi về trình duyệt mỗi loại (tổng số vẫn đếm đủ trong `summary`). */
 export const PREVIEW_DETAIL_LIMIT = 1000;
 
+export interface StoreReset {
+  store: string;
+  count: number;
+  samples: string[];
+}
+
 export interface ImportPreview {
+  storeResets?: StoreReset[];
   summary: ImportSummary;
   /** Có sheet tương ứng trong file không. */
   sheets: { products: boolean; quantities: boolean };

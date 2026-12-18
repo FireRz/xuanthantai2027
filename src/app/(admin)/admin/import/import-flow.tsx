@@ -149,6 +149,8 @@ export function ImportFlow() {
   const [phase, setPhase] = useState<Phase>({ name: "idle" });
   const [error, setError] = useState<string | null>(null);
   const [tab, setTab] = useState<Tab>("all");
+  const [replaceStores, setReplaceStores] = useState(false);
+  const [confirmed, setConfirmed] = useState(false);
   const [applying, startApply] = useTransition();
 
   async function choose(file: File) {
@@ -164,7 +166,7 @@ export function ImportFlow() {
       setPhase({ name: "idle" });
       return setError("Không tải được file lên. Kiểm tra mạng rồi thử lại.");
     }
-    const res = await previewImportAction(url);
+    const res = await previewImportAction(url, replaceStores);
     if (!res.ok) {
       setPhase({ name: "idle" });
       void discardImportAction(url);
@@ -175,6 +177,8 @@ export function ImportFlow() {
   }
 
   function reset() {
+    setConfirmed(false);
+    setReplaceStores(false);
     if (phase.name === "preview") void discardImportAction(phase.url);
     setPhase({ name: "idle" });
     setError(null);
@@ -186,12 +190,12 @@ export function ImportFlow() {
     const url = phase.url;
     setError(null);
     startApply(async () => {
-      const res = await applyImportAction(url);
+      const res = await applyImportAction(url, replaceStores, confirmed);
       if (!res.ok) return setError(res.error);
       const r = res.data!;
       setPhase({
         name: "done",
-        message: `Đã áp dụng: ${formatInt(r.newProducts)} SP mới, ${formatInt(r.updatedProducts)} SP thay đổi, ${formatInt(r.quantityRows)} dòng số lượng (${seconds(r.elapsedMs)}).`,
+        message: `Đã áp dụng: ${formatInt(r.newProducts)} SP mới, ${formatInt(r.updatedProducts)} SP thay đổi, ${formatInt(r.quantityRows)} dòng số lượng${r.resetRows === undefined ? "" : `, ${formatInt(r.resetRows)} cặp đã về 0`} (${seconds(r.elapsedMs)}).`,
       });
     });
   }
@@ -243,6 +247,20 @@ export function ImportFlow() {
   if (phase.name !== "preview") {
     return (
       <div className="space-y-3">
+        <label className="flex items-start gap-2 text-sm font-medium">
+          <input
+            type="checkbox"
+            className="mt-1"
+            disabled={phase.name === "uploading"}
+            checked={replaceStores}
+            onChange={(e) => setReplaceStores(e.target.checked)}
+          />
+          Thay toàn bộ số lượng của các cửa hàng có trong file
+        </label>
+        <p className="text-sm text-neutral-600">
+          Mặc định, cặp SP và cửa hàng vắng trong SoLuong giữ số cũ. Khi bật, các mã vắng tại từng
+          cửa hàng trong SoLuong sẽ về 0.
+        </p>
         {picker}
         {error && (
           <p
@@ -269,7 +287,9 @@ export function ImportFlow() {
           : r.kind === "error",
   );
   const changedCount = s.changedProducts + s.changedQuantities;
-  const nothing = s.newProducts + changedCount === 0;
+  const resets = preview.storeResets ?? [];
+  const resetCount = resets.reduce((n, r) => n + r.count, 0);
+  const nothing = s.newProducts + changedCount + resetCount === 0;
   const blocked = s.errors > 0;
   const tabs: [Tab, string][] = [
     ["all", "Tất cả"],
@@ -313,6 +333,36 @@ export function ImportFlow() {
         </p>
       )}
 
+      {replaceStores && (
+        <section className="space-y-2 rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950">
+          <h2 className="font-semibold">
+            Thay toàn bộ số lượng tại {formatInt(resets.length)} cửa hàng · {formatInt(resetCount)}{" "}
+            cặp sẽ về 0
+          </h2>
+          <ul className="max-h-48 overflow-y-auto break-words">
+            {resets.map((r) => (
+              <li key={r.store}>
+                <b>{r.store}</b> — {formatInt(r.count)} cặp
+                {r.samples.length > 0 && ` (mã mẫu: ${r.samples.join(", ")})`}
+              </li>
+            ))}
+          </ul>
+          <p>
+            Đặt, Về, Bán và Tồn của các mã vắng tại từng cửa hàng trên sẽ về 0. Thao tác này không
+            thể hoàn tác.
+          </p>
+          <label className="flex items-start gap-2 font-medium">
+            <input
+              type="checkbox"
+              className="mt-1"
+              checked={confirmed}
+              disabled={blocked || nothing || applying}
+              onChange={(e) => setConfirmed(e.target.checked)}
+            />
+            Tôi xác nhận thay toàn bộ số lượng tại các cửa hàng trên
+          </label>
+        </section>
+      )}
       {preview.newCatalog && preview.newCatalog.length > 0 && (
         <details
           data-testid="import-new-catalog"
@@ -423,7 +473,10 @@ export function ImportFlow() {
         <Button variant="outline" onClick={reset} disabled={applying}>
           Chọn file khác
         </Button>
-        <Button onClick={apply} disabled={blocked || nothing || applying}>
+        <Button
+          onClick={apply}
+          disabled={blocked || nothing || applying || (replaceStores && !confirmed)}
+        >
           {applying ? "Đang áp dụng…" : blocked ? "Áp dụng (khóa)" : "Áp dụng"}
         </Button>
       </div>
