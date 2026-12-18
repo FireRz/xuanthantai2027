@@ -51,7 +51,11 @@ test.describe("ảnh sản phẩm (F07)", () => {
     await page.goto(`/admin/products/${product.id}`);
 
     const upload = async (rgb: [number, number, number]) => {
-      await page.getByTestId("image-input").setInputFiles({
+      const [chooser] = await Promise.all([
+        page.waitForEvent("filechooser"),
+        page.getByRole("button", { name: /^(Tải ảnh lên|Đổi ảnh)$/ }).click(),
+      ]);
+      await chooser.setFiles({
         name: `${sku}.png`,
         mimeType: "image/png",
         buffer: makePng(2400, 1800, rgb),
