@@ -41,6 +41,7 @@ export const defaults = {
   webExportMaxDays: 14,
   maxAnomalies: 0,
   materialTypes: ["ZF01", "ZT01"],
+  ignoredPlants: ["1011"],
   excludedLocations: null as string[] | null,
 };
 export type Config = typeof defaults;
@@ -69,12 +70,24 @@ export class Feed {
   review = new Map<string, { source: Source; material: string; rows: number; total: number }>();
   warnings: string[] = [];
   anomalies = 0;
+  ignored = new Map<string, ReturnType<typeof quantities> & { rows: number }>();
   constructor(
     readonly config: Config,
     readonly day: string,
-  ) {}
+  ) {
+    for (const code of config.ignoredPlants)
+      this.ignored.set(normalizeCode(code), { rows: 0, ...quantities() });
+  }
   async add(source: Source, path: string) {
-    const stats = { rows: 0, valid: 0, excluded: 0, total: 0, accepted: 0, missingGR: 0 };
+    const stats = {
+      rows: 0,
+      valid: 0,
+      excluded: 0,
+      total: 0,
+      accepted: 0,
+      missingGR: 0,
+      ignored: 0,
+    };
     const spec = headers[source];
     let year = "",
       month = "",
@@ -137,6 +150,14 @@ export class Feed {
         if (r.K && dateOf(r.K) > this.day) throw Error("Ngày GR tương lai dòng " + n);
       } else qty = number("F");
       stats.total += qty;
+      store = normalizeCode(store ?? "").replace(/^(\d+)\.0+$/, "$1");
+      const ignored = this.ignored.get(store);
+      if (ignored) {
+        stats.ignored++;
+        ignored.rows++;
+        ignored[source] += qty;
+        return;
+      }
       material = normalizeCode(material ?? "");
       if (material.length !== 17) {
         const key = source + ":" + material;
@@ -146,7 +167,6 @@ export class Feed {
         this.review.set(key, item);
         return;
       }
-      store = normalizeCode(store ?? "").replace(/^(\d+)\.0+$/, "$1");
       const sku = this.skus.has(material) ? material : material.slice(0, 13);
       if (!store || /\s/.test(sku) || /^\d+\.\d+$/.test(store))
         throw Error(source + " sai khóa dòng " + n);
@@ -164,7 +184,7 @@ export class Feed {
       this.pairs.set(key, pair);
     });
     stats.excluded = stats.rows - stats.valid;
-    if (!checked || !stats.rows || (sale && !stats.valid))
+    if (!checked || !stats.rows || (sale && !stats.valid && !stats.ignored))
       throw Error(source + " rỗng hoặc không có dữ liệu hợp lệ");
     if (stats.missingGR) this.warnings.push(stats.missingGR + " dòng Về dương thiếu ngày GR");
     if (source === "stock" && ![...this.locations.values()].some((l) => l.matched))

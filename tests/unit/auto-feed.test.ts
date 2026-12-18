@@ -153,6 +153,36 @@ it("khớp đủ 17, không cộng biến thể, giữ latest khi xung đột 13
   expect((await execute()).error).toContain("Xung đột tiền tố");
   expect(await readFile(join(c.out, "latest-report.md"), "utf8")).toContain(first.runId);
 });
+it("tách DC khỏi mã lạ và cả dòng 0 từ web, gộp lượng theo plant", async () => {
+  await fixtures();
+  await admin([sku], ["0012"], [[sku, "1011"]]);
+  await make(c.orderFile, "ordered", [
+    { D: material, E: 1011, F: 3 },
+    { D: material, E: "1011.0", F: 4 },
+    { D: material, E: "88", F: 1 },
+    { D: "Y".repeat(17), E: "0012", F: 9 },
+  ]);
+  await make(receipt("1000"), "received", [{ D: material, E: "1011", H: 5, K: "15/01/2026" }]);
+  await make(sales(), "sold", [sale, { ...sale, B: "1011", P: -2 }]);
+  await make(c.stockFile, "stock", [
+    { A: "ZF01", C: "01", D: "Kho", E: material, J: "1011", K: 1, L: 2, M: 3 },
+  ]);
+  const result = await execute(true);
+  expect(result.error).toBe("");
+  expect(result.ignoredPlants.plants["1011"]).toEqual({
+    rows: 5,
+    ordered: 7,
+    received: 5,
+    sold: -2,
+    stock: 6,
+  });
+  expect(result.exportedPairs).toEqual([[sku, "0012"]]);
+  expect(await readFile(join(result.dir, "report.md"), "utf8")).toContain("|1011|5|7|5|-2|6|");
+  const unknown = await readFile(join(result.dir, "unmatched.csv"), "utf8");
+  expect(unknown).toContain('"88"');
+  expect(unknown).not.toMatch(/1011|YYYY/);
+  expect(await readFile(join(result.dir, "unknown-skus.csv"), "utf8")).toContain("Y".repeat(13));
+});
 it("plant lạ có số dòng và lượng đã gộp", async () => {
   await fixtures();
   await make(c.orderFile, "ordered", [

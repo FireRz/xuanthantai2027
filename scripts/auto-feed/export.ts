@@ -140,6 +140,7 @@ export async function run(
     const copies = await mkdtemp(join(stage, "copies-"));
     try {
       const catalog = await readCatalog(config.webExportPath);
+      for (const plant of feed.ignored.keys()) catalog.stores.delete(plant);
       feed.skus = catalog.skus;
       const mtime = (await stat(config.webExportPath)).mtime;
       if (now - mtime.getTime() > config.webExportMaxDays * 86400000)
@@ -160,6 +161,7 @@ export async function run(
       totals = quantities();
       const absent = new Set(catalog.stores);
       const unmatched = ["SKU,Cửa hàng,Đặt,Về,Bán,Tồn,Thiếu SKU,Thiếu cửa hàng,Số dòng,Tổng lượng"];
+      const unknownSkus = [unmatched[0]];
       for (const [key, p] of feed.pairs) {
         const noSku = !catalog.skus.has(p.sku),
           noStore = !catalog.stores.has(p.store);
@@ -168,7 +170,7 @@ export async function run(
           continue;
         }
         if (noSku || noStore) {
-          unmatched.push(
+          (noStore ? unmatched : unknownSkus).push(
             [
               csv(p.sku),
               csv(p.store),
@@ -204,10 +206,17 @@ export async function run(
         stores: catalog.stores.size,
         absent: [...absent],
         unmatched: unmatched.length - 1,
+        unknownSkus: unknownSkus.length - 1,
       };
       if (unmatched.length > 1) {
         await writeFile(join(stage, "unmatched.csv"), "\uFEFF" + unmatched.join("\r\n"));
-        feed.warnings.push(catalogSummary.unmatched + " cặp ngoài phạm vi, xem unmatched.csv");
+        feed.warnings.push(catalogSummary.unmatched + " cặp có plant lạ, xem unmatched.csv");
+      }
+      if (unknownSkus.length > 1) {
+        await writeFile(join(stage, "unknown-skus.csv"), "\uFEFF" + unknownSkus.join("\r\n"));
+        feed.warnings.push(
+          catalogSummary.unknownSkus + " cặp có SKU ngoài danh mục, xem unknown-skus.csv",
+        );
       }
       if (absent.size)
         feed.warnings.push(
@@ -229,6 +238,7 @@ export async function run(
       dryRun,
       error,
       instruction,
+      ignoredPlants: { label: "Bỏ qua có chủ đích", plants: Object.fromEntries(feed.ignored) },
       catalogSummary,
       exportedPairs: error ? [] : [...feed.pairs.values()].map(({ sku, store }) => [sku, store]),
       beforeFilter,
@@ -274,6 +284,14 @@ export async function run(
         : "",
       "",
       ...feed.warnings.map((w) => "- " + md(w)),
+      "",
+      "## Bỏ qua có chủ đích",
+      "",
+      "| Plant | Số dòng | Đặt | Về | Bán | Tồn |",
+      "|---|---:|---:|---:|---:|---:|",
+      ...[...feed.ignored].map(([plant, q]) =>
+        ["", md(plant), q.rows, q.ordered, q.received, q.sold, q.stock, ""].join("|"),
+      ),
       "",
       "| File | Dòng | Hợp lệ | Loại | Tổng hợp lệ |",
       "|---|---:|---:|---:|---:|",

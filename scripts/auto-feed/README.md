@@ -19,7 +19,7 @@ Lệnh đầu tạo đủ kết quả thử và giữ nguyên latest. Lệnh sau
 
 ## Nhập trên web
 
-Vào **Quản trị → Xuất dữ liệu → Tải file Excel**, lưu bản mới tại webExportPath. Thiếu file, sai mẫu hoặc danh mục rỗng sẽ dừng. Chỉ dùng SKU trong SanPham và hợp các cửa hàng từ DanhMuc và SoLuong, kể cả cửa hàng ẩn có số liệu. Xuất lại ngay khi thêm hoặc ẩn sản phẩm, cửa hàng vì bộ xuất chỉ biết trạng thái tại thời điểm tải. Mặc định cảnh báo sau 14 ngày. Xem unmatched.csv để rà mã ngoài phạm vi, số dòng và tổng từng chỉ tiêu.
+Vào **Quản trị → Xuất dữ liệu → Tải file Excel**, lưu bản mới tại webExportPath. Thiếu file, sai mẫu hoặc danh mục rỗng sẽ dừng. Chỉ dùng SKU trong SanPham và hợp các cửa hàng từ DanhMuc và SoLuong, kể cả cửa hàng ẩn có số liệu. Xuất lại ngay khi thêm hoặc ẩn sản phẩm, cửa hàng vì bộ xuất chỉ biết trạng thái tại thời điểm tải. Mặc định cảnh báo sau 14 ngày. Xem unmatched.csv để rà plant lạ và unknown-skus.csv để rà SKU ngoài danh mục ở cửa hàng đã biết. Mục **Bỏ qua có chủ đích** tổng hợp các plant trong ignoredPlants (mặc định kho DC 1011) sau lọc loại vật tư, kho và dòng tổng, trước lọc độ dài Material. Các plant này không xuất kể cả dòng 0.
 
 Tại Nhập Excel, chọn file và **không bật Thay toàn bộ theo cửa hàng**. Xem trước các cặp về 0 trước khi áp dụng. Bộ xuất ghi rõ bốn số 0 cho cặp trong SoLuong hoặc lần xuất thành công gần nhất nếu nay không còn lượng và cả hai mã vẫn thuộc phạm vi. Lần đầu chỉ dùng SoLuong. Mỗi manifest lưu exportedPairs. Giữ nguyên latest.xlsx trong cùng thư mục out vì đây là mốc nguyên tử để đọc lại các cặp lần trước. Chạy thử và lượt lỗi không đổi mốc này.
 
@@ -36,6 +36,7 @@ Tùy chọn tạo `D:\AutoFeed\config.json` UTF-8 với các trường cần đ�
   "stockFile": "E:/ZMMR0023/ZMMR0023.xlsx",
   "out": "D:/AutoFeed/out",
   "materialTypes": ["ZF01", "ZT01"],
+  "ignoredPlants": ["1011"],
   "excludedLocations": null,
   "staleDays": 2,
   "webExportMaxDays": 14,
