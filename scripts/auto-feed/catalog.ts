@@ -23,7 +23,7 @@ export async function readCatalog(path: string) {
     return s;
   }
   const products = sheet(SHEET_PRODUCTS, PRODUCT_COLUMNS);
-  sheet(SHEET_QUANTITIES, QUANTITY_COLUMNS);
+  const quantities = sheet(SHEET_QUANTITIES, QUANTITY_COLUMNS);
   sheet(SHEET_GUIDE, []);
   const lists = sheet(SHEET_LISTS, LIST_COLUMNS);
   function codes(s: ExcelJS.Worksheet, column: number) {
@@ -36,10 +36,28 @@ export async function readCatalog(path: string) {
       if (!code || set.has(code)) throw Error("Mã trống/trùng tại " + s.name + " " + cell.address);
       set.add(code);
     });
-    if (!set.size) throw Error("Danh mục trống tại " + s.name);
+    if (!set.size && s === products) throw Error("Danh mục trống tại " + s.name);
     return set;
   }
   const skus = codes(products, PRODUCT_COLUMNS.findIndex((c) => c.key === "sku") + 1);
   const stores = codes(lists, LIST_COLUMNS.findIndex((c) => c.key === "store") + 1);
-  return { skus, stores, hash: createHash("sha256").update(bytes).digest("hex") };
+  const conflicts = [...skus].filter((s) => s.length === 17 && skus.has(s.slice(0, 13)));
+  if (conflicts.length)
+    throw Error(
+      "Xung đột tiền tố SKU 13/17: " + conflicts.map((s) => s.slice(0, 13) + " / " + s).join(", "),
+    );
+  const pairs: { sku: string; store: string }[] = [];
+  quantities.eachRow((row, n) => {
+    if (n === 1) return;
+    const a = row.getCell(1).value,
+      b = row.getCell(2).value;
+    if (typeof a !== "string" || typeof b !== "string" || !a.trim() || !b.trim())
+      throw Error("Sai mã SoLuong dòng " + n);
+    const sku = normalizeCode(a),
+      store = normalizeCode(b);
+    stores.add(store);
+    if (skus.has(sku)) pairs.push({ sku, store });
+  });
+  if (!stores.size) throw Error("Danh mục cửa hàng trống");
+  return { skus, stores, pairs, hash: createHash("sha256").update(bytes).digest("hex") };
 }

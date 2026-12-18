@@ -15,7 +15,7 @@ import { basename, join } from "node:path";
 import { QUANTITY_COLUMNS, SHEET_QUANTITIES } from "@/lib/excel-template";
 import { readWorkbook } from "@/server/import/read-workbook";
 import { analyzeImport, type ReferenceData } from "@/server/import/analyze";
-import { Feed, sources, quantities, type Config } from "./aggregate";
+import { Feed, sources, quantities, pairKey, type Config } from "./aggregate";
 import { readCatalog } from "./catalog";
 import { discover, localDay, snapshot, type Input } from "./sources";
 
@@ -61,16 +61,17 @@ async function workbook(
       priceVnd: null,
     })),
   };
-  const result = analyzeImport(data, ref, true);
-  if (result.summary.errors || result.plan.quantityWrites.length !== feed.pairs.size)
+  const result = analyzeImport(data, ref, false);
+  // With an empty reference, explicit zero rows count as unchanged.
+  if (result.summary.errors || data.quantities?.rows.length !== feed.pairs.size)
     throw Error("Không qua kiểm tra nhập web");
   let i = 0;
   for (const pair of feed.pairs.values()) {
-    const row = result.plan.quantityWrites[i++];
+    const row = data.quantities.rows[i++].cells;
     if (
-      row.productId !== pair.sku ||
-      row.storeId !== pair.store ||
-      sources.some((k) => pair[k] !== row[k])
+      row.sku !== pair.sku ||
+      row.store !== pair.store ||
+      sources.some((k) => String(pair[k]) !== row[k])
     )
       throw Error("Sai số khi đọc lại");
   }
@@ -81,7 +82,25 @@ function csv(text: string) {
   return '"' + safe.replaceAll('"', '""') + '"';
 }
 const instruction =
-  "Chỉ xuất cặp khác 0 thuộc danh mục hoạt động. Bật Thay toàn bộ theo cửa hàng chỉ sau khi kiểm tra phạm vi và các dòng sẽ về 0 (kể cả SP ẩn). Cửa hàng vắng hoàn toàn không được đặt về 0.";
+  "Không bật Thay toàn bộ theo cửa hàng. File đã ghi 0 cho từng cặp cũ còn trong phạm vi. SKU và cửa hàng mới thêm trên web chỉ được cập nhật sau khi xuất lại danh mục.";
+
+// latest.xlsx is the atomic checkpoint itself, so a dry run or failed publish
+// cannot advance the set of pairs independently of the actual output.
+async function previousPairs(out: string) {
+  let bytes: Buffer;
+  try {
+    bytes = await readFile(join(out, "latest.xlsx"));
+  } catch (e) {
+    if ((e as NodeJS.ErrnoException).code === "ENOENT") return [];
+    throw e;
+  }
+  const { quantities: q } = await readWorkbook(bytes);
+  if (!q?.rows.length || q.missingColumns.length) throw Error("Sai cấu trúc latest.xlsx");
+  return q.rows.map(({ cells: { sku, store } }) => {
+    if (!sku || !store) throw Error("Thiếu khóa trong latest.xlsx");
+    return { sku, store };
+  });
+}
 const md = (s: string) => s.replace(/[|\r\n<>]/g, " ");
 export async function run(
   config: Config,
@@ -121,6 +140,15 @@ export async function run(
     const copies = await mkdtemp(join(stage, "copies-"));
     try {
       const catalog = await readCatalog(config.webExportPath);
+      feed.skus = catalog.skus;
+      const mtime = (await stat(config.webExportPath)).mtime;
+      if (now - mtime.getTime() > config.webExportMaxDays * 86400000)
+        feed.warnings.push(
+          "Bản xuất web cũ hơn " +
+            config.webExportMaxDays +
+            " ngày. Hãy tải lại để cập nhật SKU và cửa hàng mới.",
+        );
+      const previous = await previousPairs(config.out);
       await discover(config, day, files);
       await snapshot(feed, files, copies, now, wait);
       for (const f of files)
@@ -131,10 +159,14 @@ export async function run(
       beforeFilter = feed.finish();
       totals = quantities();
       const absent = new Set(catalog.stores);
-      const unmatched = ["SKU,Cửa hàng,Đặt,Về,Bán,Tồn,Thiếu SKU,Thiếu cửa hàng"];
+      const unmatched = ["SKU,Cửa hàng,Đặt,Về,Bán,Tồn,Thiếu SKU,Thiếu cửa hàng,Số dòng,Tổng lượng"];
       for (const [key, p] of feed.pairs) {
         const noSku = !catalog.skus.has(p.sku),
           noStore = !catalog.stores.has(p.store);
+        if (!noStore && !sources.some((k) => p[k] !== 0)) {
+          feed.pairs.delete(key);
+          continue;
+        }
         if (noSku || noStore) {
           unmatched.push(
             [
@@ -143,6 +175,8 @@ export async function run(
               ...sources.map((k) => p[k]),
               Number(noSku),
               Number(noStore),
+              p.rows,
+              sources.reduce((sum, k) => sum + p[k], 0),
             ].join(","),
           );
           feed.pairs.delete(key);
@@ -151,7 +185,19 @@ export async function run(
           for (const k of sources) totals[k] += p[k];
         }
       }
+      let zeroPairs = 0;
+      for (const { sku, store } of [...catalog.pairs, ...previous]) {
+        if (!catalog.skus.has(sku) || !catalog.stores.has(store)) continue;
+        const key = pairKey(sku, store);
+        if (feed.pairs.has(key)) continue;
+        feed.pairs.set(key, { sku, store, rows: 0, ...quantities() });
+        zeroPairs++;
+      }
       catalogSummary = {
+        mtime,
+        zeroPairs,
+        previousPairs: previous.length,
+        webPairs: catalog.pairs.length,
         path: config.webExportPath,
         hash: catalog.hash,
         skus: catalog.skus.size,
@@ -161,11 +207,12 @@ export async function run(
       };
       if (unmatched.length > 1) {
         await writeFile(join(stage, "unmatched.csv"), "\uFEFF" + unmatched.join("\r\n"));
-        feed.warnings.push(
-          catalogSummary.unmatched + " cặp ngoài danh mục hoạt động, xem unmatched.csv",
-        );
+        feed.warnings.push(catalogSummary.unmatched + " cặp ngoài phạm vi, xem unmatched.csv");
       }
-      if (absent.size) feed.warnings.push("Cửa hàng vắng, giữ số cũ: " + [...absent].join(", "));
+      if (absent.size)
+        feed.warnings.push(
+          "Cửa hàng không có lượng khác 0, chỉ ghi 0 cho cặp cũ: " + [...absent].join(", "),
+        );
       if (!feed.pairs.size) throw Error("Không có cặp khớp danh mục");
       await workbook(join(stage, "import.xlsx"), feed, catalog);
     } catch (e) {
@@ -183,6 +230,7 @@ export async function run(
       error,
       instruction,
       catalogSummary,
+      exportedPairs: error ? [] : [...feed.pairs.values()].map(({ sku, store }) => [sku, store]),
       beforeFilter,
       files,
       totals,
@@ -205,6 +253,7 @@ export async function run(
       "",
       error ? "**DỪNG** " + md(error) : dryRun ? "Chạy thử, giữ latest" : "Đã kiểm tra file",
       instruction,
+      catalogSummary ? "Số cặp ghi cả bốn lượng bằng 0: " + catalogSummary.zeroPairs : "",
       "",
       "Bán năm " +
         day.slice(0, 4) +

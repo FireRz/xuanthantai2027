@@ -77,12 +77,14 @@ async function fixtures() {
     { ...st, C: "03", D: "mua lai" },
   ]);
 }
-async function admin(skus: string[], stores: string[]) {
+async function admin(skus: string[], stores: string[], pairs: string[][] = []) {
   const book = new ExcelJS.Workbook();
   const products = book.addWorksheet("SanPham");
   products.addRow(PRODUCT_COLUMNS.map((c) => c.header));
   for (const code of skus) products.addRow([code]);
-  book.addWorksheet("SoLuong").addRow(QUANTITY_COLUMNS.map((c) => c.header));
+  const q = book.addWorksheet("SoLuong");
+  q.addRow(QUANTITY_COLUMNS.map((c) => c.header));
+  for (const pair of pairs) q.addRow([...pair, 1, 2, 3, 4]);
   book.addWorksheet("HuongDan");
   const lists = book.addWorksheet("DanhMuc", { state: "hidden" });
   lists.addRow(LIST_COLUMNS.map((c) => c.header));
@@ -110,12 +112,65 @@ const execute = (dry = false) =>
   run(c, dry, now, async (ms) => {
     expect(ms).toBe(60000);
   });
+it("ghi 0 cho cặp web và lần thành công trước, bỏ SKU ẩn, giữ mốc khi chạy thử", async () => {
+  await fixtures();
+  const z = "Z".repeat(13);
+  await admin([sku, z], ["0012", "45"], [[sku, "99"]]);
+  await utimes(c.webExportPath, now / 1000 - 15 * 86400, now / 1000 - 15 * 86400);
+  const first = await execute();
+  expect(first.error).toBe("");
+  expect(first.warnings.join(" ")).toContain("14 ngày");
+  expect(first.catalogSummary?.zeroPairs).toBe(1);
+  expect(first.exportedPairs).toContainEqual([sku, "99"]);
+  await make(c.orderFile, "ordered", [{ D: material, E: "0012", F: 1 }]);
+  await admin([sku], ["0012", "45"], [[z, "45"]]);
+  const trial = await execute(true);
+  expect(trial.exportedPairs).toEqual([[sku, "0012"]]);
+  await admin([sku, z], ["0012", "45"], [[sku, "99"]]);
+  const second = await execute();
+  expect(second.error).toBe("");
+  expect(second.catalogSummary?.zeroPairs).toBe(2);
+  const data = await readWorkbook(await readFile(join(c.out, "latest.xlsx")));
+  const zero = { ordered: "0", received: "0", sold: "0", stock: "0" };
+  expect(data.quantities?.rows.map((r) => r.cells)).toEqual(
+    expect.arrayContaining([
+      { sku: z, store: "45", ...zero },
+      { sku, store: "99", ...zero },
+    ]),
+  );
+  await admin([sku], ["0012", "45"]);
+  expect((await execute()).exportedPairs).toEqual([[sku, "0012"]]);
+});
+it("khớp đủ 17, không cộng biến thể, giữ latest khi xung đột 13/17", async () => {
+  await fixtures();
+  const full = material.toUpperCase();
+  await admin([full, "Z".repeat(13)], ["0012", "45"]);
+  const first = await execute();
+  expect(first.error).toBe("");
+  expect(first.exportedPairs).toContainEqual([full, "0012"]);
+  expect(first.totals?.ordered).toBe(4);
+  await admin([sku, full], ["0012"]);
+  expect((await execute()).error).toContain("Xung đột tiền tố");
+  expect(await readFile(join(c.out, "latest-report.md"), "utf8")).toContain(first.runId);
+});
+it("plant lạ có số dòng và lượng đã gộp", async () => {
+  await fixtures();
+  await make(c.orderFile, "ordered", [
+    { D: material, E: "0099", F: 2 },
+    { D: material, E: "0099", F: 3 },
+  ]);
+  const result = await execute(true);
+  expect(await readFile(join(result.dir, "unmatched.csv"), "utf8")).toContain(
+    '"0099",5,0,0,0,0,1,2,5',
+  );
+});
 it("lọc mã chính xác từ SanPham và DanhMuc, báo cửa hàng vắng, chặn sai mẫu", async () => {
   await fixtures();
   await admin([sku, "Z".repeat(17)], ["0012", "99"]);
   const result = await execute(true);
   expect(result.error).toBe("");
-  expect(result.catalogSummary).toMatchObject({ absent: ["99"], unmatched: 1 });
+  // Cả hai mã tại plant 45 đều cần rà, kể cả dòng có lượng 0.
+  expect(result.catalogSummary).toMatchObject({ absent: ["99"], unmatched: 2 });
   expect(result.beforeFilter?.ordered).toBe(6);
   expect(result.totals?.ordered).toBe(5);
   expect(result.pairs).toBe(1);

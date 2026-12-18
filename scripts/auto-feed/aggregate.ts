@@ -25,7 +25,8 @@ export const headers = {
 export type Source = keyof typeof headers;
 export const sources = Object.keys(headers) as Source[];
 export const quantities = () => ({ ordered: 0, received: 0, sold: 0, stock: 0 });
-export type Pair = ReturnType<typeof quantities> & { sku: string; store: string };
+export type Pair = ReturnType<typeof quantities> & { sku: string; store: string; rows: number };
+export const pairKey = (sku: string, store: string) => JSON.stringify([sku, store]);
 export const defaults = {
   webExportPath: "D:/AutoFeed/web-report.xlsx",
   orderFile: "E:/BI INCENTIVE/FACT/FACT_BPH/FACT_BPH UPDATE.xlsx",
@@ -37,6 +38,7 @@ export const defaults = {
   cutoff: "10:15",
   timeoutMinutes: 14,
   staleDays: 2,
+  webExportMaxDays: 14,
   maxAnomalies: 0,
   materialTypes: ["ZF01", "ZT01"],
   excludedLocations: null as string[] | null,
@@ -59,6 +61,7 @@ function dateOf(s: string) {
 }
 export class Feed {
   pairs = new Map<string, Pair>();
+  skus = new Set<string>();
   locations = new Map<
     string,
     { code: string; description: string; excluded: boolean; matched: boolean }
@@ -144,7 +147,7 @@ export class Feed {
         return;
       }
       store = normalizeCode(store ?? "").replace(/^(\d+)\.0+$/, "$1");
-      const sku = material.slice(0, 13);
+      const sku = this.skus.has(material) ? material : material.slice(0, 13);
       if (!store || /\s/.test(sku) || /^\d+\.\d+$/.test(store))
         throw Error(source + " sai khóa dòng " + n);
       if (qty < 0 || !Number.isInteger(qty) || qty > 2e9) {
@@ -154,8 +157,9 @@ export class Feed {
       }
       stats.valid++;
       stats.accepted += qty;
-      const key = sku + store;
-      const pair = this.pairs.get(key) ?? { sku, store, ...quantities() };
+      const key = pairKey(sku, store);
+      const pair = this.pairs.get(key) ?? { sku, store, rows: 0, ...quantities() };
+      pair.rows++;
       pair[source] += qty;
       this.pairs.set(key, pair);
     });
@@ -169,11 +173,7 @@ export class Feed {
   }
   finish() {
     const totals = quantities();
-    for (const [key, p] of this.pairs) {
-      if (!sources.some((k) => p[k] !== 0)) {
-        this.pairs.delete(key);
-        continue;
-      }
+    for (const p of this.pairs.values()) {
       for (const k of sources) {
         if (!Number.isInteger(p[k]) || p[k] < 0 || p[k] > 2e9)
           throw Error(
@@ -184,7 +184,6 @@ export class Feed {
     }
     if (this.anomalies > this.config.maxAnomalies)
       throw Error("Vượt ngưỡng lượng bất thường: " + this.anomalies);
-    if (!this.pairs.size) throw Error("Không có cặp khác 0");
     return totals;
   }
 }

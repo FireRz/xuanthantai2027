@@ -21,6 +21,7 @@ const schema = z
     cutoff: time,
     timeoutMinutes: z.number().int().min(1).max(120),
     staleDays: z.number().nonnegative(),
+    webExportMaxDays: z.number().nonnegative(),
     maxAnomalies: z.number().int().nonnegative(),
     materialTypes: z.array(path).min(1),
     excludedLocations: z.array(z.string()).nullable(),
