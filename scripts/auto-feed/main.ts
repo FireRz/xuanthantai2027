@@ -1,0 +1,94 @@
+import { parseArgs } from "node:util";
+import { existsSync } from "node:fs";
+import { readFile, writeFile, mkdir, rm, readdir, rmdir, unlink } from "node:fs/promises";
+import { join } from "node:path";
+import { z } from "zod";
+import { defaults } from "./aggregate";
+import { run } from "./export";
+import { localDay } from "./sources";
+
+const time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
+const path = z.string().min(1);
+const schema = z
+  .object({
+    orderFile: path,
+    stockFile: path,
+    receiptDir: path,
+    saleDir: path,
+    out: path,
+    time,
+    cutoff: time,
+    timeoutMinutes: z.number().int().min(1).max(120),
+    staleDays: z.number().nonnegative(),
+    maxAnomalies: z.number().int().nonnegative(),
+    materialTypes: z.array(path).min(1),
+    excludedLocations: z.array(z.string()).nullable(),
+  })
+  .strict();
+
+async function main() {
+  const { values } = parseArgs({
+    options: {
+      out: { type: "string" },
+      "dry-run": { type: "boolean" },
+      scheduled: { type: "boolean" },
+    },
+  });
+  const file = "D:/AutoFeed/config.json";
+  const config = schema.parse({
+    ...defaults,
+    ...(existsSync(file) ? JSON.parse((await readFile(file, "utf8")).replace(/^\uFEFF/, "")) : {}),
+    ...(values.out ? { out: values.out } : {}),
+  });
+  const now = Date.now(),
+    day = localDay(now),
+    clock = new Date(now + 7 * 3600000).toISOString().slice(11, 16);
+  await mkdir(config.out, { recursive: true });
+  const lock = join(config.out, ".lock"),
+    log = join(config.out, day + ".jsonl");
+  if (values.scheduled && existsSync(log)) {
+    const events = (await readFile(log, "utf8"))
+      .trim()
+      .split("\n")
+      .filter(Boolean)
+      .map((line) => JSON.parse(line));
+    if (
+      events.some((e) => e.event === "published") ||
+      (clock > config.cutoff && events.some((e) => e.scheduled))
+    )
+      return;
+  }
+  if (existsSync(lock)) {
+    const [owner] = await readdir(lock);
+    const pid = Number(owner);
+    if (!Number.isSafeInteger(pid) || pid <= 0) throw Error("Khóa không hợp lệ");
+    try {
+      process.kill(pid, 0);
+      throw Error("Đang chạy PID " + pid);
+    } catch (e) {
+      if ((e as NodeJS.ErrnoException).code !== "ESRCH") throw e;
+    }
+    await unlink(join(lock, owner));
+    await rmdir(lock);
+  }
+  await mkdir(lock);
+  const owner = join(lock, String(process.pid));
+  await writeFile(owner, "", { flag: "wx" });
+  const timer = setTimeout(() => {
+    console.error("Quá thời gian chạy");
+    process.exit(1);
+  }, config.timeoutMinutes * 60000);
+  try {
+    const result = await run(config, !!values["dry-run"], now, undefined, !!values.scheduled);
+    console.log(result.dir);
+    if (result.error) throw Error(result.error);
+  } finally {
+    clearTimeout(timer);
+    await rm(owner, { force: true });
+    await rmdir(lock);
+  }
+}
+main().catch((e) => {
+  console.error(String(e));
+  process.exitCode = 1;
+});

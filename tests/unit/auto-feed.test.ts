@@ -1,0 +1,188 @@
+import { afterEach, beforeEach, expect, it } from "vitest";
+import {
+  mkdtemp,
+  mkdir,
+  rm,
+  copyFile,
+  readFile,
+  writeFile,
+  utimes,
+  readdir,
+} from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import ExcelJS from "exceljs";
+import { defaults, headers, type Source } from "../../scripts/auto-feed/aggregate";
+import { run } from "../../scripts/auto-feed/export";
+import {
+  receiptKey,
+  localDay,
+  discover,
+  freshness,
+  type Input,
+} from "../../scripts/auto-feed/sources";
+import { readWorkbook } from "@/server/import/read-workbook";
+import { analyzeImport } from "@/server/import/analyze";
+
+const now = Date.parse("2026-01-15T17:15:00Z");
+const sku = "00123456789AB",
+  material = sku.toLowerCase() + "X123";
+let root: string, c: typeof defaults;
+const file = (name: string) => join(root, name);
+const receipt = (group: string) => file("36. NHẬP " + group + " 01.01.2026.XLSX");
+const sales = () => file("2026.xlsm");
+type Cells = Record<string, string | number>;
+async function make(path: string, key: Source, rows: Cells[], year = 2026) {
+  const book = new ExcelJS.Workbook();
+  const sheet = book.addWorksheet("Sheet1");
+  if (key === "sold") {
+    sheet.addRow(["Year", year]);
+    sheet.addRow(["Month", "(All)"]);
+    sheet.getCell("A4").value = "Values";
+  }
+  for (const cells of [headers[key], ...rows]) {
+    const row = sheet.addRow([]);
+    for (const [k, v] of Object.entries(cells)) row.getCell(k).value = v;
+  }
+  await book.xlsx.writeFile(path);
+  await utimes(path, now / 1000, now / 1000);
+}
+const sale = { A: "12/01/2026", B: "0012", C: "10", E: "PRIVATE", M: material, P: 6 };
+async function fixtures() {
+  await make(c.orderFile, "ordered", [
+    { D: material, E: "0012", F: 3 },
+    { D: sku + "....", E: "0012", F: 2 },
+    { D: "Z".repeat(17), E: 45, F: 1 },
+    { D: "=BAD", E: 45, F: 7 },
+    { D: "=BAD", E: 45, F: 8 },
+    { D: "X".repeat(17), E: 45, F: 0 },
+  ]);
+  for (const group of ["1000", "5000"])
+    await make(receipt(group), "received", [
+      { D: material, E: "0012", F: 99, G: 88, H: 2, K: "15/01/2026" },
+    ]);
+  await make(sales(), "sold", [
+    sale,
+    { ...sale, C: "20", P: -2 },
+    { A: "Grand Total", P: 999 },
+    { ...sale, M: material + "X", P: 1.5 },
+  ]);
+  const st = { A: "ZF01", C: "01", D: "Kho", E: material, J: "0012", K: 1, L: 2, M: 3, N: 50 };
+  await make(c.stockFile, "stock", [
+    st,
+    { ...st, A: "ZT01" },
+    { ...st, A: "ZF02" },
+    { ...st, C: "02", D: "BẢO-HÀNH" },
+    { ...st, C: "03", D: "mua lai" },
+  ]);
+}
+beforeEach(async () => {
+  root = await mkdtemp(join(tmpdir(), "auto-feed-"));
+  c = {
+    ...defaults,
+    orderFile: file("order.xlsx"),
+    stockFile: file("stock.xlsx"),
+    receiptDir: root,
+    saleDir: root,
+    out: file("out"),
+    maxAnomalies: 1,
+  };
+});
+afterEach(async () => {
+  await rm(root, { recursive: true, force: true });
+});
+const execute = (dry = false) =>
+  run(c, dry, now, async (ms) => {
+    expect(ms).toBe(60000);
+  });
+it("gộp đúng khóa, kiểm tra web, bỏ bản trùng, xuất nguyên tử và giữ latest khi lỗi", async () => {
+  await fixtures();
+  const archive = file("NHẬP_NO update");
+  await mkdir(archive);
+  await writeFile(join(archive, "22.NHẬP 01.11.2024-30.11.2024 13 TỈNH.XLSX"), "ignored");
+  await writeFile(join(archive, "35.NHẬP 1000 01.12.2025-31.12.2025.XLSX"), "ignored");
+  const duplicate = join(archive, "55.NHẬP 1000 01.01.2026.xlsx");
+  await copyFile(receipt("1000"), duplicate);
+  const result = await execute();
+  expect(result.error).toBe("");
+  expect(result.files.some((f) => f.skip === "Trùng SHA-256")).toBe(true);
+  expect(result.totals).toEqual({ ordered: 6, received: 4, sold: 4, stock: 12 });
+  expect(result.locations.map((l) => l.excluded)).toEqual([false, true, true]);
+  const latest = join(c.out, "latest.xlsx");
+  const bytes = await readFile(latest);
+  const data = await readWorkbook(bytes);
+  expect(data.quantities?.rows.map((r) => r.cells)).toEqual([
+    { sku, store: "0012", ordered: "5", received: "4", sold: "4", stock: "12" },
+    { sku: "Z".repeat(13), store: "45", ordered: "1", received: "0", sold: "0", stock: "0" },
+  ]);
+  expect(
+    analyzeImport(data, {
+      brands: [],
+      lines: [],
+      collections: [],
+      materials: [],
+      productTypes: [],
+      priceRanges: [],
+      products: [],
+      stores: [],
+      quantities: [],
+    }).summary.errors,
+  ).toBe(4);
+  expect(await readFile(join(result.dir, "can-duyet.csv"), "utf8")).toContain('"\'=BAD",2,15');
+  expect(await readFile(join(result.dir, "manifest.json"), "utf8")).not.toContain("PRIVATE");
+  c.excludedLocations = ["01"];
+  const trial = await execute(true);
+  expect(trial.error).toBe("");
+  expect(trial.totals?.stock).toBe(12);
+  expect(trial.locations.map((l) => l.excluded)).toEqual([true, false, false]);
+  expect(await readFile(join(c.out, "latest-report.md"), "utf8")).toContain(result.runId);
+  await writeFile(duplicate, "other");
+  expect((await execute()).error).toMatch(/SHA-256/);
+  expect((await readFile(latest)).equals(bytes)).toBe(true);
+  expect((await readdir(join(c.out, localDay(now)))).every((n) => !n.startsWith("."))).toBe(true);
+});
+it("chặn file đang thay đổi và biến thể NHẬP chưa duyệt", async () => {
+  await fixtures();
+  const result = await run(c, false, now, async () => {
+    await writeFile(c.orderFile, "changed");
+  });
+  expect(result.error).toMatch(/đang thay đổi/);
+  await writeFile(file("36.NHẬP 1000 01.01.2026 copy.xlsx"), "unapproved");
+  expect((await execute()).error).toMatch(/tên lạ/);
+  expect(await readdir(c.out)).not.toContain("latest.xlsx");
+});
+it("chặn tổng âm, lẻ, vượt giới hạn và ngày Bán sai", async () => {
+  await fixtures();
+  for (const P of [-1, 0.5, 2000000001]) {
+    await make(sales(), "sold", [{ ...sale, P }]);
+    expect((await execute()).error).toMatch(/ngoài miền/);
+  }
+  await make(sales(), "sold", [{ ...sale, A: "17/01/2026" }]);
+  expect((await execute()).error).toMatch(/ngày/);
+});
+it("chặn Bán rỗng, sai kỳ hoặc âm quá ngưỡng", async () => {
+  await fixtures();
+  c.maxAnomalies = 0;
+  expect((await execute()).error).toMatch(/ngưỡng/);
+  await make(sales(), "sold", [sale], 2025);
+  expect((await execute()).error).toMatch(/Year/);
+  await make(sales(), "sold", []);
+  expect((await execute()).error).toMatch(/rỗng/);
+  await rm(sales());
+  expect((await execute()).error).toMatch(/2026.xlsm/);
+});
+it("qua năm vẫn yêu cầu đủ Về và đổi tên file Bán", async () => {
+  expect(receiptKey("1.NHẬP 5000 01.12.2026.XLSX".normalize("NFD"))).toBe("2026-12-5000");
+  expect(receiptKey("1.NHẬP 1000 01.13.2026.xlsx")).toBeNull();
+  const files: Input[] = [];
+  await expect(discover(c, "2027-01-01", files)).rejects.toThrow(/2026-06-5000.*2027-01-1000/);
+  expect(files.find((f) => f.source === "sold")?.path).toBe(file("2027.xlsm"));
+});
+it("tươi dữ liệu theo UTC+7", () => {
+  expect(localDay(now)).toBe("2026-01-16");
+  const input = { path: "test", key: "test", mtime: new Date(now - 3600000).toISOString() };
+  expect(() => freshness({ ...input, source: "stock" }, now, c)).toThrow();
+  expect(() => freshness({ ...input, source: "sold" }, now, c)).toThrow();
+  expect(freshness({ ...input, source: "ordered" }, now, c)).toBeUndefined();
+  expect(freshness({ ...input, source: "received" }, now + 2 * 86400000, c)).toMatch(/cũ/);
+});

@@ -1,0 +1,49 @@
+# Xuất số lượng trên Windows
+
+Chạy từ thư mục gốc dự án có Node 22 và các gói đã cài. Bộ xuất chỉ tạo tệp cục bộ, không dùng DB, không gửi dữ liệu. Dùng thư mục đầu ra riêng có quyền truy cập hạn chế vì bản sao nguồn chứa dữ liệu kinh doanh.
+
+```powershell
+node --max-old-space-size=4096 --import tsx scripts/auto-feed/main.ts --dry-run --out D:\AutoFeed\thu
+node --max-old-space-size=4096 --import tsx scripts/auto-feed/main.ts
+```
+
+Lệnh đầu tạo đủ kết quả thử và giữ nguyên latest. Lệnh sau cập nhật latest khi thành công. Đợi ít nhất 60 giây để kiểm tra kích thước và giờ sửa trước khi sao chép. Chỉ phân tích bản sao. JSZip đọc XML theo luồng, Bán chỉ giải mã ô A/B/C/M/P và chuỗi tham chiếu tương ứng. Không chạy VBA hay làm mới Pivot. ExcelJS ghi tệp và bộ nhập web đọc lại với danh mục giả.
+
+## Đọc kết quả
+
+- Mở `out/YYYY-MM-DD/<runId>/report.md` để xem tổng, số dòng và rà **tất cả kho**, kể cả kho trống. Dòng **DỪNG** hoặc mã thoát khác 0 yêu cầu xem lỗi, không dùng kỳ cũ như số hôm nay. Xem nhật ký `out/YYYY-MM-DD.jsonl` và `manifest.json` để tra tệp, SHA-256 bản sao, thời gian, dòng lọc, tổng trước/sau. Tệp ngoài mẫu chỉ được ghi tên và lý do bỏ qua.
+- Đặt toàn bộ file hiện hành, Về cộng H cả 1000 và 5000 từ 01/2026 qua các năm, Bán cộng P có dấu kênh 10 và 20 từ đầu năm, Tồn ZF01/ZT01 tính K+L+M. Kho trống được tính. Tên kho có “bảo hành” hoặc “mua lại” được loại kể cả khác dấu, khoảng trắng, dấu nối và hoa thường. Kiểm tra cả tên viết tắt trên bảng kho.
+- Cảnh báo khi Đặt/Về cũ hơn 48 giờ, Về dương thiếu ngày GR hoặc không thấy từ khóa kho. Bán/Tồn phải sửa hôm nay (UTC+7). Thiếu nhóm/tháng, trùng khác hash, sai cấu trúc, Bán rỗng hoặc chưa có file năm mới đều giữ latest. Khi file đang thay đổi, chạy lại khi ổn định. Mtime không chứng minh Pivot đã làm mới.
+- `can-duyet.csv` gộp mã khác 17 ký tự theo nguồn, số dòng và tổng lượng. Nhập CSV dưới dạng văn bản để giữ số 0 đầu. Mã 17 được cắt đúng 13 ký tự đầu. Không làm tròn hay đổi dấu. Ngưỡng bất thường áp dụng cho dòng, tổng từng cặp luôn phải là số nguyên 0–2 tỷ.
+- Chỉ dùng `import.xlsx` đã kiểm tra. Mỗi lượt được đổi tên thư mục nguyên tử, `latest.xlsx` và `latest-report.md` thay từng tệp riêng. Nếu mất điện khi ghi, đối chiếu với thư mục lượt chạy và sự kiện published. Kiểm tra thư mục tạm .tmp- nếu tiến trình bị ngắt cứng.
+
+## Nhập trên web
+
+**Chưa đối chiếu mã thật.** Một SKU hoặc cửa hàng lạ chặn cả file. Cần thống nhất danh mục trước khi nhập. Có thể dùng bản xuất Quản trị (SanPham và danh sách đầy đủ mã cửa hàng trong DanhMuc, lưu ý SP ẩn) hoặc đối chiếu phía máy chủ. Chưa sinh unmatched khi chưa có danh mục thật.
+
+Tại Nhập Excel, chọn file, bật **Thay toàn bộ theo cửa hàng** để cặp đã về 0 được xóa số cũ. Chỉ áp dụng sau khi xem trước và kiểm tra toàn bộ phạm vi. Mọi cặp vắng ở cửa hàng có trong file sẽ về 0, kể cả SP ẩn và ngoài chiến dịch. Cửa hàng không còn cặp khác 0 sẽ vắng hoàn toàn và giữ số cũ, cần xử lý riêng.
+
+## Cấu hình và lịch
+
+Tùy chọn tạo `D:\AutoFeed\config.json` UTF-8 với các trường cần đổi. Giá trị mặc định như sau.
+
+```json
+{
+  "orderFile": "E:/BI INCENTIVE/FACT/FACT_BPH/FACT_BPH UPDATE.xlsx",
+  "receiptDir": "E:/BI INCENTIVE/FACT/FACT_NHẬP",
+  "saleDir": "E:/BI INCENTIVE/FACT/FACT_SALE/2026",
+  "stockFile": "E:/ZMMR0023/ZMMR0023.xlsx",
+  "out": "D:/AutoFeed/out",
+  "materialTypes": ["ZF01", "ZT01"],
+  "excludedLocations": null,
+  "staleDays": 2,
+  "maxAnomalies": 0,
+  "time": "08:05",
+  "cutoff": "10:15",
+  "timeoutMinutes": 14
+}
+```
+
+`excludedLocations` là null để dò tên, hoặc mảng mã kho viết hoa **thay thế** quy tắc tên. Mảng rỗng tính mọi kho. File Bán luôn là `<năm>.xlsm` trong saleDir. NHẬP duyệt cả NHẬP_NO update.
+
+Chỉ sau duyệt mới chạy `scripts\auto-feed\register-task.ps1` trên máy UTC+7. S4U cho phép chạy khi chưa đăng nhập với ổ cục bộ, dùng `-Interactive` nếu cần phiên đăng nhập. Có thể xem trước với `-WhatIf`. Gỡ bằng `scripts\auto-feed\unregister-task.ps1`. Đăng ký lại khi đổi giờ. Lịch chạy bù khi lỡ, chống chồng theo tác vụ và khóa trong out, thử lại sau lỗi mỗi 15 phút tối đa 9 lần. Có lượt chốt 10:15 vì lần thứ 9 theo khoảng đều sẽ quá giờ. Sau giờ chốt chỉ cho chạy bù nếu chưa có lượt theo lịch trong ngày. Đã xuất thành công thì các lượt lịch còn lại bỏ qua. Xem lỗi trong JSONL nếu chưa thành công, chạy tay được ngoài khung giờ.
