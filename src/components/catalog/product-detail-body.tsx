@@ -1,3 +1,6 @@
+import { useState } from "react";
+import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
+import { storeColumns, storeRows, type StoreSort } from "@/lib/store-rows";
 import { formatInt, formatPercent, formatVnd, orDash } from "@/lib/format";
 import { sellThrough } from "@/lib/metrics";
 import { stockStatus } from "@/lib/status";
@@ -9,9 +12,11 @@ import { NeighborPosition } from "./product-swipe";
 import { StatusBadge } from "./status-badge";
 
 /** Nội dung popup một SP (dựng được cả trên máy chủ lẫn trình duyệt khi chuyển SP). */
-const th = "bg-gold-soft text-ink-muted sticky top-0 px-3 py-2 text-xs font-semibold";
+const pinned = "sticky left-0 z-10 border-line border-r shadow-[2px_0_3px_-2px_#0003]";
+const toggle =
+  "min-h-11 rounded-lg border border-line px-2.5 text-sm font-medium aria-pressed:border-brand aria-pressed:bg-brand aria-pressed:text-white";
 const num = "text-right tabular-nums";
-const totalCell = "border-ink sticky bottom-0 border-t-2 bg-white px-3 py-2";
+const totalCell = "border-ink sticky z-20 bottom-0 border-t-2 bg-white px-3 py-2";
 
 /** Tồn = 0 trong khi hàng đã về: cần chú ý (hết hàng). */
 const soldOut = (stock: number, received: number) => stock === 0 && received > 0;
@@ -25,6 +30,11 @@ export function DetailBody({
   filterStore: string | null;
   photo: boolean;
 }) {
+  const [sort, setSort] = useState<StoreSort | null>(null);
+  const [query, setQuery] = useState("");
+  const [active, setActive] = useState(false);
+  const [inStock, setInStock] = useState(false);
+  const filteredRows = photo ? [] : storeRows(d.stores, sort, query, active, inStock);
   const t = d.total;
   const classification = [d.brandName, d.lineName, d.collectionName ?? "Không thuộc BST"].join(
     " · ",
@@ -43,7 +53,7 @@ export function DetailBody({
       data-testid="product-detail"
       data-sku={d.sku}
       data-photo={photo ? "" : undefined}
-      className="md:flex md:min-h-0 md:flex-1 md:flex-col"
+      className="md:flex md:min-h-0 md:flex-1 md:flex-col md:overflow-y-auto"
     >
       {/* Vùng vuốt sang SP trước/sau: ảnh + khối thông tin (không gồm bảng cửa hàng — bảng đó cuộn ngang). */}
       <div
@@ -102,48 +112,111 @@ export function DetailBody({
 
       {!photo && (
         <>
-          <h3 className="text-ink-muted mx-4 mb-1.5 shrink-0 text-sm font-semibold md:mx-6">
-            {d.region ? `Cửa hàng ${regionLabel(d.region)}` : "Tất cả cửa hàng"}
-          </h3>
-          <div className="border-line mx-4 mb-4 overflow-x-auto rounded-xl border md:mx-6 md:mb-6 md:min-h-0 md:flex-1 md:overflow-y-auto">
+          <div className="mx-4 mb-2 shrink-0 space-y-2 md:mx-6">
+            <div className="flex flex-wrap items-baseline justify-between gap-x-2 text-sm">
+              <h3 className="font-semibold">
+                {d.region ? `Cửa hàng ${regionLabel(d.region)}` : "Tất cả cửa hàng"}
+              </h3>
+              <span aria-live="polite" className="text-ink-muted text-xs">
+                Hiển thị {filteredRows.length}/{d.stores.length} cửa hàng
+              </span>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <input
+                type="search"
+                aria-label="Tìm mã hoặc tên cửa hàng"
+                placeholder="Tìm mã hoặc tên cửa hàng"
+                className="border-line focus:border-brand min-h-11 min-w-0 flex-[1_1_13rem] rounded-lg border px-3 text-base md:text-sm"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Escape" && query) {
+                    e.preventDefault();
+                    setQuery("");
+                  }
+                }}
+              />
+              <button
+                type="button"
+                className={toggle}
+                aria-pressed={active}
+                onClick={() => setActive(!active)}
+              >
+                Chỉ cửa hàng đã nhận/bán
+              </button>
+              <button
+                type="button"
+                className={toggle}
+                aria-pressed={inStock}
+                onClick={() => setInStock(!inStock)}
+              >
+                Chỉ còn tồn
+              </button>
+              {(active || inStock || query) && (
+                <button
+                  type="button"
+                  className="text-brand min-h-11 px-1 text-sm font-semibold underline"
+                  onClick={() => {
+                    setQuery("");
+                    setActive(false);
+                    setInStock(false);
+                  }}
+                >
+                  Xóa lọc
+                </button>
+              )}
+            </div>
+          </div>
+          <div className="border-line isolate mx-4 mb-4 scroll-pl-28 overflow-x-auto rounded-xl border md:mx-6 md:mb-6 md:min-h-44 md:flex-1 md:scroll-pl-44 md:overflow-y-auto">
             <table
               data-testid="store-qty-table"
-              className="w-full border-collapse text-[13px] md:text-[15px]"
+              className="w-full border-separate border-spacing-0 text-[13px] md:text-[15px]"
             >
               <caption className="sr-only">Số lượng theo từng cửa hàng</caption>
               <thead>
                 <tr>
-                  <th scope="col" className={`${th} text-left`}>
-                    Cửa hàng
-                  </th>
-                  <th scope="col" className={`${th} ${num}`}>
-                    Đặt
-                  </th>
-                  <th scope="col" className={`${th} ${num}`}>
-                    Về
-                  </th>
-                  <th scope="col" className={`${th} ${num}`}>
-                    Thiếu
-                  </th>
-                  <th scope="col" className={`${th} ${num}`}>
-                    %
-                  </th>
-                  <th scope="col" className={`${th} ${num}`}>
-                    Bán
-                  </th>
-                  <th scope="col" className={`${th} ${num}`}>
-                    Tồn
-                  </th>
-                  <th scope="col" className={`${th} ${num}`}>
-                    % Bán
-                  </th>
-                  <th scope="col" className={`${th} text-left`}>
-                    Trạng thái
-                  </th>
+                  {(Object.keys(storeColumns) as StoreSort["key"][]).map((key) => {
+                    const selected = sort?.key === key;
+                    const descending = selected && sort?.descending;
+                    const Icon = selected ? (descending ? ArrowDown : ArrowUp) : ArrowUpDown;
+                    return (
+                      <th
+                        key={key}
+                        scope="col"
+                        aria-sort={selected ? (descending ? "descending" : "ascending") : "none"}
+                        className={cn(
+                          "bg-gold-soft text-ink-muted sticky top-0 z-20 p-0 text-xs font-semibold",
+                          key === "code" && [pinned, "z-30"],
+                          selected && "text-brand",
+                        )}
+                      >
+                        <button
+                          type="button"
+                          className={cn(
+                            "flex min-h-11 w-full min-w-11 items-center justify-end gap-1 px-2 whitespace-nowrap focus-visible:outline-offset-[-3px]",
+                            (key === "code" || key === "status") && "justify-start",
+                          )}
+                          onClick={() => setSort({ key, descending: selected && !descending })}
+                        >
+                          {storeColumns[key]}
+                          <Icon className={cn("size-3.5", !selected && "opacity-50")} aria-hidden />
+                        </button>
+                      </th>
+                    );
+                  })}
                 </tr>
               </thead>
               <tbody>
-                {d.stores.map((s) => {
+                {!filteredRows.length && (
+                  <tr>
+                    <td colSpan={9} className="px-3 py-6">
+                      <p className="text-ink-muted sticky left-3 w-60 text-sm">
+                        Không có cửa hàng phù hợp.
+                      </p>
+                    </td>
+                  </tr>
+                )}
+                {filteredRows.map((s) => {
                   const hl = filtered !== null && s.code.toUpperCase() === filtered;
                   return (
                     <tr
@@ -152,10 +225,16 @@ export function DetailBody({
                       data-store={s.code}
                       data-highlight={hl ? "true" : undefined}
                       aria-current={hl ? "true" : undefined}
-                      className={cn("border-line border-t", hl && "bg-gold-soft font-semibold")}
+                      className={cn(
+                        "[&>td]:border-line [&>td]:border-t",
+                        hl && "bg-gold-soft font-semibold",
+                      )}
                     >
-                      <td className="px-3 py-2 whitespace-nowrap">
-                        <span className="font-medium">{s.code}</span> {s.name}
+                      <td className={cn(pinned, "px-2 py-2", hl ? "bg-gold-soft" : "bg-white")}>
+                        <div className="w-24 text-left wrap-anywhere md:w-40">
+                          <span className="font-semibold">{s.code}</span>
+                          <span className="text-ink-muted block text-xs">{s.name}</span>
+                        </div>
                       </td>
                       <td className={`px-3 py-2 ${num}`}>{formatInt(s.metrics.ordered)}</td>
                       <td className={`px-3 py-2 ${num}`}>{formatInt(s.metrics.received)}</td>
@@ -182,8 +261,8 @@ export function DetailBody({
               </tbody>
               <tfoot>
                 <tr data-testid="store-qty-total" className="font-bold">
-                  <th scope="row" className={`${totalCell} text-left`}>
-                    TỔNG
+                  <th scope="row" className={cn(totalCell, pinned, "z-30 px-2 text-left")}>
+                    TỔNG <span className="block text-xs font-normal">Toàn phạm vi</span>
                   </th>
                   <td className={`${totalCell} ${num}`}>{formatInt(t.ordered)}</td>
                   <td className={`${totalCell} ${num}`}>{formatInt(t.received)}</td>

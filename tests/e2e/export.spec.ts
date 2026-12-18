@@ -43,6 +43,9 @@ test.describe("T11.2 GET /api/export", () => {
       "Còn thiếu",
       "Tỷ lệ về",
       "Link ảnh",
+      "Bán",
+      "Tồn",
+      "% Bán",
     ]);
     expect(text(2)).toBe("Phạm vi số liệu: Tổng hệ thống");
     expect(text(3)).toMatch(/^Thời điểm xuất: \d{2}:\d{2} \d{2}\/\d{2}\/\d{4}$/);

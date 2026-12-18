@@ -85,7 +85,7 @@ export function ProductSwipe({
     function onKey(e: KeyboardEvent) {
       if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
       if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
-      if (zoomOpen()) return;
+      if (zoomOpen() || e.target instanceof HTMLInputElement) return;
       // Đang đứng ở bảng SL theo cửa hàng (cuộn ngang được) → để phím cuộn bảng.
       const t = e.target;
       if (

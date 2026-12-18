@@ -1,4 +1,5 @@
 import type { Writable } from "node:stream";
+import { sellThrough } from "@/lib/metrics";
 import { regionLabel } from "@/lib/region";
 import ExcelJS from "exceljs";
 import { EMPTY, formatDateTime, formatInt, orDash } from "@/lib/format";
@@ -23,6 +24,9 @@ export const VIEWER_COLUMNS = [
   { header: "Còn thiếu", key: "shortage", width: 11 },
   { header: "Tỷ lệ về", key: "rate", width: 10 },
   { header: "Link ảnh", key: "image", width: 40 },
+  { header: "Bán", key: "sold", width: 10 },
+  { header: "Tồn", key: "stock", width: 10 },
+  { header: "% Bán", key: "sellThrough", width: 10 },
 ] as const;
 
 /** Phạm vi số liệu ghi trên tiêu đề file. */
@@ -102,10 +106,15 @@ export async function writeViewerWorkbook(data: ViewerExport, stream: Writable):
       m.shortage,
       rateCell(m.rate),
       it.imageUrl ?? "",
+      it.sold,
+      it.stock,
+      rateCell(sellThrough(it.sold, it.stock)),
     ]);
     row.getCell(7).numFmt = "#,##0";
-    row.getCell(11).numFmt = "0.0%";
-    row.getCell(11).alignment = { horizontal: "right" };
+    for (const column of [11, 15]) {
+      row.getCell(column).numFmt = "0.0%";
+      row.getCell(column).alignment = { horizontal: "right" };
+    }
     row.commit();
   }
 
