@@ -1,5 +1,13 @@
 # Xuất số lượng trên Windows
 
+## Mỗi sáng
+
+1. Mở `D:\AutoFeed\out\latest-report.md`. Kiểm tra ngày ở đầu báo cáo, số cặp, bốn tổng và các cảnh báo. Nếu ngày chưa phải hôm nay, giữ nguyên dữ liệu trên web. Xem `D:\AutoFeed\out\YYYY-MM-DD.jsonl` và báo cáo của lượt mới nhất trong thư mục ngày. Lịch có thể đang chờ nguồn, lượt chốt bắt đầu lúc 10:15.
+2. Khi báo cáo đúng ngày và số liệu đã được duyệt, đăng nhập **Quản trị → Nhập Excel → Chọn file Excel**. Chọn `D:\AutoFeed\out\latest.xlsx` hoặc `import.xlsx` trong thư mục ngày và mã lượt ghi trên báo cáo. Hai file có cùng nội dung khi xuất thành công.
+3. Để trống **Thay toàn bộ theo cửa hàng**. Rà bản xem trước, đặc biệt các dòng về 0. Chỉ bấm **Áp dụng** khi hết lỗi và số lượng khớp báo cáo. Lịch Windows chỉ tạo file trên máy.
+
+## Chạy tay
+
 Chạy từ thư mục gốc dự án có Node 22 và các gói đã cài. Bộ xuất chỉ tạo tệp cục bộ, không dùng DB, không gửi dữ liệu. Dùng thư mục đầu ra riêng có quyền truy cập hạn chế vì bản sao nguồn chứa dữ liệu kinh doanh.
 
 ```powershell
@@ -48,4 +56,12 @@ Tùy chọn tạo `D:\AutoFeed\config.json` UTF-8 với các trường cần đ�
 
 Chỉ lọc kho theo mô tả từng dòng. Xóa khóa cũ excludedLocations nếu có trong cấu hình. File Bán luôn là `<năm>.xlsm` trong saleDir. NHẬP duyệt cả NHẬP_NO update.
 
-Chỉ sau duyệt mới chạy `scripts\auto-feed\register-task.ps1` trên máy UTC+7. S4U cho phép chạy khi chưa đăng nhập với ổ cục bộ, dùng `-Interactive` nếu cần phiên đăng nhập. Có thể xem trước với `-WhatIf`. Gỡ bằng `scripts\auto-feed\unregister-task.ps1`. Đăng ký lại khi đổi giờ. Lịch chạy bù khi lỡ, chống chồng theo tác vụ và khóa trong out, thử lại sau lỗi mỗi 15 phút tối đa 9 lần. Có lượt chốt 10:15 vì lần thứ 9 theo khoảng đều sẽ quá giờ. Sau giờ chốt chỉ cho chạy bù nếu chưa có lượt theo lịch trong ngày. Đã xuất thành công thì các lượt lịch còn lại bỏ qua. Xem lỗi trong JSONL nếu chưa thành công, chạy tay được ngoài khung giờ.
+Trên máy UTC+7, lịch AutoFeed chạy ở mức Below Normal lúc 08:05, thử lại mỗi 15 phút đến 10:05 rồi chốt 10:15. Sau lần thành công theo lịch, các lượt lịch còn lại trong ngày tự bỏ qua. Chạy tay không hủy lịch trong ngày. Tác vụ chạy bù khi lỡ, chống chồng bằng IgnoreNew và khóa thư mục out. Chế độ S4U dùng ổ cục bộ khi chưa đăng nhập. Nếu tài khoản không đủ quyền, đăng ký với `-Interactive` chỉ chạy trong phiên đăng nhập.
+
+Để gỡ lịch, mở PowerShell trong thư mục gốc dự án bằng tài khoản đã đăng ký và chạy lệnh sau. Các file đã xuất vẫn được giữ.
+
+```powershell
+.\scripts\auto-feed\unregister-task.ps1
+```
+
+Để đăng ký lại sau khi đổi giờ hoặc chuyển thư mục, chạy `.\scripts\auto-feed\register-task.ps1`. Có thể thêm `-WhatIf` để xem trước.

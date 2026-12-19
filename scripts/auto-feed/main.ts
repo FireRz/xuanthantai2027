@@ -1,4 +1,5 @@
 import { parseArgs } from "node:util";
+import { constants, setPriority } from "node:os";
 import { existsSync } from "node:fs";
 import { readFile, writeFile, mkdir, rm, readdir, rmdir, unlink } from "node:fs/promises";
 import { join } from "node:path";
@@ -30,6 +31,7 @@ const schema = z
   .strict();
 
 async function main() {
+  setPriority(0, constants.priority.PRIORITY_BELOW_NORMAL);
   const { values } = parseArgs({
     options: {
       out: { type: "string" },
@@ -56,7 +58,7 @@ async function main() {
       .filter(Boolean)
       .map((line) => JSON.parse(line));
     if (
-      events.some((e) => e.event === "published") ||
+      events.some((e) => e.scheduled && e.event === "published") ||
       (clock > config.cutoff && events.some((e) => e.scheduled))
     )
       return;

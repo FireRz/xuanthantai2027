@@ -13,11 +13,18 @@ $cutoff = if ($settings.cutoff) { $settings.cutoff } else { '10:15' }
 $minutes = if ($settings.timeoutMinutes) { 1 + [int]$settings.timeoutMinutes } else { 15 }
 if ([TimeZoneInfo]::Local.BaseUtcOffset.TotalHours -ne 7) { throw 'Expected UTC+7' }
 $action = New-ScheduledTaskAction -Execute $node -WorkingDirectory $root -Argument '--max-old-space-size=4096 --import tsx scripts/auto-feed/main.ts --scheduled'
+$start = [datetime]::ParseExact($time, 'HH:mm', $null)
+$end = [datetime]::ParseExact($cutoff, 'HH:mm', $null)
+if ($start -ge $end) { throw 'Expected time before cutoff' }
+# Fixed slots avoid cumulative drift from waiting 15 minutes after each process exits.
 $triggers = @(
-    New-ScheduledTaskTrigger -Daily -At $time
-    New-ScheduledTaskTrigger -Daily -At $cutoff
+    for ($slot = $start; $slot -lt $end; $slot = $slot.AddMinutes(15)) {
+        New-ScheduledTaskTrigger -Daily -At $slot
+    }
+    New-ScheduledTaskTrigger -Daily -At $end
 )
-$options = New-ScheduledTaskSettingsSet -StartWhenAvailable -MultipleInstances IgnoreNew -RestartCount 9 -RestartInterval (New-TimeSpan -Minutes 15) -ExecutionTimeLimit (New-TimeSpan -Minutes $minutes) -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries
+$options = New-ScheduledTaskSettingsSet -StartWhenAvailable -MultipleInstances IgnoreNew -ExecutionTimeLimit (New-TimeSpan -Minutes $minutes) -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries
+$options.Priority = 7
 $mode = if ($Interactive) { 'Interactive' } else { 'S4U' }
 $principal = New-ScheduledTaskPrincipal -UserId ([Security.Principal.WindowsIdentity]::GetCurrent().Name) -LogonType $mode -RunLevel Limited
 if ($PSCmdlet.ShouldProcess('AutoFeed', 'Register daily task')) {
