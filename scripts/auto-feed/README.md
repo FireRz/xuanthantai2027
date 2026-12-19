@@ -3,12 +3,14 @@
 ## Mỗi sáng
 
 1. Mở `D:\AutoFeed\out\latest-report.md`. Kiểm tra ngày ở đầu báo cáo, số cặp, bốn tổng và các cảnh báo. Nếu ngày chưa phải hôm nay, giữ nguyên dữ liệu trên web. Xem `D:\AutoFeed\out\YYYY-MM-DD.jsonl` và báo cáo của lượt mới nhất trong thư mục ngày. Lịch có thể đang chờ nguồn, lượt chốt bắt đầu lúc 10:15.
-2. Khi báo cáo đúng ngày và số liệu đã được duyệt, đăng nhập **Quản trị → Nhập Excel → Chọn file Excel**. Chọn `D:\AutoFeed\out\latest.xlsx` hoặc `import.xlsx` trong thư mục ngày và mã lượt ghi trên báo cáo. Hai file có cùng nội dung khi xuất thành công.
-3. Để trống **Thay toàn bộ theo cửa hàng**. Rà bản xem trước, đặc biệt các dòng về 0. Chỉ bấm **Áp dụng** khi hết lỗi và số lượng khớp báo cáo. Lịch Windows chỉ tạo file trên máy.
+2. Khi bật gửi, kiểm tra **Quản trị → Nhập tự động** theo runId và `upload-result.json` trong thư mục lượt chạy. Sự kiện `published` chỉ xác nhận đã xuất file. Sự kiện `uploaded` xác nhận web đã nhận và áp dụng. Nếu thấy `upload-failed`, kiểm tra lịch sử web trước khi gửi lại. Khi thử lại sau lỗi mạng, giữ nguyên runId, chế độ và nội dung. HTTP 409 báo trùng runId khác nội dung, 422 báo đã chặn, 429 yêu cầu thử lại sau.
+3. Lịch chỉ gửi khi `D:\AutoFeed\upload.json` có `"autoApply":true`. Đặt thành `false` để dừng gửi. Không nhập tay lần nữa khi đã áp dụng. Luôn bỏ chọn **Thay toàn bộ theo cửa hàng** nếu phải nhập thủ công. Xem [cách xoay token và khôi phục](../../README.md#nhập-tự-động-từ-windows).
+
+Lịch so Đặt, Về và Bán từng cặp với `out/last-upload.xlsx` của lần gửi thành công trước. Mất cặp hoặc giảm lũy kế sẽ dừng gửi. Khi chuyển năm, chỉ miễn Bán sau khi xác minh nguồn và duyệt cờ `yearRollover` trong manifest. Tồn được giảm, web chặn tổng giảm quá 10% toàn hệ thống hoặc 20% theo cửa hàng. Giữ nguyên mốc đã duyệt khi có lỗi. Hạn mức là 4 MB mỗi yêu cầu và 20.000 cặp, đồng bộ giờ máy trong 5 phút.
 
 ## Chạy tay
 
-Chạy từ thư mục gốc dự án có Node 22 và các gói đã cài. Bộ xuất chỉ tạo tệp cục bộ, không dùng DB, không gửi dữ liệu. Dùng thư mục đầu ra riêng có quyền truy cập hạn chế vì bản sao nguồn chứa dữ liệu kinh doanh.
+Chạy từ thư mục gốc dự án có Node 22 và các gói đã cài. Chạy tay không kèm `--scheduled` chỉ xuất cục bộ. Dùng thư mục đầu ra riêng có quyền truy cập hạn chế vì bản sao nguồn chứa dữ liệu kinh doanh.
 
 ```powershell
 node --max-old-space-size=4096 --import tsx scripts/auto-feed/main.ts --dry-run --out D:\AutoFeed\thu

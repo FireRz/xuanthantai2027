@@ -1,12 +1,22 @@
 import { parseArgs } from "node:util";
 import { constants, setPriority } from "node:os";
 import { existsSync } from "node:fs";
-import { readFile, writeFile, mkdir, rm, readdir, rmdir, unlink } from "node:fs/promises";
+import {
+  appendFile,
+  readFile,
+  writeFile,
+  mkdir,
+  rm,
+  readdir,
+  rmdir,
+  unlink,
+} from "node:fs/promises";
 import { join } from "node:path";
 import { z } from "zod";
 import { defaults } from "./aggregate";
 import { run } from "./export";
 import { localDay } from "./sources";
+import { enabled, upload } from "./feed-client";
 
 const time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
 const path = z.string().min(1);
@@ -51,6 +61,7 @@ async function main() {
   await mkdir(config.out, { recursive: true });
   const lock = join(config.out, ".lock"),
     log = join(config.out, day + ".jsonl");
+  const send = values.scheduled && !values["dry-run"] && (await enabled());
   if (values.scheduled && existsSync(log)) {
     const events = (await readFile(log, "utf8"))
       .trim()
@@ -58,8 +69,9 @@ async function main() {
       .filter(Boolean)
       .map((line) => JSON.parse(line));
     if (
-      events.some((e) => e.scheduled && e.event === "published") ||
-      (clock > config.cutoff && events.some((e) => e.scheduled))
+      events.some((e) => e.scheduled && e.event === (send ? "uploaded" : "published")) ||
+      (clock > config.cutoff &&
+        events.some((e) => e.scheduled && (!send || e.event === "upload-failed")))
     )
       return;
   }
@@ -87,6 +99,31 @@ async function main() {
     const result = await run(config, !!values["dry-run"], now, undefined, !!values.scheduled);
     console.log(result.dir);
     if (result.error) throw Error(result.error);
+    if (send) {
+      const logUpload = (event: string, details: object = {}) =>
+        appendFile(
+          log,
+          JSON.stringify({
+            runId: result.runId,
+            event,
+            at: new Date(),
+            scheduled: true,
+            ...details,
+          }) + "\n",
+        );
+      try {
+        const receipt = await upload(
+          result.dir,
+          true,
+          undefined,
+          join(config.out, "last-upload.xlsx"),
+        );
+        if (receipt) await logUpload("uploaded", receipt);
+      } catch (e) {
+        await logUpload("upload-failed");
+        throw e;
+      }
+    }
   } finally {
     clearTimeout(timer);
     await rm(owner, { force: true });

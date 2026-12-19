@@ -90,6 +90,8 @@ Mặc định không gửi. Dùng Node 22, chạy từ thư mục gốc dự án
    npx tsx scripts/auto-feed/upload.ts "D:\AutoFeed\out\YYYY-MM-DD\RUN_ID_MOI" --apply
    ```
 
-4. Để chạy tự động, thêm lệnh thứ hai sau bước xuất thành công trong tác vụ Windows, truyền đúng thư mục vừa tạo. Không dùng latest. Giữ nguyên runId, chế độ và nội dung khi thử lại sau lỗi mạng. Đồng bộ giờ máy trong 5 phút, giới hạn 4 MB mỗi yêu cầu và 20.000 cặp. HTTP 409 báo trùng runId khác nội dung, 422 báo đã chặn, 429 yêu cầu thử lại sau. Chỉ thêm `"yearRollover":true` vào manifest khi đã kiểm chứng nguồn Bán năm mới và lần áp dụng gần nhất thuộc năm trước.
+4. Sau lần ghi đầu tiên, xác minh tổng trên web rồi sao chép `import.xlsx` của đúng lượt đã áp dụng thành `D:\AutoFeed\out\last-upload.xlsx`. Lịch AutoFeed 08:05 gọi `main.ts --scheduled`, tự gửi sau khi xuất thành công nếu cấu hình bật. Giữ máy hoạt động và đăng nhập tài khoản đã lưu credential khi lịch dùng chế độ Interactive. Không thêm bước upload thứ hai vào lịch. Xem [hướng dẫn vận hành](scripts/auto-feed/README.md).
 
-5. Xem **Quản trị → Nhập tự động** để kiểm tra cảnh báo sau 10:30 giờ Việt Nam, xem trước và xác nhận khôi phục. Các cặp đã sửa sau nhập sẽ được giữ lại. Dữ liệu hiện tại, kể cả chỉnh tay, là mốc kiểm tra mức giảm.
+5. Xem **Quản trị → Nhập tự động** theo runId. Sau 10:30 giờ Việt Nam, trang cảnh báo nếu chưa ghi thành công. Khi cần khôi phục, tắt gửi trước rồi chọn **Xem trước khôi phục**, rà số cặp và xung đột. Chỉ chọn **Xác nhận khôi phục** khi đã duyệt. Cặp mới chưa đổi sẽ bị xóa, cặp đã sửa sau nhập được giữ lại. Đối chiếu lại mốc trước khi bật lại.
+
+6. **Tắt khẩn cấp** bằng cách đặt `"autoApply":false` trong `D:\AutoFeed\upload.json`. Bước xuất cục bộ vẫn chạy. Để khóa phía máy chủ, xóa `AUTO_FEED_TOKEN_SHA256` ở Production rồi triển khai lại. Để xoay token, tắt gửi, làm lại bước 1 và 2, kiểm tra xem thử trước khi cho phép lịch ghi.
