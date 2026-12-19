@@ -88,6 +88,6 @@ test.describe("sửa nhanh số lượng (T08.4)", () => {
     await expect(page.getByRole("button", { name: /Lưu thay đổi/ })).toBeDisabled();
     await expect(page.getByText("Số lượng phải là số nguyên ≥ 0.")).toBeVisible();
     await page.goto(`/admin/quantities?mode=sp&sp=KHONGCO${t}`);
-    await expect(page.getByRole("alert")).toContainText("Không có sản phẩm");
+    await expect(page.getByRole("main").getByRole("alert")).toContainText("Không có sản phẩm");
   });
 });

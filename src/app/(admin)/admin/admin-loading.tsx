@@ -1,3 +1,5 @@
+// Dùng riêng ở từng mục. Suspense chung tại /admin có thể làm kẹt chuyển tab
+// và cập nhật sau Server Action ở master-data trên bản production của Next 15.
 export default function AdminLoading() {
   return (
     <div role="status" aria-live="polite" className="space-y-3">

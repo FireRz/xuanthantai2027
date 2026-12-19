@@ -101,6 +101,84 @@ test.describe("T05.4 bảng số lượng theo cửa hàng", () => {
   });
 });
 
+test("bảng cửa hàng: xếp hai chiều, tìm và lọc, giữ tổng và đặt lại khi sang SP", async ({
+  page,
+}) => {
+  await page.goto("/?sp=AK0001");
+  const table = page.getByTestId("store-qty-table");
+  const rows = table.getByTestId("store-qty-row");
+  await expect(rows.first()).toBeVisible();
+  const total = await table.getByTestId("store-qty-total").innerText();
+  const header = table.getByRole("columnheader", { name: "Đặt", exact: true });
+  const ordered = () =>
+    rows.evaluateAll((rs) => rs.map((r) => Number(r.children[1].textContent?.replace(/\./g, ""))));
+  const initial = await ordered();
+  const priority = await rows.evaluateAll((rs) =>
+    rs.map((r) => Number(r.children[2].textContent) > 0 || Number(r.children[5].textContent) > 0),
+  );
+  expect(priority).toEqual([...priority].sort((a, b) => Number(b) - Number(a)));
+  await header.getByRole("button").click();
+  await expect(header).toHaveAttribute("aria-sort", "ascending");
+  expect(await ordered()).toEqual([...initial].sort((a, b) => a - b));
+  await header.getByRole("button").press("Enter");
+  await expect(header).toHaveAttribute("aria-sort", "descending");
+  expect(await ordered()).toEqual([...initial].sort((a, b) => b - a));
+  const search = dialog(page).getByRole("searchbox", { name: "Tìm mã hoặc tên cửa hàng" });
+  await search.fill("ch001");
+  await search.press("ArrowLeft");
+  await search.press("ArrowRight");
+  await expect(rows).toHaveCount(1);
+  await expect(rows.first()).toHaveAttribute("data-store", "CH001");
+  await search.press("Escape");
+  await expect(search).toHaveValue("");
+  await expect(page.getByTestId("product-detail")).toHaveAttribute("data-sku", "AK0001");
+  await search.fill("cua hang");
+  const active = dialog(page).getByRole("button", { name: "Chỉ cửa hàng đã nhận/bán" });
+  await active.click();
+  await expect(active).toHaveAttribute("aria-pressed", "true");
+  const received = await rows.evaluateAll((rs) => rs.map((r) => Number(r.children[2].textContent)));
+  expect(received.length).toBeGreaterThan(0);
+  expect(received.every((n) => n > 0)).toBe(true);
+  await dialog(page).getByRole("button", { name: "Chỉ còn tồn" }).click();
+  await expect(table.getByText("Không có cửa hàng phù hợp.")).toBeVisible();
+  expect(await table.getByTestId("store-qty-total").innerText()).toBe(total);
+  await dialog(page).getByRole("button", { name: "Xóa lọc" }).click();
+  await expect(rows).toHaveCount(initial.length);
+  await active.click();
+  await page.keyboard.press("ArrowRight");
+  await expect(page.getByTestId("product-detail")).toHaveAttribute("data-sku", "AK0002");
+  await expect(active).toHaveAttribute("aria-pressed", "false");
+  await expect(header).toHaveAttribute("aria-sort", "none");
+});
+
+test("cuộn ngang vẫn thấy mã cửa hàng và trọn cột cuối ở khổ hẹp", async ({ page }) => {
+  await page.goto("/?sp=AK0001");
+  const table = page.getByTestId("store-qty-table");
+  await expect(table).toBeVisible();
+  for (const width of [320, 375, 414]) {
+    await page.setViewportSize({ width, height: 812 });
+    const result = await table.evaluate((t) => {
+      const wrap = t.parentElement!;
+      const cells = t.querySelector("tbody tr")!.children;
+      wrap.scrollLeft = 0;
+      const start = cells[0].getBoundingClientRect().left;
+      wrap.scrollLeft = wrap.scrollWidth;
+      const pinned = cells[0].getBoundingClientRect();
+      const last = cells[cells.length - 1].getBoundingClientRect();
+      return {
+        moved: wrap.scrollLeft,
+        drift: Math.abs(start - pinned.left),
+        gap: last.left - pinned.right,
+        overflow: last.right - wrap.getBoundingClientRect().right,
+      };
+    });
+    expect(result.moved).toBeGreaterThan(0);
+    expect(result.drift).toBeLessThan(1);
+    expect(result.gap).toBeGreaterThanOrEqual(0);
+    expect(result.overflow).toBeLessThanOrEqual(0);
+  }
+});
+
 test.describe("T05.5 ?sp= và đóng popup", () => {
   test("mở link có ?sp= → popup mở sẵn; Esc đóng, giữ nguyên bộ lọc", async ({ page }) => {
     const p = await prisma.product.findFirstOrThrow({

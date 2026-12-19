@@ -41,13 +41,19 @@ Không cần đăng nhập. Mở đường link được gửi; dùng được t
 
 ### A4. Xuất Excel
 
-Bấm **Xuất Excel** để tải file chứa đúng danh sách đang lọc (kèm số lượng của cửa hàng bạn chọn, nếu có).
+Bấm **Xuất Excel** để tải file chứa đúng danh sách đang lọc (kèm số lượng của cửa hàng bạn chọn, nếu có). Sau cột **Link ảnh** là **Bán**, **Tồn**, **% Bán**. Tỷ lệ bán bằng Bán / (Bán + Tồn), hiển thị “—” nếu cả hai bằng 0.
 
-### A4a. Gợi ý cho người mới
+### A4a. Tra số lượng theo cửa hàng trong chi tiết sản phẩm
+
+- Mở sản phẩm. Cửa hàng có Về hoặc Bán lớn hơn 0 đứng trước, từng nhóm xếp theo mã tăng dần. Bấm tiêu đề bất kỳ để xếp tăng dần, bấm lại để đảo chiều. Cột **Cửa hàng** xếp theo mã. Mũi tên cho biết chiều xếp. Tỷ lệ “—” luôn ở cuối.
+- Tìm mã hoặc tên (gõ không dấu được), bật **Chỉ cửa hàng đã nhận/bán** hoặc **Chỉ còn tồn** (Tồn > 0). Khi kết hợp, cửa hàng phải thỏa mọi điều kiện. **Xóa lọc** hiện lại toàn bộ. Số đang hiển thị thay đổi, dòng **TỔNG** vẫn tính trên toàn hệ thống hoặc khu vực đang xem.
+- Trên điện thoại, vuốt ngang bảng để xem thêm cột, mã cửa hàng vẫn ghim bên trái. Chuyển sản phẩm sẽ đặt lại sắp xếp và bộ lọc trong bảng.
+
+### A4b. Gợi ý cho người mới
 
 Lần đầu vào web, các bong bóng gợi ý hiện lần lượt ở ô chọn cửa hàng, ô tìm mã, công tắc Ẩn số lượng, nút Lưới / Bảng và thẻ sản phẩm đầu tiên; lần đầu mở popup sản phẩm có thêm gợi ý chuyển sang sản phẩm khác. Mỗi gợi ý chỉ hiện một lần trên mỗi trình duyệt, tự tắt sau 9 giây hoặc khi chạm vào bất kỳ đâu. Muốn xem lại thì mở bằng cửa sổ ẩn danh.
 
-### A4b. Chỉ xem hình — gửi link cho người chỉ cần xem mẫu
+### A4c. Chỉ xem hình — gửi link cho người chỉ cần xem mẫu
 
 Với người chỉ cần xem hình và thông tin sản phẩm (không cần số Đặt / Về / Thiếu / Bán / Tồn), gửi link có thêm `?xem=hinh`, ví dụ `https://<tên miền>/?xem=hinh`. Trang mở ra chỉ có ảnh, mã, tên, nhãn, dòng, BST, tuổi vàng, chủng loại và giá; không có thanh tiến độ, trạng thái, bảng số lượng theo cửa hàng, nút Xuất Excel hay kiểu sắp xếp theo thiếu / bán.
 

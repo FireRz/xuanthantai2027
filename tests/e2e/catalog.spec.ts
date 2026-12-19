@@ -158,6 +158,7 @@ test.describe("T03.7 ảnh", () => {
 test.describe("ADR-009 U8'' pill bộ lọc", () => {
   test("máy tính 36px và đều hàng; điện thoại giữ vùng chạm 44px", async ({ page }, testInfo) => {
     await page.goto("/");
+    await expect(page.getByTestId("filter-bar")).toBeVisible();
     const height = async (l: ReturnType<typeof page.locator>) =>
       Math.round((await l.boundingBox())!.height);
     if (testInfo.project.name.startsWith("mobile")) {

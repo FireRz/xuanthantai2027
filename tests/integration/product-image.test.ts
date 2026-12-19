@@ -1,12 +1,13 @@
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { prisma } from "@/server/db";
+import { deleteFiles } from "@/server/storage/blob";
 
 vi.mock("server-only", () => ({}));
 const deleted = vi.hoisted(() => ({ calls: [] as string[][] }));
 vi.mock("@/server/storage/blob", () => ({
-  deleteFiles: async (u: string | string[]) => {
+  deleteFiles: vi.fn(async (u: string | string[]) => {
     deleted.calls.push(Array.isArray(u) ? u : [u]);
-  },
+  }),
 }));
 
 import {
@@ -51,6 +52,24 @@ describe("T07.3 — gắn / thay ảnh sản phẩm", () => {
     expect(deleted.calls.flat().sort()).toEqual(
       [url("NTT001", "image", "a1"), url("NTT001", "thumb", "a1")].sort(),
     );
+  });
+
+  it("lỗi xóa ảnh cũ được ghi nhận an toàn, ảnh mới vẫn được lưu", async () => {
+    const p = await product();
+    await attachProductImage(p.id, url("NTT001", "image", "a"), url("NTT001", "thumb", "a"));
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      vi.mocked(deleteFiles).mockRejectedValueOnce(new TypeError("secret-value"));
+      const next = url("NTT001", "image", "b");
+      await attachProductImage(p.id, next, url("NTT001", "thumb", "b"));
+      expect((await prisma.product.findUniqueOrThrow({ where: { id: p.id } })).imageUrl).toBe(next);
+      expect(log).toHaveBeenCalledOnce();
+      const line = String(log.mock.calls[0][0]);
+      expect(JSON.parse(line)).toMatchObject({ routeType: "blob_delete", level: "error" });
+      expect(line).not.toMatch(/secret-value|vercel-storage/);
+    } finally {
+      log.mockRestore();
+    }
   });
 
   it("URL không thuộc SP / không phải Blob → từ chối, ảnh cũ giữ nguyên", async () => {

@@ -1,12 +1,21 @@
 import { randomBytes } from "node:crypto";
 import JSZip from "jszip";
 import { BlobNotFoundError, del, head } from "@vercel/blob";
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { prisma } from "../../src/server/db";
 import { createTestAdmin, login, makePng } from "./helpers";
 
 const tag = () => randomBytes(3).toString("hex");
 const token = process.env.BLOB_READ_WRITE_TOKEN;
+
+// Chỉ chọn tệp khi nút đã mở hộp thoại, tránh phát change trước khi React gắn sự kiện.
+async function openImageChooser(page: Page) {
+  const [chooser] = await Promise.all([
+    page.waitForEvent("filechooser"),
+    page.getByRole("button", { name: /^(Tải ảnh lên|Đổi ảnh)$/ }).click(),
+  ]);
+  return chooser;
+}
 
 test.describe("ảnh sản phẩm (F07)", () => {
   // Tải ảnh thật lên store Blob dev → cần BLOB_READ_WRITE_TOKEN (như test T01.9).
@@ -51,7 +60,8 @@ test.describe("ảnh sản phẩm (F07)", () => {
     await page.goto(`/admin/products/${product.id}`);
 
     const upload = async (rgb: [number, number, number]) => {
-      await page.getByTestId("image-input").setInputFiles({
+      const chooser = await openImageChooser(page);
+      await chooser.setFiles({
         name: `${sku}.png`,
         mimeType: "image/png",
         buffer: makePng(2400, 1800, rgb),
@@ -90,7 +100,8 @@ test.describe("ảnh sản phẩm (F07)", () => {
     await login(page, admin.username, admin.password);
     await expect(page).toHaveURL(/\/admin$/);
     await page.goto(`/admin/products/${product.id}`);
-    await page.getByTestId("image-input").setInputFiles({
+    const chooser = await openImageChooser(page);
+    await chooser.setFiles({
       name: "ghi-chu.pdf",
       mimeType: "application/pdf",
       buffer: Buffer.from("%PDF-1.4"),

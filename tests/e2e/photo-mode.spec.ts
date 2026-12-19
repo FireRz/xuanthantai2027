@@ -329,7 +329,12 @@ test.describe("chuyển SP trước/sau trong popup", () => {
     const apiRequests: string[] = [];
     page.on("request", (r) => {
       const u = new URL(r.url());
-      if (u.searchParams.has("_rsc") || r.headers()["rsc"] === "1") pageRequests.push(r.url());
+      // Next có thể tải trước liên kết của SP đầu sau khi đã bấm chuyển SP.
+      const headers = r.headers();
+      const prefetchFirst =
+        headers["next-router-prefetch"] === "1" && u.searchParams.get("sp") === first;
+      const rsc = u.searchParams.has("_rsc") || headers["rsc"] === "1";
+      if (r.isNavigationRequest() || (rsc && !prefetchFirst)) pageRequests.push(r.url());
       if (u.pathname === "/api/product-view") apiRequests.push(u.searchParams.get("sp") ?? "");
     });
     await cards(page).first().click();

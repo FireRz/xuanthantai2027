@@ -29,6 +29,38 @@ it("Excel Valentine có tên file và tiêu đề theo dịp", async () => {
   );
 });
 
+it("giữ Link ảnh ở L, thêm Bán/Tồn/% Bán đúng cửa hàng và phân biệt 0 với —", async () => {
+  const {
+    stores: [s1, s2],
+  } = await fixture();
+  const [a, b] = await prisma.product.findMany({ orderBy: { sku: "asc" }, take: 2 });
+  await prisma.storeProductQty.createMany({
+    data: [
+      { productId: a.id, storeId: s1.id, qtySold: 2, qtyStock: 1 },
+      { productId: a.id, storeId: s2.id, qtySold: 9, qtyStock: 0 },
+      { productId: b.id, storeId: s1.id, qtyStock: 5 },
+    ],
+  });
+  const res = await exportViewer(new Request(`http://localhost/api/export?store=${s1.code}&all=1`));
+  const wb = new ExcelJS.Workbook();
+  await wb.xlsx.load(await res.arrayBuffer());
+  const sheet = wb.getWorksheet("DanhSach")!;
+  expect(["L5", "M5", "N5", "O5"].map((c) => sheet.getCell(c).value)).toEqual([
+    "Link ảnh",
+    "Bán",
+    "Tồn",
+    "% Bán",
+  ]);
+  expect(["M6", "N6", "O6", "O7", "O8"].map((c) => sheet.getCell(c).value)).toEqual([
+    2,
+    1,
+    0.666,
+    0,
+    "—",
+  ]);
+  expect(sheet.getCell("O6").numFmt).toBe("0.0%");
+});
+
 describe("T11.1 — export.viewerList", () => {
   it("số dòng = số kết quả trên trang (không phân trang), cùng thứ tự", async () => {
     const fx = await fixture(); // 36 SP > 24 SP/trang
