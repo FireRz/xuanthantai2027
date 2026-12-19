@@ -72,7 +72,7 @@ export default async function FeedPage({
                 {r.pairs} cặp · {r.delta} cặp thay đổi
               </p>
               <code className="text-xs break-all text-neutral-500">{r.runId}</code>
-              {r.note && <p className="break-words text-amber-900">{r.note}</p>}
+              {r.note && <p className="break-words whitespace-pre-line text-amber-900">{r.note}</p>}
             </div>
             {r.status === "applied" && r.delta > 0 && (
               <Link

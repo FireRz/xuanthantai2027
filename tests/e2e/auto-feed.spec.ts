@@ -14,7 +14,7 @@ test("Quản trị xem trước và xác nhận khôi phục", async ({ page }) 
         status: "applied",
         pairs: 2,
         delta: 1,
-        note: "",
+        note: "Cảnh báo · CH01 · Tồn giảm 10 → 7",
       },
     });
     await login(page, admin.username, admin.password);
@@ -22,6 +22,7 @@ test("Quản trị xem trước và xác nhận khôi phục", async ({ page }) 
     await page.getByRole("link", { name: "Nhập tự động" }).click();
     const item = page.getByRole("listitem").filter({ hasText: runId });
     await expect(item).toContainText("2 cặp · 1 cặp thay đổi");
+    await expect(item).toContainText("Cảnh báo · CH01 · Tồn giảm 10 → 7");
     await item.getByText("Xem trước khôi phục").click();
     await expect(page.getByText(/0 xung đột/)).toBeVisible();
     await page.getByRole("button", { name: "Xác nhận khôi phục" }).click();

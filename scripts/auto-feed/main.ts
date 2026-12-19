@@ -17,6 +17,18 @@ import { defaults } from "./aggregate";
 import { run } from "./export";
 import { localDay } from "./sources";
 import { enabled, upload } from "./feed-client";
+import { randomUUID } from "node:crypto";
+import { notify, type Report } from "./notify";
+
+const runId = randomUUID();
+const report: Report = { runId, state: "Chưa ghi", detail: "" };
+let log = join(defaults.out, localDay(Date.now()) + ".jsonl");
+let notified = false;
+async function reportOnce() {
+  if (notified || !process.argv.includes("--scheduled") || !report.detail) return;
+  notified = true;
+  await notify(log, report).catch(() => console.error("Không ghi được nhật ký thông báo"));
+}
 
 const time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
 const path = z.string().min(1);
@@ -59,10 +71,12 @@ async function main() {
     day = localDay(now),
     clock = new Date(now + 7 * 3600000).toISOString().slice(11, 16);
   await mkdir(config.out, { recursive: true });
-  const lock = join(config.out, ".lock"),
-    log = join(config.out, day + ".jsonl");
+  const lock = join(config.out, ".lock");
+  log = join(config.out, day + ".jsonl");
+  const once = join(config.out, day + ".run-once");
+  const requested = values.scheduled && existsSync(once);
   const send = values.scheduled && !values["dry-run"] && (await enabled());
-  if (values.scheduled && existsSync(log)) {
+  if (values.scheduled && !requested && existsSync(log)) {
     const events = (await readFile(log, "utf8"))
       .trim()
       .split("\n")
@@ -91,14 +105,28 @@ async function main() {
   await mkdir(lock);
   const owner = join(lock, String(process.pid));
   await writeFile(owner, "", { flag: "wx" });
-  const timer = setTimeout(() => {
+  const timer = setTimeout(async () => {
     console.error("Quá thời gian chạy");
+    report.detail = "Quá thời gian chạy. Kiểm tra nhật ký AutoFeed.";
+    await reportOnce();
     process.exit(1);
   }, config.timeoutMinutes * 60000);
   try {
-    const result = await run(config, !!values["dry-run"], now, undefined, !!values.scheduled);
+    if (requested) await unlink(once);
+    const result = await run(
+      config,
+      !!values["dry-run"],
+      now,
+      undefined,
+      !!values.scheduled,
+      runId,
+    );
     console.log(result.dir);
-    if (result.error) throw Error(result.error);
+    if (result.error) {
+      report.detail =
+        "Lỗi xuất dữ liệu · " + result.error.split(/[:][ ](?:[A-Za-z]:|\\\\)/)[0].slice(0, 200);
+      throw Error(result.error);
+    }
     if (send) {
       const logUpload = (event: string, details: object = {}) =>
         appendFile(
@@ -112,14 +140,18 @@ async function main() {
           }) + "\n",
         );
       try {
+        report.detail = "Không gửi được dữ liệu. Kiểm tra nguồn, cấu hình và credential.";
         const receipt = await upload(
           result.dir,
           true,
           undefined,
           join(config.out, "last-upload.xlsx"),
+          report,
         );
         if (receipt) await logUpload("uploaded", receipt);
+        else report.detail = "";
       } catch (e) {
+        if (report.state === "Đã ghi") report.detail += "\nLỗi lưu kết quả trên máy.";
         await logUpload("upload-failed");
         throw e;
       }
@@ -130,7 +162,11 @@ async function main() {
     await rmdir(lock);
   }
 }
-main().catch((e) => {
-  console.error(String(e));
-  process.exitCode = 1;
-});
+main()
+  .catch((e) => {
+    if (!report.detail)
+      report.detail = "Lỗi tác vụ AutoFeed. Kiểm tra cấu hình và nhật ký trên máy.";
+    console.error(String(e));
+    process.exitCode = 1;
+  })
+  .finally(reportOnce);

@@ -6,7 +6,11 @@
 2. Khi bật gửi, kiểm tra **Quản trị → Nhập tự động** theo runId và `upload-result.json` trong thư mục lượt chạy. Sự kiện `published` chỉ xác nhận đã xuất file. Sự kiện `uploaded` xác nhận web đã nhận và áp dụng. Nếu thấy `upload-failed`, kiểm tra lịch sử web trước khi gửi lại. Khi thử lại sau lỗi mạng, giữ nguyên runId, chế độ và nội dung. HTTP 409 báo trùng runId khác nội dung, 422 báo đã chặn, 429 yêu cầu thử lại sau.
 3. Lịch chỉ gửi khi `D:\AutoFeed\upload.json` có `"autoApply":true`. Đặt thành `false` để dừng gửi. Không nhập tay lần nữa khi đã áp dụng. Luôn bỏ chọn **Thay toàn bộ theo cửa hàng** nếu phải nhập thủ công. Xem [cách xoay token và khôi phục](../../README.md#nhập-tự-động-từ-windows).
 
-Lịch so Đặt, Về và Bán từng cặp với `out/last-upload.xlsx` của lần gửi thành công trước. Mất cặp hoặc giảm lũy kế sẽ dừng gửi. Khi chuyển năm, chỉ miễn Bán sau khi xác minh nguồn và duyệt cờ `yearRollover` trong manifest. Tồn được giảm, web chặn tổng giảm quá 10% toàn hệ thống hoặc 20% theo cửa hàng. Giữ nguyên mốc đã duyệt khi có lỗi. Hạn mức là 4 MB mỗi yêu cầu và 20.000 cặp, đồng bộ giờ máy trong 5 phút.
+Web so sánh file với dữ liệu hiện có. Đặt, Về, Bán, Tồn hoặc số cặp giảm quá 10% toàn hệ thống hay 20% theo cửa hàng sẽ hiện cảnh báo, vẫn ghi các cặp hợp lệ. Cửa hàng vắng hẳn sẽ giữ số cũ và có cảnh báo. Cờ `yearRollover` miễn cảnh báo Bán khi chuyển năm. Thiếu nguồn, mã lạ, file sai hoặc xác thực lỗi vẫn bị chặn. Hạn mức là 4 MB mỗi yêu cầu và 20.000 cặp, đồng bộ giờ máy trong 5 phút.
+
+Đặt một địa chỉ nhận trong khóa `notifyEmail` của `D:\AutoFeed\upload.json` trên máy. Outlook cổ điển phải có tài khoản đăng nhập trong phiên Windows chạy lịch. Mỗi lượt lịch có cảnh báo hoặc lỗi gửi một thư tóm tắt. Lượt bình thường không gửi. Để trống địa chỉ nếu chưa muốn nhận. Trong nhật ký ngày, `notify-skipped` báo thiếu địa chỉ hợp lệ, `notify-failed` báo lỗi Outlook và `notify-sent` cho biết Outlook đã nhận lệnh gửi. Không gửi kèm file hay token.
+
+Để chạy lại thủ công qua Task Scheduler sau khi đã thành công trong ngày, tạo file trống `D:\AutoFeed\out\YYYY-MM-DD.run-once` theo ngày hiện tại rồi chạy tác vụ AutoFeed. Tác vụ tiêu thụ file một lần và vẫn kiểm tra nguồn, cấu hình gửi và khóa chạy chồng.
 
 ## Chạy tay
 

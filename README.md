@@ -67,6 +67,8 @@ Vercel + Neon + Blob — xem [docs/deploy.md](docs/deploy.md).
 
 ## Nhập tự động từ Windows
 
+Biến động giảm trên 10% toàn hệ thống hoặc 20% từng cửa hàng được ghi cảnh báo trong **Quản trị → Nhập tự động** và vẫn áp dụng nếu dữ liệu hợp lệ. Lịch Windows dùng Outlook trên máy để gửi thư khi có cảnh báo hoặc lỗi. Đặt `notifyEmail` trong `D:\AutoFeed\upload.json`, xem [nhật ký và cách cấu hình](scripts/auto-feed/README.md).
+
 Mặc định không gửi. Dùng Node 22, chạy từ thư mục gốc dự án. Bộ xuất giai đoạn 1 tạo thư mục theo ngày và runId chứa `import.xlsx` và `manifest.json`. Lệnh upload chỉ gửi SoLuong và thông tin đối chiếu đã rút gọn, bỏ đường dẫn máy và tệp nguồn.
 
 1. **Tạo mới hoặc xoay token** bằng tài khoản Windows chạy lịch. Lệnh sau ghi đè credential chung `XTT-AutoFeed` của tài khoản đó. Nếu đã tạo, dùng lại tệp hash hiện có. Khi đổi tài khoản, tạo lại và cập nhật hash phía web. Giới hạn quyền sửa script và cấu hình cho tài khoản tin cậy.

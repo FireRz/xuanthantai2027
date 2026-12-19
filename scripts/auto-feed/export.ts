@@ -108,9 +108,9 @@ export async function run(
   now = Date.now(),
   wait?: Parameters<typeof snapshot>[4],
   scheduled = false,
+  runId = randomUUID(),
 ) {
   const day = localDay(now),
-    runId = randomUUID(),
     base = join(config.out, day),
     dir = join(base, runId);
   await mkdir(base, { recursive: true });

@@ -1,24 +1,42 @@
-import { it, expect } from "vitest";
-import ExcelJS from "exceljs";
-import { checkCumulative } from "../../scripts/auto-feed/feed-client";
-import { QUANTITY_COLUMNS } from "@/lib/excel-template";
-
-async function sheet(...values: number[]) {
-  const wb = new ExcelJS.Workbook();
-  const ws = wb.addWorksheet("SoLuong");
-  ws.addRow(QUANTITY_COLUMNS.map((c) => c.header));
-  ws.addRow(["SKU", "CH", ...values]);
-  return Buffer.from(await wb.xlsx.writeBuffer());
-}
-it("cho phép Tồn giảm, chặn từng số lũy kế giảm, chỉ miễn Bán khi đổi năm", async () => {
-  const before = await sheet(5, 4, 3, 2);
-  await expect(checkCumulative(before, await sheet(5, 4, 4, 1))).resolves.toBeUndefined();
-  for (const values of [
-    [4, 4, 3, 2],
-    [5, 3, 3, 2],
-    [5, 4, 2, 2],
-  ])
-    await expect(checkCumulative(before, await sheet(...values))).rejects.toThrow("Giảm lũy kế");
-  await expect(checkCumulative(before, await sheet(5, 4, 0, 1), true)).resolves.toBeUndefined();
-  await expect(checkCumulative(before, await sheet(5, 3, 0, 1), true)).rejects.toThrow("received");
+import { it, expect, vi } from "vitest";
+import { mkdtemp, readFile, writeFile, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { notify, type Report } from "../../scripts/auto-feed/notify";
+it("chỉ thông báo khi có cảnh báo hoặc lỗi và không ghi địa chỉ vào nhật ký", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "notify-"));
+  try {
+    const config = join(dir, "upload.json"),
+      log = join(dir, "log.jsonl");
+    const send = vi.fn();
+    const report: Report = { runId: "run-id", state: "Đã ghi", detail: "" };
+    await writeFile(config, "{}");
+    await notify(log, report, config, send);
+    expect(send).not.toHaveBeenCalled();
+    report.detail = "Cảnh báo · CH01 · Tồn giảm 10 → 7";
+    await notify(log, report, config, send);
+    expect(send).not.toHaveBeenCalled();
+    expect(await readFile(log, "utf8")).toContain("notify-skipped");
+    const to = "fixture@example.invalid";
+    await writeFile(config, JSON.stringify({ notifyEmail: to }));
+    await notify(log, report, config, send);
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(send.mock.calls[0][0].body).toContain(report.detail);
+    await notify(
+      log,
+      { ...report, state: "Chưa ghi", detail: "NHẬP thiếu nhóm/tháng" },
+      config,
+      send,
+    );
+    expect(send.mock.calls[1][0].body).toContain("Chưa ghi");
+    expect(send.mock.calls[1][0].body).toContain(report.runId);
+    await notify(log, report, config, () => {
+      throw Error("Outlook offline");
+    });
+    const events = await readFile(log, "utf8");
+    expect(events).toContain("notify-failed");
+    expect(events).not.toContain(to);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
 });

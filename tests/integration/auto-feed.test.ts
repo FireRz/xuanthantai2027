@@ -21,7 +21,7 @@ beforeEach(async () => {
 afterEach(() => {
   vi.unstubAllEnvs();
 });
-it("xem thử, áp dụng, gửi lại, chặn giảm, khôi phục và giữ sửa tay", async () => {
+it("xem thử, áp dụng, gửi lại, cảnh báo giảm, khôi phục và giữ sửa tay", async () => {
   const { brand, line } = await makeBrandTree();
   const p = await prisma.product.create({
     data: { sku: "ABC", name: "A", brandId: brand.id, productLineId: line.id },
@@ -87,8 +87,6 @@ it("xem thử, áp dụng, gửi lại, chặn giảm, khôi phục và giữ s�
   expect(run.status).toBe("applied");
   expect(await autoFeed(buffer, m)).toEqual(run);
   await expect(autoFeed(buffer, { ...m, apply: false })).rejects.toThrow(RunConflict);
-  const small = await make(8);
-  expect((await autoFeed(small.buffer, small.m)).status).toBe("blocked");
   expect((await rollback(m.runId)).safe).toBe(3);
   await prisma.storeProductQty.updateMany({
     where: { storeId: stores[1].id },
@@ -100,4 +98,11 @@ it("xem thử, áp dụng, gửi lại, chặn giảm, khôi phục và giữ s�
       (q) => q.qtyStock,
     ),
   ).toEqual([9, 50]);
+  const small = await make(7);
+  const reduced = await autoFeed(small.buffer, small.m);
+  expect(reduced.status).toBe("applied");
+  expect(reduced.note).toContain("Cảnh báo · Toàn hệ thống · Tồn giảm 59 → 21");
+  expect(reduced.note).toContain("B · Tồn giảm 50 → 7");
+  expect(await prisma.storeProductQty.count({ where: { qtyStock: 7 } })).toBe(3);
+  expect(await autoFeed(small.buffer, small.m)).toEqual(reduced);
 });

@@ -65,7 +65,7 @@ export function drops(
     const totals = after.get(id);
     const label = id ? (stores.get(id) ?? id) : "Toàn hệ thống";
     if (!totals) {
-      issues.push(label + " thiếu dữ liệu");
+      issues.push(label + " thiếu dữ liệu · Số cặp " + before[4] + " → 0 (giữ số cũ)");
       continue;
     }
     before.forEach((n, i) => {
@@ -176,7 +176,10 @@ export async function autoFeed(buffer: Buffer, m: Manifest) {
       });
       const rollover =
         m.yearRollover && Number(last?.day.slice(0, 4)) === Number(today.slice(0, 4)) - 1;
-      issues.push(...drops(old, rows, rollover, new Map(ref.stores.map((s) => [s.id, s.code]))));
+      // Chỉ so sánh khi đã đọc đủ file. Không báo giảm giả từ các dòng lỗi.
+      const warnings = issues.length
+        ? []
+        : drops(old, rows, rollover, new Map(ref.stores.map((s) => [s.id, s.code])));
       const previous = new Map(old.map((q) => [pair(q), q]));
       const changed = rows.filter((q) => {
         const prev = previous.get(pair(q));
@@ -191,7 +194,9 @@ export async function autoFeed(buffer: Buffer, m: Manifest) {
           day: m.day,
           pairs: rows.length,
           delta: changed.length,
-          note: issues.join(" · "),
+          note: issues.length
+            ? issues.join(" · ")
+            : warnings.map((w) => "Cảnh báo · " + w).join("\n"),
         },
       });
       if (status === "applied" && changed.length) {
@@ -264,7 +269,8 @@ export async function rollback(runId: string, actor?: string) {
               " cặp, " +
               conflicts +
               " xung đột · " +
-              localTime().slice(0, 16),
+              localTime().slice(0, 16) +
+              (run.note ? "\n" + run.note : ""),
           },
         });
       }
