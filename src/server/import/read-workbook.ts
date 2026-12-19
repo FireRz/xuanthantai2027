@@ -71,7 +71,10 @@ function readSheet<K extends string>(
 }
 
 /** Đọc file .xlsx (Buffer) thành dữ liệu chuẩn hóa của hai sheet SanPham / SoLuong. */
-export async function readWorkbook(file: Buffer | ArrayBuffer): Promise<WorkbookData> {
+export async function readWorkbook(
+  file: Buffer | ArrayBuffer,
+  quantitiesOnly = false,
+): Promise<WorkbookData> {
   const wb = new ExcelJS.Workbook();
   try {
     await wb.xlsx.load(file as ArrayBuffer);
@@ -85,6 +88,15 @@ export async function readWorkbook(file: Buffer | ArrayBuffer): Promise<Workbook
     wb.worksheets.find((w) => normalizeText(w.name) === normalizeText(name));
   const sp = sheet(SHEET_PRODUCTS);
   const sl = sheet(SHEET_QUANTITIES);
+  if (quantitiesOnly) {
+    if (!sl || wb.worksheets.length !== 1 || sl.columnCount !== 6 || sl.rowCount > 20001)
+      throw new Error("SoLuong");
+    sl.eachRow((row) =>
+      row.eachCell((cell) => {
+        if (!["number", "string"].includes(typeof cell.value)) throw new Error("cell");
+      }),
+    );
+  }
   return {
     products: sp ? readSheet(sp, PRODUCT_COLUMNS) : null,
     quantities: sl ? readSheet(sl, QUANTITY_COLUMNS) : null,

@@ -1,3 +1,5 @@
+import type { Prisma } from "@prisma/client";
+import type { RefQuantity } from "@/server/import/analyze";
 import { randomUUID } from "node:crypto";
 import { normalizeCode } from "@/lib/excel-template";
 import { prisma } from "@/server/db";
@@ -26,7 +28,7 @@ export interface ApplyOptions {
 }
 
 /** Khóa chặn hai lần nhập chạy chồng lên nhau. */
-const IMPORT_LOCK = 7_240_001;
+export const IMPORT_LOCK = 7_240_001;
 const PRODUCT_CHUNK = 1000;
 const QTY_CHUNK = 10_000;
 
@@ -189,20 +191,7 @@ export async function applyImport(buffer: Buffer, opts: ApplyOptions = {}): Prom
           stock: w.stock,
         };
       });
-      for (const part of chunks(rows, QTY_CHUNK)) {
-        await tx.$executeRaw`
-          INSERT INTO store_product_qty (product_id, store_id, qty_ordered, qty_received, qty_sold, qty_stock, updated_at)
-          SELECT product_id, store_id, ordered, received, sold, stock, now()
-          FROM unnest(
-            ${part.map((r) => r.productId)}::uuid[], ${part.map((r) => r.storeId)}::uuid[],
-            ${part.map((r) => r.ordered)}::int[], ${part.map((r) => r.received)}::int[],
-            ${part.map((r) => r.sold)}::int[], ${part.map((r) => r.stock)}::int[]
-          ) AS v(product_id, store_id, ordered, received, sold, stock)
-          ON CONFLICT (product_id, store_id) DO UPDATE SET
-            qty_ordered = EXCLUDED.qty_ordered, qty_received = EXCLUDED.qty_received,
-            qty_sold = EXCLUDED.qty_sold, qty_stock = EXCLUDED.qty_stock,
-            updated_at = now()`;
-      }
+      await writeQuantities(tx, rows);
       opts.onStep?.("quantities-written");
 
       return {
@@ -215,4 +204,21 @@ export async function applyImport(buffer: Buffer, opts: ApplyOptions = {}): Prom
     // File lớn (3.000 SP + 100.000 dòng SL) cần nhiều thời gian hơn mặc định 5 giây.
     { timeout: 240_000, maxWait: 15_000 },
   );
+}
+
+export async function writeQuantities(tx: Prisma.TransactionClient, rows: RefQuantity[]) {
+  for (const part of chunks(rows, QTY_CHUNK)) {
+    await tx.$executeRaw`
+          INSERT INTO store_product_qty (product_id, store_id, qty_ordered, qty_received, qty_sold, qty_stock, updated_at)
+          SELECT product_id, store_id, ordered, received, sold, stock, now()
+          FROM unnest(
+            ${part.map((r) => r.productId)}::uuid[], ${part.map((r) => r.storeId)}::uuid[],
+            ${part.map((r) => r.ordered)}::int[], ${part.map((r) => r.received)}::int[],
+            ${part.map((r) => r.sold)}::int[], ${part.map((r) => r.stock)}::int[]
+          ) AS v(product_id, store_id, ordered, received, sold, stock)
+          ON CONFLICT (product_id, store_id) DO UPDATE SET
+            qty_ordered = EXCLUDED.qty_ordered, qty_received = EXCLUDED.qty_received,
+            qty_sold = EXCLUDED.qty_sold, qty_stock = EXCLUDED.qty_stock,
+            updated_at = now()`;
+  }
 }

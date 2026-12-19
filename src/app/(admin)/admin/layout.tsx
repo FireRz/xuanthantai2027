@@ -14,6 +14,7 @@ const NAV: { href: string; label: string; ready: boolean }[] = [
   { href: "/admin/products", label: "Sản phẩm", ready: true },
   { href: "/admin/images", label: "Ảnh", ready: true },
   { href: "/admin/import", label: "Nhập Excel", ready: true },
+  { href: "/admin/auto-feed", label: "Nhập tự động", ready: true },
   { href: "/admin/quantities", label: "Số lượng", ready: true },
   { href: "/admin/export", label: "Xuất dữ liệu", ready: true },
   { href: "/phan-tich", label: "Phân tích", ready: true },

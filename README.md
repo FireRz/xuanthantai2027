@@ -64,3 +64,32 @@ Lần đầu chạy E2E: `npx playwright install chromium`.
 ## Triển khai
 
 Vercel + Neon + Blob — xem [docs/deploy.md](docs/deploy.md).
+
+## Nhập tự động từ Windows
+
+Mặc định không gửi. Dùng Node 22, chạy từ thư mục gốc dự án. Bộ xuất giai đoạn 1 tạo thư mục theo ngày và runId chứa `import.xlsx` và `manifest.json`. Lệnh upload chỉ gửi SoLuong và thông tin đối chiếu đã rút gọn, bỏ đường dẫn máy và tệp nguồn.
+
+1. **Tạo mới hoặc xoay token** bằng tài khoản Windows chạy lịch. Lệnh sau ghi đè credential chung `XTT-AutoFeed` của tài khoản đó. Nếu đã tạo, dùng lại tệp hash hiện có. Khi đổi tài khoản, tạo lại và cập nhật hash phía web. Giới hạn quyền sửa script và cấu hình cho tài khoản tin cậy.
+
+   ```powershell
+   $hash = powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\auto-feed\setup-token.ps1
+   if ($LASTEXITCODE -ne 0 -or $hash -cnotmatch '^[a-f0-9]{64}$') { throw 'Không tạo được token' }
+   Set-Content -LiteralPath D:\AutoFeed\token-sha256.txt -Value $hash -Encoding ascii -NoNewline
+   ```
+
+2. **Chỉ sau khi duyệt phát hành**, kiểm tra đúng dự án Vercel và sao lưu DB. Trong thư mục đã liên kết với dự án, chạy lệnh dưới đây. Khi xoay token dùng `vercel env update` thay cho `vercel env add`. Triển khai lại để biến có hiệu lực. Build production sẽ chạy migration. Để thu hồi, xóa biến rồi triển khai lại.
+
+   ```powershell
+   Get-Content -Raw D:\AutoFeed\token-sha256.txt | vercel env add AUTO_FEED_TOKEN_SHA256 production
+   ```
+
+3. Tạo `D:\AutoFeed\upload.json` riêng với nội dung `{"url":"https://TEN-MIEN/api/auto-feed","autoApply":false}`. Thay tên miền bằng máy chủ đã duyệt. Chỉ đổi thành `true` khi cho phép kết nối, kể cả xem thử. Chạy thử trước và đối chiếu với mốc web cùng bộ lọc Power BI. Khi duyệt ghi, dùng lượt xuất mới cùng ngày, không phải lượt dry-run.
+
+   ```powershell
+   npx tsx scripts/auto-feed/upload.ts "D:\AutoFeed\out\YYYY-MM-DD\RUN_ID"
+   npx tsx scripts/auto-feed/upload.ts "D:\AutoFeed\out\YYYY-MM-DD\RUN_ID_MOI" --apply
+   ```
+
+4. Để chạy tự động, thêm lệnh thứ hai sau bước xuất thành công trong tác vụ Windows, truyền đúng thư mục vừa tạo. Không dùng latest. Giữ nguyên runId, chế độ và nội dung khi thử lại sau lỗi mạng. Đồng bộ giờ máy trong 5 phút, giới hạn 4 MB mỗi yêu cầu và 20.000 cặp. HTTP 409 báo trùng runId khác nội dung, 422 báo đã chặn, 429 yêu cầu thử lại sau. Chỉ thêm `"yearRollover":true` vào manifest khi đã kiểm chứng nguồn Bán năm mới và lần áp dụng gần nhất thuộc năm trước.
+
+5. Xem **Quản trị → Nhập tự động** để kiểm tra cảnh báo sau 10:30 giờ Việt Nam, xem trước và xác nhận khôi phục. Các cặp đã sửa sau nhập sẽ được giữ lại. Dữ liệu hiện tại, kể cả chỉnh tay, là mốc kiểm tra mức giảm.

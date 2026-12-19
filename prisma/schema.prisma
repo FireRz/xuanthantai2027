@@ -205,3 +205,26 @@ model AppSetting {
 
   @@map("app_setting")
 }
+
+model ImportRun {
+  runId String @id @db.Uuid
+  hash String
+  day String
+  status String
+  pairs Int
+  delta Int
+  note String
+  createdAt DateTime @default(now())
+  changes ImportRunChange[]
+}
+
+model ImportRunChange {
+  runId String @db.Uuid
+  productId String @db.Uuid
+  storeId String @db.Uuid
+  before Int[]
+  after Int[]
+  version DateTime
+  run ImportRun @relation(fields:[runId], references:[runId], onDelete:Cascade)
+  @@id([runId,productId,storeId])
+}
