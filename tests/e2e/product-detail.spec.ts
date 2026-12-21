@@ -9,6 +9,25 @@ const dialog = (page: Page) => page.getByTestId("product-dialog");
 test.afterAll(() => prisma.$disconnect());
 
 test.describe("T05.3 popup chi tiết", () => {
+  test("chỉ hiện ghi chú dưới giá trong popup khi sản phẩm có giá", async ({ page }) => {
+    const note = "(Giá thay đổi tùy theo trọng lượng vàng)";
+    for (const hasPrice of [true, false]) {
+      const { sku } = await prisma.product.findFirstOrThrow({
+        where: { active: true, priceVnd: hasPrice ? { not: null } : null },
+        orderBy: { sku: "asc" },
+        select: { sku: true },
+      });
+      await page.goto(`/?sp=${encodeURIComponent(sku)}`);
+      const detail = page.getByTestId("product-detail");
+      await expect(detail).toBeVisible();
+      await expect(detail).toHaveAttribute("data-sku", sku);
+      const caption = detail.getByText(note, { exact: true });
+      if (hasPrice) await expect(caption).toBeVisible();
+      else await expect(caption).toHaveCount(0);
+      await expect(page.getByText(note, { exact: true })).toHaveCount(hasPrice ? 1 : 0);
+    }
+  });
+
   test("bấm thẻ → popup đúng SP, đủ thông tin; bố cục theo thiết bị", async ({
     page,
     isMobile,
