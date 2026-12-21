@@ -7,17 +7,17 @@ export const FLICK_SPEED = 0.5;
 /** Di chuyển tối thiểu (px) trước khi quyết định vuốt ngang hay cuộn dọc. */
 export const SLOP = 10;
 
-/** Thời lượng (ms): SP cũ trượt ra, SP mới trượt vào, nảy báo hết SP. */
+/** Thời lượng (ms): SP cũ trượt ra, SP mới trượt vào, báo hết SP. */
 export const EXIT_MS = 180;
-export const ENTER_MS = 340;
+export const ENTER_MS = 240;
 export const EDGE_MS = 260;
-/** Đường cong có nảy nhẹ (vào chỗ, kéo về, nảy báo hết). */
-export const SPRING = "cubic-bezier(0.34, 1.56, 0.64, 1)";
+/** Dùng cùng đường cong với hiệu ứng trượt trong popup để không vượt đích. */
+export const SPRING = "var(--swipe-ease)";
 
 export type SwipeDecision = "next" | "prev" | "cancel" | "edge-next" | "edge-prev";
 
 /**
- * Thả tay sau khi vuốt ngang: chuyển SP, hủy (kéo về chỗ cũ) hay nảy báo hết SP phía đó.
+ * Thả tay sau khi vuốt ngang: chuyển SP, hủy (kéo về chỗ cũ) hay báo hết SP phía đó.
  * Vuốt trái (dx < 0) = SP sau. `released` = false khi bị hủy (pointercancel) → luôn hủy.
  */
 export function swipeDecision(input: {

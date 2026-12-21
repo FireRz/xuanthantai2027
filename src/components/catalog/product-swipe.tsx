@@ -11,7 +11,7 @@ import { EDGE_MS, prefersReducedMotion, SLOP, SPRING, swipeDecision } from "./sw
 
 export type Dir = "prev" | "next";
 
-/** Giai đoạn hiệu ứng lướt: trượt ra → (chờ dữ liệu) → trượt vào; `edge` = nảy báo hết SP. */
+/** Giai đoạn hiệu ứng lướt: trượt ra → (chờ dữ liệu) → trượt vào; `edge` = báo hết SP. */
 export type SwipeMotion = { phase: "idle" | "exit" | "wait" | "enter" | "edge"; dir: Dir };
 
 const Ctx = createContext<{ neighbors: ProductNeighbors | null; go: (dir: Dir) => void } | null>(
@@ -44,7 +44,7 @@ export function NeighborProvider({
  * Vùng vuốt sang SP trước/sau trong popup (cả chế độ đầy đủ lẫn chế độ hình): phím ←/→,
  * vuốt ngang trên ảnh/khối thông tin (`data-swipe-area`). Việc tải và đổi SP do ProductViewer lo.
  * Kiểu album: kéo tay thì nội dung đi theo ngón tay, ảnh SP kế bên ló ra sát mép (`swipe-peek`);
- * hiệu ứng trượt ra/vào/nảy chạy theo `motion` (ProductViewer sở hữu), xong thì báo `onMotionEnd`.
+ * hiệu ứng trượt ra/vào/báo hết chạy theo `motion` (ProductViewer sở hữu), xong thì báo `onMotionEnd`.
  * Bỏ qua khi lớp phóng to ảnh đang mở; vuốt bắt đầu trên bảng SL theo cửa hàng là cuộn bảng.
  */
 export function ProductSwipe({
@@ -108,7 +108,7 @@ export function ProductSwipe({
     for (const src of [prevImage, nextImage]) if (src) new Image().src = src;
   }, [prevImage, nextImage]);
 
-  /** Dịch nội dung theo ngón tay; `spring` = trả về bằng đường cong nảy (hủy vuốt). */
+  /** Dịch nội dung theo ngón tay; `spring` = trả về nhẹ dần (hủy vuốt). */
   function setOffset(dx: number, spring: boolean) {
     const el = trackRef.current;
     if (!el) return;
@@ -174,7 +174,7 @@ export function ProductSwipe({
       }
       go(decision);
     } else {
-      // Hủy / hết SP phía đó: nảy về chỗ cũ.
+      // Hủy / hết SP phía đó: trở về chỗ cũ.
       setDragDir(null);
       setOffset(0, !prefersReducedMotion());
     }

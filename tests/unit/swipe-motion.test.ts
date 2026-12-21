@@ -1,5 +1,23 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { swipeDecision } from "@/components/catalog/swipe-motion";
+import {
+  EDGE_MS,
+  ENTER_MS,
+  EXIT_MS,
+  SPRING,
+  swipeDecision,
+} from "@/components/catalog/swipe-motion";
+
+it("trượt vào, báo hết và hủy vuốt dùng chung đường cong không vượt đích", () => {
+  const css = readFileSync("src/app/globals.css", "utf8");
+  expect(css).toContain("--swipe-ease: cubic-bezier(0.22, 1, 0.36, 1)");
+  expect(SPRING).toBe("var(--swipe-ease)");
+  for (const dir of ["next", "prev"]) {
+    expect(css).toContain(`swipe-exit-${dir} ${EXIT_MS}ms`);
+    expect(css).toContain(`swipe-enter-${dir} ${ENTER_MS}ms ${SPRING}`);
+    expect(css).toContain(`swipe-edge-${dir} ${EDGE_MS}ms ${SPRING}`);
+  }
+});
 
 describe("swipeDecision — quyết định khi thả tay vuốt trong popup", () => {
   const base = { dtMs: 300, released: true, hasPrev: true, hasNext: true };
@@ -18,7 +36,7 @@ describe("swipeDecision — quyết định khi thả tay vuốt trong popup", (
     expect(swipeDecision({ ...base, dx: -15, dtMs: 10 })).toBe("cancel");
   });
 
-  it("phía đó không có SP → nảy báo hết (edge-*)", () => {
+  it("phía đó không có SP → báo hết (edge-*)", () => {
     expect(swipeDecision({ ...base, dx: -80, hasNext: false })).toBe("edge-next");
     expect(swipeDecision({ ...base, dx: 80, hasPrev: false })).toBe("edge-prev");
   });
