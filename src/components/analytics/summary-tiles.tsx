@@ -55,7 +55,7 @@ const TILES = [
 export function SummaryTiles({ summary }: { summary: AnalyticsSummary }) {
   return (
     <div data-testid="summary-tiles" className="space-y-3">
-      <dl className="grid grid-cols-3 gap-2 sm:gap-3 md:grid-cols-6">
+      <dl className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3 xl:grid-cols-6">
         {TILES.map(({ key, label }) => (
           <div
             key={key}
@@ -68,7 +68,7 @@ export function SummaryTiles({ summary }: { summary: AnalyticsSummary }) {
             </dt>
             <dd
               className={cn(
-                "font-display mt-0.5 truncate text-xl font-bold tabular-nums md:text-2xl",
+                "font-display mt-0.5 text-xl font-bold tabular-nums sm:text-2xl",
                 key === "shortage" && summary.shortage > 0 ? "text-status-short-fg" : "text-navy",
               )}
             >

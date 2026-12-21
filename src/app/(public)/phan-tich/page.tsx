@@ -11,6 +11,7 @@ import { ViewerPasswordForm } from "@/components/analytics/viewer-password-form"
 import { BackToTop } from "@/components/catalog/back-to-top";
 import { CatalogNavProvider } from "@/components/catalog/catalog-nav";
 import { AllProductsSwitch } from "@/components/catalog/catalog-toolbar";
+import { DataDate } from "@/components/catalog/data-date";
 import { FilterBar } from "@/components/catalog/filter-bar";
 import { Logo } from "@/components/catalog/logo";
 import { OccasionTabs } from "@/components/catalog/occasion-tabs";
@@ -149,6 +150,7 @@ export default async function AnalyticsPage({
         </section>
 
         <div id="ket-qua" className="scroll-mt-24 space-y-8 md:space-y-10">
+          <DataDate />
           {summary.products === 0 ? (
             <div
               data-testid="analytics-empty"

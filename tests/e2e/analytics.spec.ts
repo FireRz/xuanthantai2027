@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
 import { prisma } from "../../src/server/db";
 import {
@@ -74,7 +75,11 @@ async function pickFirstBrand(page: Page, isMobile: boolean) {
     await sheet.getByTestId("sheet-apply").click();
     await expect(sheet).toBeHidden();
   } else {
-    await page.getByRole("button", { name: /^Nhãn hàng/ }).click();
+    // Sau khi đổi chiều nhóm, thanh lọc dính có thể cùng có nút Nhãn hàng.
+    await page
+      .getByTestId("filter-bar")
+      .getByRole("button", { name: /^Nhãn hàng/ })
+      .click();
     await page.getByRole("group", { name: "Nhãn hàng" }).getByRole("checkbox").first().click();
     await page.keyboard.press("Escape");
   }
@@ -244,4 +249,55 @@ test.describe("trang /phan-tich — giảm chuyển động", () => {
     expect(r[1]).toBe("none");
     expect(r[2]).toBe("none");
   });
+});
+
+test("số tổng không cắt 9 chữ số", async ({ page }) => {
+  await openAnalytics(page);
+  const tiles = page.getByTestId("summary-tiles");
+  await expect(tiles.locator("dd")).toHaveCount(6);
+  await page.evaluate(() => document.fonts.ready.then(() => true));
+  expect(
+    await tiles.locator("dd").evaluateAll((els) =>
+      els.every((el) => {
+        el.textContent = "999.999.999";
+        return el.scrollWidth <= el.clientWidth && getComputedStyle(el).textOverflow !== "ellipsis";
+      }),
+    ),
+  ).toBe(true);
+  expect(await noHorizontalScroll(page)).toBe(true);
+});
+
+test("ngày số liệu dùng lần áp dụng, bỏ qua bản xem trước", async ({ page }) => {
+  const runId = randomUUID(),
+    preview = randomUUID();
+  const data = { hash: "test", pairs: 1, delta: 0, note: "", day: "2026-01-02", status: "applied" };
+  try {
+    await prisma.importRun.createMany({
+      data: [
+        { ...data, runId, createdAt: new Date("2099-01-01T01:05Z") },
+        {
+          ...data,
+          runId: preview,
+          status: "preview",
+          day: "2026-01-03",
+          createdAt: new Date("2099-01-02T01:05Z"),
+        },
+      ],
+    });
+    await page.goto("/");
+    const vnHour = new Intl.DateTimeFormat("en-GB", {
+      timeZone: "Asia/Ho_Chi_Minh",
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23",
+    }).format(new Date());
+    await expect(page.getByText("Chưa cập nhật số hôm nay")).toHaveCount(vnHour >= "10:30" ? 1 : 0);
+    await expect(page.getByTestId("data-date")).toContainText(
+      "Số liệu đến ngày 02/01/2026 · Áp dụng lúc 08:05",
+    );
+    await openAnalytics(page);
+    await expect(page.getByTestId("data-date")).toContainText("02/01/2026");
+  } finally {
+    await prisma.importRun.deleteMany({ where: { runId: { in: [runId, preview] } } });
+  }
 });

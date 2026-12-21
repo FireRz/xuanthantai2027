@@ -11,6 +11,7 @@ import {
 import { formatInt } from "@/lib/format";
 import { prisma } from "@/server/db";
 import { listProducts } from "@/server/services/catalog";
+import { DataDate } from "./data-date";
 import { ExportButton } from "./export-button";
 import { ProductGrid } from "./product-grid";
 import { ProductTable } from "./product-table";
@@ -52,13 +53,14 @@ export async function CatalogSection({ params }: { params: CatalogParams }) {
           </Link>
         </div>
       )}
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <p data-testid="scope-label" role="status" className="text-ink-muted text-[15px]">
-          <b className="text-ink font-semibold">{scopeLabel}</b> · {formatInt(total)} SP
-        </p>
-        <div className="flex items-center gap-2">
+      <div className="mb-4 space-y-1">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p data-testid="scope-label" role="status" className="text-ink-muted text-[15px]">
+            <b className="text-ink font-semibold">{scopeLabel}</b> · {formatInt(total)} SP
+          </p>
           {!params.photo && <ExportButton params={params} />}
         </div>
+        <DataDate />
       </div>
 
       {total === 0 ? (
