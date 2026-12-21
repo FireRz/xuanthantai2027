@@ -15,6 +15,7 @@ import ExcelJS from "exceljs";
 import { LIST_COLUMNS, PRODUCT_COLUMNS, QUANTITY_COLUMNS } from "@/lib/excel-template";
 import { defaults, headers, type Source } from "../../scripts/auto-feed/aggregate";
 import { run } from "../../scripts/auto-feed/export";
+import { blockingReason } from "../../scripts/auto-feed/feed-client";
 import {
   receiptKey,
   localDay,
@@ -323,7 +324,19 @@ it("tươi dữ liệu theo UTC+7", () => {
   expect(
     freshness({ ...input, source: "received", key: "2025-12-5000" }, now + 2 * 86400000, c),
   ).toBeUndefined();
-  expect(freshness({ ...input, source: "received" }, now + 2 * 86400000, c)).toMatch(/cũ/);
+  for (const source of ["ordered", "received"] as const) {
+    const f = { ...input, source };
+    const limit = Date.parse(f.mtime) + 4 * 86400000;
+    expect(freshness(f, limit, c)).toBeUndefined();
+    const warning = freshness(f, limit + 1, c);
+    expect(warning).toMatch(/File cũ/);
+    expect(blockingReason({ warnings: [warning!] }, true)).toBeUndefined();
+  }
+  expect(blockingReason({ warnings: ["File cũ: test", "CẢNH BÁO: thiếu kho"] }, true)).toContain(
+    "thiếu kho",
+  );
+  expect(blockingReason({ error: "thiếu NHẬP" }, true)).toBeTruthy();
+  expect(blockingReason({ catalogSummary: { unmatched: 2 } }, true)).toContain("2 cặp");
 });
 
 it("cảnh báo riêng tháng hiện tại bị thiếu", async () => {

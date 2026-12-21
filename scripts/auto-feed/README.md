@@ -27,7 +27,7 @@ Lệnh đầu tạo đủ kết quả thử và giữ nguyên latest. Lệnh sau
 
 - Mở `out/YYYY-MM-DD/<runId>/report.md` để xem tổng, số dòng và rà **tất cả kho**, kể cả kho trống. Dòng **DỪNG** hoặc mã thoát khác 0 yêu cầu xem lỗi, không dùng kỳ cũ như số hôm nay. Xem nhật ký `out/YYYY-MM-DD.jsonl` và `manifest.json` để tra tệp, SHA-256 bản sao, thời gian, dòng lọc, tổng trước/sau. Tệp ngoài mẫu chỉ được ghi tên và lý do bỏ qua.
 - Đặt toàn bộ file hiện hành, Về cộng H cả 1000 và 5000 từ 01/2026 qua các năm, Bán cộng P có dấu kênh 10 và 20 từ đầu năm, Tồn ZF01/ZT01 tính K+L+M. Kho trống được tính. Tên kho có “bảo hành” hoặc “mua lại”, “TTBH”, “BH (Nhận)” hoặc “BH (Trả)” được loại kể cả khác dấu, khoảng trắng, dấu nối và hoa thường. Kiểm tra cả tên viết tắt trên bảng kho.
-- Cảnh báo khi Đặt hoặc Về tháng hiện tại cũ hơn 48 giờ, Về dương thiếu ngày GR hoặc không thấy từ khóa kho. Bán/Tồn phải sửa hôm nay (UTC+7). Thiếu nhóm/tháng, trùng khác hash, sai cấu trúc, Bán rỗng hoặc chưa có file năm mới đều giữ latest. Khi file đang thay đổi, chạy lại khi ổn định. Mtime không chứng minh Pivot đã làm mới.
+- Cảnh báo khi Đặt hoặc Về tháng hiện tại cũ hơn 4 ngày (chỉ ghi trong báo cáo, vẫn gửi lên web), Về dương thiếu ngày GR hoặc không thấy từ khóa kho. Bán/Tồn phải sửa hôm nay (UTC+7). Thiếu nhóm/tháng, trùng khác hash, sai cấu trúc, Bán rỗng hoặc chưa có file năm mới đều giữ latest. Khi file đang thay đổi, chạy lại khi ổn định. Mtime không chứng minh Pivot đã làm mới.
 - `can-duyet.csv` gộp mã khác 17 ký tự theo nguồn, số dòng và tổng lượng. Nhập CSV dưới dạng văn bản để giữ số 0 đầu. Material dài đúng 17 được cộng mọi size theo 13 ký tự đầu và xuất nguyên mã SKU web. Nếu hai SKU trùng 13 ký tự đầu thì dừng để rà soát. Không làm tròn hay đổi dấu. Ngưỡng bất thường áp dụng cho dòng trong phạm vi nhập, tổng từng cặp xuất luôn phải là số nguyên 0–2 tỷ. Số âm hoặc lẻ ngoài danh mục được cảnh báo riêng.
 - Chỉ dùng `import.xlsx` đã kiểm tra. Mỗi lượt được đổi tên thư mục nguyên tử, `latest.xlsx` và `latest-report.md` thay từng tệp riêng. Nếu mất điện khi ghi, đối chiếu với thư mục lượt chạy và sự kiện published. Kiểm tra thư mục tạm .tmp- nếu tiến trình bị ngắt cứng.
 
@@ -51,7 +51,7 @@ Tùy chọn tạo `D:\AutoFeed\config.json` UTF-8 với các trường cần đ�
   "out": "D:/AutoFeed/out",
   "materialTypes": ["ZF01", "ZT01"],
   "ignoredPlants": ["1011","1226","1261","1321","1341","1349","1453","1533","1589","1593","1606","1616","1625","1633","1636"],
-  "staleDays": 2,
+  "staleDays": 4,
   "webExportMaxDays": 14,
   "maxAnomalies": 0,
   "time": "08:05",

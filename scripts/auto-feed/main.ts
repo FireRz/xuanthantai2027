@@ -152,7 +152,7 @@ async function main() {
         else report.detail = "";
       } catch (e) {
         if (report.state === "Đã ghi") report.detail += "\nLỗi lưu kết quả trên máy.";
-        await logUpload("upload-failed");
+        await logUpload("upload-failed", { state: report.state, reason: report.detail });
         throw e;
       }
     }

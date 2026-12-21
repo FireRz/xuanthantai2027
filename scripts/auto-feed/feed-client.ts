@@ -6,6 +6,25 @@ import { existsSync } from "node:fs";
 import type { Report } from "./notify";
 
 export const defaultConfig = "D:/AutoFeed/upload.json";
+export function blockingReason(
+  m: {
+    error?: string;
+    dryRun?: boolean;
+    anomalies?: number;
+    catalogSummary?: { unmatched?: number };
+    warnings?: string[];
+  },
+  apply: boolean,
+) {
+  if (m.error) return "Lượt xuất có lỗi. Xem report.md.";
+  if (!apply) return;
+  if (m.dryRun) return "Không thể ghi lượt chỉ dùng để xem thử.";
+  if (m.anomalies) return "Có " + m.anomalies + " dòng số lượng bất thường.";
+  if (m.catalogSummary?.unmatched)
+    return "Có " + m.catalogSummary.unmatched + " cặp có mã cửa hàng lạ.";
+  // Bán và Tồn sai ngày đã bị từ chối khi xuất. Tuổi file Đặt/NHẬP chỉ để báo cáo.
+  return m.warnings?.find((w) => w.startsWith("CẢNH BÁO:"));
+}
 export async function enabled(path = defaultConfig) {
   return (
     existsSync(path) &&
@@ -19,6 +38,7 @@ export async function upload(
   baseline?: string,
   report?: Report,
 ) {
+  if (report) report.detail = "Không đọc được cấu hình gửi upload.json hoặc URL không hợp lệ.";
   const config = JSON.parse((await readFile(path, "utf8")).replace(/^\uFEFF/, ""));
   if (config.autoApply !== true) {
     console.log("Đã tắt gửi dữ liệu");
@@ -34,16 +54,14 @@ export async function upload(
     !dir
   )
     throw Error("config");
+  if (report) report.detail = "Không đọc được manifest.json của lượt xuất.";
   const m = JSON.parse(await readFile(join(dir, "manifest.json"), "utf8"));
-  if (
-    m.error ||
-    (apply &&
-      (m.dryRun ||
-        m.anomalies ||
-        m.catalogSummary?.unmatched ||
-        m.warnings?.some((w: string) => w.startsWith("CẢNH BÁO:") || w.startsWith("File cũ:"))))
-  )
-    throw Error("Nguồn có cảnh báo chặn");
+  const reason = blockingReason(m, apply);
+  if (reason) {
+    if (report) report.detail = reason;
+    throw Error(reason);
+  }
+  if (report) report.detail = "Không đọc được import.xlsx hoặc dữ liệu manifest không đầy đủ.";
   const bytes = await readFile(join(dir, "import.xlsx"));
   const form = new FormData();
   form.set("file", new Blob([new Uint8Array(bytes)]), "import.xlsx");
@@ -67,6 +85,7 @@ export async function upload(
         })),
     }),
   );
+  if (report) report.detail = "Không đọc được token XTT-AutoFeed trong Windows Credential Manager.";
   const token = execFileSync(
     "powershell.exe",
     [
@@ -90,10 +109,32 @@ export async function upload(
     body: form,
     headers: { Authorization: "Bearer " + token, "x-feed-time": String(Date.now()) },
     signal: AbortSignal.timeout(95000),
+  }).catch((error) => {
+    if (report) {
+      const code = error.cause?.code;
+      const detail =
+        error.name === "TimeoutError"
+          ? "Quá 95 giây chờ phản hồi"
+          : "Lỗi kết nối" +
+            (typeof code === "string" && /^[A-Z0-9_]+$/.test(code) ? " (" + code + ")" : "");
+      report.detail = detail + ". Kiểm tra lịch sử trên web trước khi gửi lại.";
+    }
+    throw error;
   });
   if (report && !response.ok) {
     if (response.status < 500) report.state = "Chưa ghi";
-    report.detail = "Web trả HTTP " + response.status;
+    const reasons: Record<number, string> = {
+      400: "File hoặc manifest không hợp lệ",
+      401: "Kiểm tra token và đồng hồ máy",
+      409: "Trùng runId khác nội dung",
+      413: "File vượt giới hạn",
+      429: "Quá số lần gửi",
+    };
+    report.detail =
+      "Web trả HTTP " +
+      response.status +
+      " · " +
+      (reasons[response.status] ?? "Kiểm tra lịch sử trên web");
   }
   const result = await response.json();
   const receipt = {
