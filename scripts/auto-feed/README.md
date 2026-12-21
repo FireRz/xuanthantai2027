@@ -52,6 +52,7 @@ Tùy chọn tạo `D:\AutoFeed\config.json` UTF-8 với các trường cần đ�
   "materialTypes": ["ZF01", "ZT01"],
   "ignoredPlants": ["1011","1226","1261","1321","1341","1349","1453","1533","1589","1593","1606","1616","1625","1633","1636"],
   "staleDays": 4,
+  "retentionDays": 30,
   "webExportMaxDays": 14,
   "maxAnomalies": 0,
   "time": "08:05",
@@ -61,6 +62,12 @@ Tùy chọn tạo `D:\AutoFeed\config.json` UTF-8 với các trường cần đ�
 ```
 
 Chỉ lọc kho theo mô tả từng dòng. Xóa khóa cũ excludedLocations nếu có trong cấu hình. File Bán luôn là `<năm>.xlsm` trong saleDir. NHẬP duyệt cả NHẬP_NO update.
+
+### Dọn bản cũ
+
+Sau mỗi lượt chạy, kể cả lượt lỗi, chương trình dọn các thư mục lượt chạy trong `D:\AutoFeed\out` quá `retentionDays` ngày (mặc định 30), trong `out-test` quá 7 ngày và nhật ký ngày của cả hai nơi quá 90 ngày. Đặt `"retentionDays": 0` trong `D:\AutoFeed\config.json` để tắt toàn bộ. Tính theo tên ngày UTC+7, giữ cả ngày đúng hạn và hôm nay. Chạy với đường dẫn khác sẽ bỏ qua dọn dẹp.
+
+Giữ lượt xuất, lượt kiểm tra và lượt gửi thành công gần nhất ở mỗi nơi. Giữ các file tổng hợp, cấu hình, mã xác thực và bản sao web. Chỉ dọn thư mục có tên UUID dưới ngày hợp lệ, bỏ qua liên kết, junction và nội dung lạ. Xem sự kiện `retention-deleted` trong nhật ký ngày để biết đường dẫn đã xóa.
 
 Trên máy UTC+7, lịch AutoFeed chạy ở mức Below Normal lúc 08:05, thử lại mỗi 15 phút đến 10:05 rồi chốt 10:15. Sau lần thành công theo lịch, các lượt lịch còn lại trong ngày tự bỏ qua. Chạy tay không hủy lịch trong ngày. Tác vụ chạy bù khi lỡ, chống chồng bằng IgnoreNew và khóa thư mục out. Chế độ S4U dùng ổ cục bộ khi chưa đăng nhập. Nếu tài khoản không đủ quyền, đăng ký với `-Interactive` chỉ chạy trong phiên đăng nhập.
 

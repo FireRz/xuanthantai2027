@@ -38,6 +38,7 @@ export const defaults = {
   cutoff: "10:15",
   timeoutMinutes: 14,
   staleDays: 4,
+  retentionDays: 30,
   webExportMaxDays: 14,
   maxAnomalies: 0,
   materialTypes: ["ZF01", "ZT01"],

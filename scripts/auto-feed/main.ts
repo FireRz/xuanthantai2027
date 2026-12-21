@@ -19,6 +19,7 @@ import { localDay } from "./sources";
 import { enabled, upload } from "./feed-client";
 import { randomUUID } from "node:crypto";
 import { notify, type Report } from "./notify";
+import { cleanOutputs } from "./retention";
 
 const runId = randomUUID();
 const report: Report = { runId, state: "Chưa ghi", detail: "" };
@@ -44,6 +45,7 @@ const schema = z
     cutoff: time,
     timeoutMinutes: z.number().int().min(1).max(120),
     staleDays: z.number().nonnegative(),
+    retentionDays: z.number().int().nonnegative(),
     webExportMaxDays: z.number().nonnegative(),
     maxAnomalies: z.number().int().nonnegative(),
     materialTypes: z.array(path).min(1),
@@ -105,9 +107,15 @@ async function main() {
   await mkdir(lock);
   const owner = join(lock, String(process.pid));
   await writeFile(owner, "", { flag: "wx" });
+  let cleanup: Promise<void> | undefined;
+  const finish = () =>
+    (cleanup ??= cleanOutputs(config.out, config.retentionDays, now).catch((error) =>
+      console.error("Không thể dọn bản cũ", String(error)),
+    ));
   const timer = setTimeout(async () => {
     console.error("Quá thời gian chạy");
     report.detail = "Quá thời gian chạy. Kiểm tra nhật ký AutoFeed.";
+    await finish();
     await reportOnce();
     process.exit(1);
   }, config.timeoutMinutes * 60000);
@@ -158,6 +166,7 @@ async function main() {
     }
   } finally {
     clearTimeout(timer);
+    await finish();
     await rm(owner, { force: true });
     await rmdir(lock);
   }
