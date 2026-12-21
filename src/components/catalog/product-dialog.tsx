@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 import { useCatalogNav } from "./catalog-nav";
 import { isMorphing, morphClose } from "./hero-transition";
+import { SWIPE_STYLE } from "./swipe-motion";
 import { popupTrail } from "./product-link";
 
 /**
@@ -63,6 +64,7 @@ export function ProductDialog({
   return (
     <dialog
       ref={ref}
+      style={SWIPE_STYLE}
       aria-labelledby="product-dialog-title"
       data-testid="product-dialog"
       onCancel={(e) => {

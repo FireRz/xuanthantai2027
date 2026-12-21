@@ -1,3 +1,5 @@
+import type { CSSProperties } from "react";
+
 /** Hằng số + quy tắc chuyển động khi lướt SP trong popup (kiểu album ảnh). */
 
 /** Vuốt ngang quá ngưỡng này (px) khi thả tay thì chuyển SP. */
@@ -7,12 +9,18 @@ export const FLICK_SPEED = 0.5;
 /** Di chuyển tối thiểu (px) trước khi quyết định vuốt ngang hay cuộn dọc. */
 export const SLOP = 10;
 
-/** Thời lượng (ms): SP cũ trượt ra, SP mới trượt vào, báo hết SP. */
-export const EXIT_MS = 180;
-export const ENTER_MS = 240;
-export const EDGE_MS = 260;
-/** Dùng cùng đường cong với hiệu ứng trượt trong popup để không vượt đích. */
-export const SPRING = "var(--swipe-ease)";
+/** Chỉnh chuyển động của album tại đây. Bộ hẹn giờ dự phòng dùng cùng mốc với CSS. */
+export const EXIT_MS = 150;
+export const ENTER_MS = 290;
+export const EDGE_MS = 200;
+export const SWIPE_STYLE: CSSProperties & Record<`--${string}`, string> = {
+  "--swipe-exit": `${EXIT_MS}ms`,
+  "--swipe-enter": `${ENTER_MS}ms`,
+  "--swipe-return": `${EDGE_MS}ms`,
+  "--swipe-distance": "32px",
+  "--swipe-edge": "14px",
+  "--swipe-ease": "cubic-bezier(0.25, 0.8, 0.25, 1)",
+};
 
 export type SwipeDecision = "next" | "prev" | "cancel" | "edge-next" | "edge-prev";
 

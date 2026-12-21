@@ -1,18 +1,18 @@
 "use client";
 
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { createContext, useContext, useEffect, useRef, useState } from "react";
+import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { formatInt } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { ProductNeighbors } from "@/server/services/product-neighbors";
 import { CoachHint } from "./coach-hints";
 import { ProductImage } from "./product-image";
-import { EDGE_MS, prefersReducedMotion, SLOP, SPRING, swipeDecision } from "./swipe-motion";
+import { prefersReducedMotion, SLOP, swipeDecision } from "./swipe-motion";
 
 export type Dir = "prev" | "next";
 
-/** Giai đoạn hiệu ứng lướt: trượt ra → (chờ dữ liệu) → trượt vào; `edge` = báo hết SP. */
-export type SwipeMotion = { phase: "idle" | "exit" | "wait" | "enter" | "edge"; dir: Dir };
+/** Giai đoạn hiệu ứng lướt: (chờ dữ liệu) → trượt ra và vào đồng thời; `edge` = báo hết SP. */
+export type SwipeMotion = { phase: "idle" | "wait" | "enter" | "edge"; dir: Dir };
 
 const Ctx = createContext<{ neighbors: ProductNeighbors | null; go: (dir: Dir) => void } | null>(
   null,
@@ -23,8 +23,7 @@ const zoomOpen = () => document.querySelector("[data-testid=image-zoom][open]") 
 /** Giá trị `data-motion` (CSS ở globals.css chạy hiệu ứng theo nó); đứng yên → không có. */
 function motionAttr({ phase, dir }: SwipeMotion) {
   if (phase === "idle") return undefined;
-  // Chờ dữ liệu: giữ khung cuối của trượt ra (lớp ló ra của SP đích chiếm chỗ).
-  return `${phase === "wait" ? "exit" : phase}-${dir}`;
+  return `${phase}-${dir}`;
 }
 
 /** Cung cấp SP trước/sau + hàm chuyển cho nút hai bên popup và mũi tên cạnh số thứ tự. */
@@ -49,6 +48,7 @@ export function NeighborProvider({
  */
 export function ProductSwipe({
   contentKey,
+  previous,
   motion,
   onMotionEnd,
   photo = false,
@@ -56,6 +56,7 @@ export function ProductSwipe({
 }: {
   /** Đổi khi sang SP khác → gắn lại nội dung để chạy hiệu ứng trượt vào. */
   contentKey: string;
+  previous?: { key: string; body: React.ReactNode };
   motion: SwipeMotion;
   onMotionEnd: () => void;
   /** Chế độ Chỉ xem hình: ảnh trong popup không giới hạn 30vh trên điện thoại → lớp ló ra cũng vậy. */
@@ -76,6 +77,11 @@ export function ProductSwipe({
   const suppressClick = useRef(false);
   /** Đang kéo tay về phía nào (để hiện lớp ló ra đúng phía). */
   const [dragDir, setDragDir] = useState<Dir | null>(null);
+
+  // Đổi hướng ngay khi lớp cũ chưa biến mất có thể dùng lại chính phần tử đã kéo.
+  useLayoutEffect(() => {
+    setOffset(0, false);
+  }, [contentKey]);
 
   const prev = neighbors?.prev ?? null;
   const next = neighbors?.next ?? null;
@@ -112,8 +118,9 @@ export function ProductSwipe({
   function setOffset(dx: number, spring: boolean) {
     const el = trackRef.current;
     if (!el) return;
-    el.style.transition = spring ? `transform ${EDGE_MS}ms ${SPRING}` : "";
-    el.style.transform = dx ? `translateX(${dx}px)` : "";
+    el.style.transition = spring ? "transform var(--swipe-return) var(--swipe-ease)" : "";
+    el.style.setProperty("--drag-x", `${dx}px`);
+    el.style.transform = dx ? "translateX(var(--drag-x))" : "";
   }
 
   function onPointerDown(e: React.PointerEvent<HTMLDivElement>) {
@@ -168,10 +175,8 @@ export function ProductSwipe({
     });
     if (decision === "next" || decision === "prev") {
       // Trượt ra tiếp từ chỗ ngón tay (không kéo về giữa trước); giảm chuyển động thì về chỗ ngay.
-      if (prefersReducedMotion()) {
-        setDragDir(null);
-        setOffset(0, false);
-      }
+      setDragDir(null);
+      if (prefersReducedMotion()) setOffset(0, false);
       go(decision);
     } else {
       // Hủy / hết SP phía đó: trở về chỗ cũ.
@@ -180,13 +185,8 @@ export function ProductSwipe({
     }
   }
 
-  // Lớp ló ra: lúc kéo tay, và lúc trượt ra/chờ dữ liệu (chiếm chỗ SP cũ).
-  const peekDir =
-    motion.phase === "exit" || motion.phase === "wait"
-      ? motion.dir
-      : motion.phase === "idle"
-        ? dragDir
-        : null;
+  // Lớp ló ra: lúc kéo tay, và lúc chờ dữ liệu (giữ nguyên SP cũ).
+  const peekDir = motion.phase === "wait" ? motion.dir : motion.phase === "idle" ? dragDir : null;
   const peekImage = peekDir === "next" ? nextImage : prevImage;
 
   return (
@@ -202,8 +202,20 @@ export function ProductSwipe({
         e.preventDefault();
         e.stopPropagation();
       }}
-      className="overflow-x-clip md:flex md:min-h-0 md:flex-1 md:flex-col"
+      className="relative overflow-x-clip md:flex md:min-h-0 md:flex-1 md:flex-col"
     >
+      {/* Giữ nguyên nút DOM cũ để không mất vị trí kéo, ảnh đang xem hay vị trí cuộn. */}
+      {previous && (
+        <div
+          key={previous.key}
+          inert
+          aria-hidden
+          data-outgoing={motion.dir}
+          className="absolute inset-0 overflow-hidden md:flex md:flex-col"
+        >
+          {previous.body}
+        </div>
+      )}
       <div
         key={contentKey}
         ref={trackRef}
@@ -273,9 +285,13 @@ const miniButton =
  * Dòng "‹ {vị trí} / {tổng} ›" cạnh mã SP; mũi tên chỉ hiện trên điện thoại (máy tính đã có nút hai bên).
  * SP không thuộc danh sách đang lọc thì không hiện.
  */
-export function NeighborPosition() {
+export function NeighborPosition({
+  outgoingNeighbors,
+}: {
+  outgoingNeighbors?: ProductNeighbors | null;
+}) {
   const ctx = useContext(Ctx);
-  const n = ctx?.neighbors;
+  const n = outgoingNeighbors === undefined ? ctx?.neighbors : outgoingNeighbors;
   if (!ctx || !n) return null;
   return (
     <span className="relative -my-2 flex shrink-0 items-center">
@@ -300,7 +316,10 @@ export function NeighborPosition() {
           <ChevronLeft className="size-5" aria-hidden />
         </button>
       )}
-      <span data-testid="product-position" className="text-ink-muted text-sm tabular-nums">
+      <span
+        data-testid={outgoingNeighbors === undefined ? "product-position" : undefined}
+        className="text-ink-muted text-sm tabular-nums"
+      >
         {formatInt(n.position)} / {formatInt(n.total)}
       </span>
       {n.next && (

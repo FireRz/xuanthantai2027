@@ -4,19 +4,19 @@ import {
   EDGE_MS,
   ENTER_MS,
   EXIT_MS,
-  SPRING,
+  SWIPE_STYLE,
   swipeDecision,
 } from "@/components/catalog/swipe-motion";
 
 it("trượt vào, báo hết và hủy vuốt dùng chung đường cong không vượt đích", () => {
   const css = readFileSync("src/app/globals.css", "utf8");
-  expect(css).toContain("--swipe-ease: cubic-bezier(0.22, 1, 0.36, 1)");
-  expect(SPRING).toBe("var(--swipe-ease)");
-  for (const dir of ["next", "prev"]) {
-    expect(css).toContain(`swipe-exit-${dir} ${EXIT_MS}ms`);
-    expect(css).toContain(`swipe-enter-${dir} ${ENTER_MS}ms ${SPRING}`);
-    expect(css).toContain(`swipe-edge-${dir} ${EDGE_MS}ms ${SPRING}`);
-  }
+  expect(SWIPE_STYLE["--swipe-exit"]).toBe(`${EXIT_MS}ms`);
+  expect(SWIPE_STYLE["--swipe-enter"]).toBe(`${ENTER_MS}ms`);
+  expect(SWIPE_STYLE["--swipe-return"]).toBe(`${EDGE_MS}ms`);
+  expect(SWIPE_STYLE["--swipe-ease"]).toBe("cubic-bezier(0.25, 0.8, 0.25, 1)");
+  expect(css).toContain("swipe-exit var(--swipe-exit) var(--swipe-ease)");
+  expect(css).toContain("swipe-enter var(--swipe-enter) var(--swipe-ease)");
+  expect(css).toContain("swipe-edge var(--swipe-return) var(--swipe-ease)");
 });
 
 describe("swipeDecision — quyết định khi thả tay vuốt trong popup", () => {

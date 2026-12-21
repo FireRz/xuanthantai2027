@@ -7,6 +7,7 @@ import { stockStatus } from "@/lib/status";
 import { regionLabel } from "@/lib/region";
 import { cn } from "@/lib/utils";
 import type { ProductDetail } from "@/server/services/product-detail";
+import type { ProductNeighbors } from "@/server/services/product-neighbors";
 import { ProductGallery } from "./product-gallery";
 import { NeighborPosition } from "./product-swipe";
 import { StatusBadge } from "./status-badge";
@@ -25,10 +26,13 @@ export function DetailBody({
   detail: d,
   filterStore,
   photo,
+  outgoingNeighbors,
 }: {
   detail: ProductDetail;
   filterStore: string | null;
   photo: boolean;
+  /** Giữ số thứ tự của lớp cũ trong lúc mờ dần. */
+  outgoingNeighbors?: ProductNeighbors | null;
 }) {
   const [sort, setSort] = useState<StoreSort | null>(null);
   const [query, setQuery] = useState("");
@@ -50,7 +54,7 @@ export function DetailBody({
     // Máy tính: phần trên đứng yên, chỉ bảng cửa hàng cuộn (giữ tiêu đề cột + dòng TỔNG dính).
     // Điện thoại: cả popup cuộn một lần, bảng chỉ cuộn ngang — không còn hai thanh cuộn lồng nhau.
     <div
-      data-testid="product-detail"
+      data-testid={outgoingNeighbors === undefined ? "product-detail" : undefined}
       data-sku={d.sku}
       data-photo={photo ? "" : undefined}
       className="md:flex md:min-h-0 md:flex-1 md:flex-col md:overflow-y-auto"
@@ -64,7 +68,7 @@ export function DetailBody({
         <div className="min-w-0">
           <p className="flex items-baseline justify-between gap-3">
             <span className="text-ink-muted font-medium tracking-wide uppercase">{d.sku}</span>
-            <NeighborPosition />
+            <NeighborPosition outgoingNeighbors={outgoingNeighbors} />
           </p>
           <p className="my-1.5">{classification}</p>
           <p>Tuổi vàng: {orDash(d.materialName)}</p>

@@ -252,6 +252,8 @@ test.describe("T05.6 không tìm thấy", () => {
   test("?sp= không tồn tại → thông báo; đóng được", async ({ page }) => {
     await page.goto("/?sp=KHONG-CO-MA-NAY");
     await expect(page.getByTestId("product-not-found")).toContainText("KHONG-CO-MA-NAY");
+    // Khi máy chủ trả kết quả, khung chờ có thể còn trong DOM thêm một nhịp.
+    await expect(page.getByTestId("product-dialog-title")).toHaveCount(1);
     await expect(page.getByTestId("product-dialog-title")).toHaveText("Không tìm thấy sản phẩm");
     await page.getByTestId("product-dialog-close").click();
     await expect(dialog(page)).toHaveCount(0);
@@ -558,6 +560,8 @@ test.describe("popup SP nhiều ảnh", () => {
     await setImages(skus[0], 5);
     await page.goto(`/?sp=${skus[0]}`);
     await expect(thumbs(page)).toBeVisible();
+    // Chờ popup trượt vào xong để tọa độ chạm không trôi ra ngoài dải ảnh.
+    await thumbs(page).click({ trial: true });
     const box = (await thumbs(page).boundingBox())!;
     const y = box.y + box.height / 2;
     const cdp = await page.context().newCDPSession(page);

@@ -15,7 +15,7 @@ import {
   type Dir,
   type SwipeMotion,
 } from "./product-swipe";
-import { EDGE_MS, ENTER_MS, EXIT_MS, prefersReducedMotion } from "./swipe-motion";
+import { EDGE_MS, ENTER_MS, prefersReducedMotion } from "./swipe-motion";
 
 export interface ProductView {
   detail: ProductDetail;
@@ -75,7 +75,7 @@ export function ProductViewer({ initial }: { initial: ProductView }) {
     setPrevInitial(initial);
     setView(initial);
   }
-  const [motion, setMotion] = useState<SwipeMotion>(IDLE);
+  const [motion, setMotion] = useState<SwipeMotion & { previous?: ProductView }>(IDLE);
   const seq = useRef(0);
   /** SP đích của lần chuyển gần nhất (đang chạy hoặc đã xong): bấm tiếp tính từ SP này. */
   const aim = useRef<Aim>({ promise: Promise.resolve(initial), data: initial });
@@ -126,8 +126,7 @@ export function ProductViewer({ initial }: { initial: ProductView }) {
   }
 
   /**
-   * Chuyển SP: trượt ra (EXIT_MS) song song với tải dữ liệu; xong cả hai → hiện SP mới + trượt vào.
-   * Dữ liệu chưa về khi trượt ra xong → `wait` (lớp ló ra của SP đích chiếm chỗ).
+   * Chờ dữ liệu trên SP hiện tại, sau đó cho hai lớp trượt và mờ dần cùng lúc.
    * Bấm tiếp khi đang chuyển: bỏ hiệu ứng cũ (`seq`), SP đích tính từ SP đích đang tới
    * nên bấm nhanh liên tiếp không lùi. Giảm chuyển động → đổi ngay, không hiệu ứng.
    * Trả về false khi phía đó không có SP (không bắt đầu lần chuyển nào).
@@ -152,31 +151,22 @@ export function ProductViewer({ initial }: { initial: ProductView }) {
     busy.current = true;
     const entry = load(apiUrl(state, target));
     aim.current = entry;
-    let exited = reduced;
     let done = false;
     const finish = () => {
-      if (done || token !== seq.current || !exited || entry.data === undefined) return;
+      if (done || token !== seq.current || entry.data === undefined) return;
       done = true;
       busy.current = false;
       if (!entry.data) return fallback(target);
       show(entry.data);
-      if (reduced) return setMotion(IDLE);
-      setMotion({ phase: "enter", dir: d });
+      if (reduced || entry.data.detail.sku === detail.sku) return setMotion(IDLE);
+      setMotion({ phase: "enter", dir: d, previous: view });
       // Phòng khi không nhận được animationend: không để kẹt ở trạng thái đang trượt.
       setTimeout(
         () => setMotion((m) => (token === seq.current && m.phase === "enter" ? IDLE : m)),
         ENTER_MS + SAFETY_MS,
       );
     };
-    if (!reduced) {
-      setMotion({ phase: "exit", dir: d });
-      setTimeout(() => {
-        if (token !== seq.current) return;
-        exited = true;
-        if (entry.data === undefined) setMotion({ phase: "wait", dir: d });
-        finish();
-      }, EXIT_MS);
-    }
+    if (!reduced && entry.data === undefined) setMotion({ phase: "wait", dir: d });
     entry.promise.then(
       () => {
         // Có lần bấm đang chờ SP này → chạy tiếp luôn (không hiện SP trung gian).
@@ -200,6 +190,19 @@ export function ProductViewer({ initial }: { initial: ProductView }) {
       >
         <ProductSwipe
           contentKey={detail.sku}
+          previous={
+            motion.previous && {
+              key: motion.previous.detail.sku,
+              body: (
+                <DetailBody
+                  detail={motion.previous.detail}
+                  filterStore={state.store}
+                  photo={state.photo}
+                  outgoingNeighbors={motion.previous.neighbors}
+                />
+              ),
+            }
+          }
           motion={motion}
           photo={state.photo}
           onMotionEnd={() =>

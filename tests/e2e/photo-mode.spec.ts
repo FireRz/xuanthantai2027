@@ -420,19 +420,26 @@ test.describe("chuyển SP trước/sau trong popup", () => {
   const transformOf = (page: Page) =>
     content(page).evaluate((el) => getComputedStyle(el).transform);
 
-  test("bấm Sản phẩm sau: SP cũ trượt ra rồi SP mới trượt vào; xong thì đứng yên", async ({
-    page,
-  }) => {
+  test("bấm Sản phẩm sau: hai lớp trượt chồng nhau rồi đứng yên", async ({ page }) => {
     await page.goto("/");
     const [first, second] = [await skuAt(page, 0), await skuAt(page, 1)];
     await cards(page).first().click();
     await expect(detail(page)).toHaveAttribute("data-sku", first);
     await expect(content(page)).not.toHaveAttribute("data-motion");
 
+    await page.evaluate(() => {
+      document.addEventListener("animationstart", (e) => {
+        if (e.animationName !== "swipe-enter") return;
+        const old = document.querySelector("[data-outgoing=next][inert]");
+        if (old?.getAnimations().some((a) => a.playState === "running"))
+          document.documentElement.dataset.overlap = "yes";
+      });
+    });
     await nextButton(page).click();
-    await expect(content(page)).toHaveAttribute("data-motion", /exit-next|enter-next/);
+    await expect(page.locator("html")).toHaveAttribute("data-overlap", "yes");
     await expect(detail(page)).toHaveAttribute("data-sku", second);
     await expect(content(page)).not.toHaveAttribute("data-motion");
+    await expect(page.locator("[data-outgoing]")).toHaveCount(0);
     expect(await transformOf(page)).toBe("none");
     await expect(peek(page)).toHaveCount(0);
   });
@@ -471,9 +478,7 @@ test.describe("chuyển SP trước/sau trong popup", () => {
     await expect(detail(page)).toHaveAttribute("data-sku", sixth);
   });
 
-  test("mạng chậm: API trễ 800 ms → sau khi trượt ra vẫn có swipe-peek, rồi hiện đúng SP", async ({
-    page,
-  }) => {
+  test("mạng chậm: API trễ 800 ms → giữ nguyên SP cũ, rồi hiện đúng SP", async ({ page }) => {
     await page.goto("/");
     const [first, second] = [await skuAt(page, 0), await skuAt(page, 1)];
     // API của SP sau trả về 800 ms sau lúc bấm (kể cả lần tải sẵn đã gửi từ lúc mở popup).
@@ -490,8 +495,10 @@ test.describe("chuyển SP trước/sau trong popup", () => {
     await expect(detail(page)).toHaveAttribute("data-sku", first);
     await nextButton(page).click();
     setTimeout(release, 800);
-    // Đã trượt ra hết nhưng dữ liệu chưa về: lớp ló ra của SP đích chiếm chỗ.
+    // Chưa có dữ liệu mới thì không làm mờ hoặc đẩy SP cũ ra khỏi khung.
     await page.waitForTimeout(300);
+    await expect(content(page)).toHaveCSS("opacity", "1");
+    expect(await transformOf(page)).toBe("none");
     await expect(detail(page)).toHaveAttribute("data-sku", first);
     await expect(peek(page)).toBeVisible();
     await expect(peek(page)).toHaveAttribute("data-dir", "next");

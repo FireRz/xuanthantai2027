@@ -206,80 +206,65 @@
   }
 }
 
-/* Lướt SP trong popup kiểu album (data-motion do ProductSwipe gắn; hằng số ở swipe-motion.ts).
-   Trượt ra không khai báo "from": bắt đầu từ chỗ ngón tay đang kéo tới (transform đang có). */
-[data-testid="product-dialog"] {
-  --swipe-ease: cubic-bezier(0.22, 1, 0.36, 1);
-}
+/* Album sản phẩm: hai lớp cùng bắt đầu khi đã có dữ liệu. */
 [data-testid="product-dialog"] .press {
   transition-timing-function: var(--swipe-ease);
 }
-@keyframes swipe-exit-next {
-  to {
-    opacity: 0.4;
-    transform: translateX(-100%);
-  }
-}
-@keyframes swipe-exit-prev {
-  to {
-    opacity: 0.4;
-    transform: translateX(100%);
-  }
-}
-@keyframes swipe-enter-next {
-  from {
-    transform: translateX(100%);
-  }
-  to {
-    transform: none;
-  }
-}
-@keyframes swipe-enter-prev {
-  from {
-    transform: translateX(-100%);
-  }
-  to {
-    transform: none;
-  }
-}
-@keyframes swipe-edge-next {
-  from {
-    transform: translateX(-14px);
-  }
-  to {
-    transform: none;
-  }
-}
-@keyframes swipe-edge-prev {
-  from {
-    transform: translateX(14px);
-  }
-  to {
-    transform: none;
-  }
-}
-/* Trượt ra giữ nguyên vị trí cuối (forwards) để lúc chờ dữ liệu lớp ló ra vẫn chiếm chỗ. */
-[data-motion="exit-next"] {
-  animation: swipe-exit-next 180ms ease-in forwards;
-}
-[data-motion="exit-prev"] {
-  animation: swipe-exit-prev 180ms ease-in forwards;
-}
-[data-motion="enter-next"] {
-  animation: swipe-enter-next 240ms var(--swipe-ease) both;
-}
-[data-motion="enter-prev"] {
-  animation: swipe-enter-prev 240ms var(--swipe-ease) both;
-}
+[data-motion="enter-next"],
+[data-outgoing="next"],
 [data-motion="edge-next"] {
-  animation: swipe-edge-next 260ms var(--swipe-ease);
+  --direction: 1;
 }
+[data-motion="enter-prev"],
+[data-outgoing="prev"],
 [data-motion="edge-prev"] {
-  animation: swipe-edge-prev 260ms var(--swipe-ease);
+  --direction: -1;
+}
+@keyframes swipe-exit {
+  /* Giữ điểm bắt đầu theo ngón tay, chỉ trượt thêm một quãng ngắn. */
+  to {
+    opacity: 0;
+    transform: translateX(calc(var(--drag-x, 0px) - var(--direction) * var(--swipe-distance)));
+  }
+}
+@keyframes swipe-enter {
+  from {
+    opacity: 0;
+    transform: translateX(calc(var(--direction) * var(--swipe-distance)));
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes swipe-edge {
+  from {
+    transform: translateX(calc(-1 * var(--direction) * var(--swipe-edge)));
+  }
+  to {
+    transform: none;
+  }
+}
+[data-outgoing] {
+  animation: swipe-exit var(--swipe-exit) var(--swipe-ease) forwards;
+}
+/* Nếu đóng giữa lúc lướt, chỉ ảnh mới được bay về thẻ sản phẩm. */
+[data-outgoing] [data-hero] {
+  view-transition-name: none !important;
+}
+[data-motion^="enter-"] {
+  animation: swipe-enter var(--swipe-enter) var(--swipe-ease) both;
+}
+[data-motion^="edge-"] {
+  animation: swipe-edge var(--swipe-return) var(--swipe-ease);
 }
 @media (prefers-reduced-motion: reduce) {
-  [data-motion] {
+  [data-motion],
+  [data-outgoing] {
     animation: none;
+  }
+  [data-outgoing] {
+    display: none;
   }
 }
 
