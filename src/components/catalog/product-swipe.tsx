@@ -279,7 +279,7 @@ export function SideNavButton({ dir }: { dir: Dir }) {
 }
 
 const miniButton =
-  "press text-ink-muted hover:bg-gold-soft hover:text-ink flex size-10 items-center justify-center rounded-full disabled:opacity-30 md:hidden";
+  "press text-ink-muted hover:bg-gold-soft hover:text-ink flex size-11 items-center justify-center rounded-full disabled:opacity-30 md:hidden";
 
 /**
  * Dòng "‹ {vị trí} / {tổng} ›" cạnh mã SP; mũi tên chỉ hiện trên điện thoại (máy tính đã có nút hai bên).

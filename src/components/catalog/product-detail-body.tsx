@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
 import { storeColumns, storeRows, type StoreSort } from "@/lib/store-rows";
 import { formatInt, formatPercent, formatVnd, orDash } from "@/lib/format";
@@ -17,7 +17,33 @@ const pinned = "sticky left-0 z-10 border-line border-r shadow-[2px_0_3px_-2px_#
 const toggle =
   "min-h-11 rounded-lg border border-line px-2.5 text-sm font-medium aria-pressed:border-brand aria-pressed:bg-brand aria-pressed:text-white";
 const num = "text-right tabular-nums";
-const totalCell = "border-ink sticky z-20 bottom-0 border-t-2 bg-white px-3 py-2";
+const totalCell = "border-ink border-t-2 bg-white px-3 py-2";
+
+// Khung cuộn ngang giữ sticky bên trong bảng. Trên điện thoại, dịch chính hàng
+// tiêu đề theo popup để vẫn bấm sắp xếp được, không tạo thêm vùng cuộn dọc.
+function useStoreHeader(photo: boolean) {
+  const tableRef = useRef<HTMLTableElement>(null);
+  useEffect(() => {
+    const table = tableRef.current;
+    const head = table?.tHead;
+    const card = table?.closest<HTMLElement>("[data-testid=product-dialog-card]");
+    const title = card?.querySelector("#product-dialog-title")?.parentElement;
+    if (!table || !head || !card || !title) return;
+    const update = () => {
+      const offset = title.getBoundingClientRect().bottom - table.getBoundingClientRect().top;
+      head.style.setProperty("--header-offset", `${Math.max(0, offset)}px`);
+    };
+    const resize = new ResizeObserver(update);
+    resize.observe(title);
+    resize.observe(table);
+    card.addEventListener("scroll", update);
+    return () => {
+      resize.disconnect();
+      card.removeEventListener("scroll", update);
+    };
+  }, [photo]);
+  return tableRef;
+}
 
 /** Tồn = 0 trong khi hàng đã về: cần chú ý (hết hàng). */
 const soldOut = (stock: number, received: number) => stock === 0 && received > 0;
@@ -35,6 +61,7 @@ export function DetailBody({
   outgoingNeighbors?: ProductNeighbors | null;
 }) {
   const showSales = d.totalSold !== undefined;
+  const tableRef = useStoreHeader(photo);
   const [sort, setSort] = useState<StoreSort | null>(null);
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(false);
@@ -52,7 +79,7 @@ export function DetailBody({
   const allLabel = d.region ? `${regionLabel(d.region)} · tất cả cửa hàng` : "Tất cả cửa hàng";
   const scopeLabel = d.scope ? `Cửa hàng ${d.scope.code} · ${d.scope.name}` : allLabel;
   return (
-    // Máy tính: phần trên đứng yên, chỉ bảng cửa hàng cuộn (giữ tiêu đề cột + dòng TỔNG dính).
+    // Máy tính: tiêu đề cột ghim trong bảng, TỔNG cuộn cùng các cửa hàng.
     // Điện thoại: cả popup cuộn một lần, bảng chỉ cuộn ngang — không còn hai thanh cuộn lồng nhau.
     <div
       data-testid={outgoingNeighbors === undefined ? "product-detail" : undefined}
@@ -183,13 +210,14 @@ export function DetailBody({
               )}
             </div>
           </div>
-          <div className="border-line isolate mx-4 mb-4 scroll-pb-20 scroll-pl-28 overflow-x-auto rounded-xl border md:mx-6 md:mb-6 md:min-h-44 md:flex-1 md:scroll-pl-44 md:overflow-y-auto">
+          <div className="border-line isolate mx-4 mb-4 scroll-pt-12 scroll-pl-28 overflow-x-auto rounded-xl border md:mx-6 md:mb-6 md:min-h-44 md:flex-1 md:scroll-pl-44 md:overflow-y-auto">
             <table
+              ref={tableRef}
               data-testid="store-qty-table"
               className="metric-grid store-metrics w-full border-separate border-spacing-0 text-[13px] md:text-[15px]"
             >
               <caption className="sr-only">Số lượng theo từng cửa hàng</caption>
-              <thead>
+              <thead className="max-md:relative max-md:z-20 max-md:translate-y-[var(--header-offset,0px)]">
                 <tr>
                   {(Object.keys(storeColumns) as StoreSort["key"][])
                     .filter((key) => showSales || (key !== "sold" && key !== "sellThrough"))
@@ -284,7 +312,7 @@ export function DetailBody({
               </tbody>
               <tfoot>
                 <tr data-testid="store-qty-total" className="font-bold">
-                  <th scope="row" className={cn(totalCell, pinned, "z-30 px-2 text-left")}>
+                  <th scope="row" className={cn(totalCell, pinned, "px-2 text-left")}>
                     TỔNG <span className="block text-xs font-normal">Toàn phạm vi</span>
                   </th>
                   <td className={`${totalCell} ${num}`}>{formatInt(t.ordered)}</td>

@@ -67,6 +67,60 @@ test.describe("T05.3 popup chi tiết", () => {
 });
 
 test.describe("T05.4 bảng số lượng theo cửa hàng", () => {
+  test("Ghim đầu bảng và cột cửa hàng, TỔNG chỉ xuất hiện ở cuối", async ({ page, isMobile }) => {
+    for (const width of isMobile ? [375] : [768, 859, 1280]) {
+      await page.setViewportSize({ width, height: isMobile ? 812 : 850 });
+      await page.goto("/?sp=AK0001");
+      const table = page.getByTestId("store-qty-table");
+      await expect(table).toBeVisible();
+      if (isMobile) {
+        const next = page.getByRole("button", { name: "Sản phẩm sau" });
+        expect((await next.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      }
+      const header = table.locator("thead th").first();
+      const last = table.getByTestId("store-qty-row").last();
+      const total = table.getByTestId("store-qty-total");
+      for (const fraction of [0.5, 1]) {
+        const expected = await table.evaluate(
+          (el, { fraction, isMobile }) => {
+            const box = el.parentElement!;
+            const card = el.closest<HTMLElement>("[data-testid=product-dialog-card]")!;
+            box.scrollIntoView({ block: "end", behavior: "instant" });
+            const scroller = isMobile ? card : box;
+            scroller.scrollTop = (scroller.scrollHeight - scroller.clientHeight) * fraction;
+            box.scrollLeft = box.scrollWidth;
+            return {
+              nested: box.scrollHeight > box.clientHeight + 1,
+              left: box.getBoundingClientRect().left + box.clientLeft,
+              top: isMobile
+                ? card
+                    .querySelector("#product-dialog-title")!
+                    .parentElement!.getBoundingClientRect().bottom
+                : box.getBoundingClientRect().top + box.clientTop,
+            };
+          },
+          { fraction, isMobile },
+        );
+        expect(expected.nested).toBe(!isMobile);
+        await expect(header).toBeInViewport({ ratio: 0.98 });
+        await expect
+          .poll(async () => Math.abs((await header.boundingBox())!.y - expected.top))
+          .toBeLessThan(2);
+        expect(Math.abs((await header.boundingBox())!.x - expected.left)).toBeLessThan(2);
+        const firstCell = last.locator("td").first();
+        expect(Math.abs((await firstCell.boundingBox())!.x - expected.left)).toBeLessThan(2);
+        if (fraction === 0.5) {
+          await expect(total).not.toBeInViewport();
+        } else {
+          await expect(firstCell).toBeInViewport({ ratio: 0.98 });
+          await expect(total.locator("th")).toBeInViewport({ ratio: 0.98 });
+          const row = (await last.boundingBox())!;
+          expect(row.y + row.height).toBeLessThanOrEqual((await total.boundingBox())!.y + 1);
+        }
+      }
+    }
+  });
+
   test("liệt kê mọi cửa hàng đang hoạt động; tổng khớp số trên thẻ (không lọc CH)", async ({
     page,
   }) => {

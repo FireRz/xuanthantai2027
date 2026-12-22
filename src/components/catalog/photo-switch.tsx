@@ -40,19 +40,23 @@ export function PhotoSwitch() {
           dismissHint("photo");
           go({ photo: !on });
         }}
-        className={cn(
-          "focus-visible:outline-brand relative h-8 w-14 shrink-0 rounded-full border transition-colors focus-visible:outline-2 focus-visible:outline-offset-2",
-          on ? "bg-gold border-gold-dark" : "bg-gold-soft border-line",
-        )}
+        className="focus-visible:outline-brand flex h-11 w-14 shrink-0 items-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-2"
       >
         <span
-          aria-hidden
           className={cn(
-            "absolute top-0.5 left-0.5 flex size-6 items-center justify-center rounded-full bg-white shadow transition-transform duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] motion-reduce:transition-none",
-            on ? "text-gold-dark translate-x-6" : "text-ink-muted",
+            "relative h-8 w-full rounded-full border transition-colors",
+            on ? "bg-gold border-gold-dark" : "bg-gold-soft border-line",
           )}
         >
-          {on ? <ImageIcon className="size-3.5" /> : <ChartColumn className="size-3.5" />}
+          <span
+            aria-hidden
+            className={cn(
+              "absolute top-0.5 left-0.5 flex size-6 items-center justify-center rounded-full bg-white shadow transition-transform duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] motion-reduce:transition-none",
+              on ? "text-gold-dark translate-x-6" : "text-ink-muted",
+            )}
+          >
+            {on ? <ImageIcon className="size-3.5" /> : <ChartColumn className="size-3.5" />}
+          </span>
         </span>
       </button>
       <div

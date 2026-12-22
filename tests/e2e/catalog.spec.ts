@@ -9,6 +9,19 @@ const noHorizontalScroll = (page: Page) =>
 
 test.afterAll(() => prisma.$disconnect());
 
+test("Vùng chạm đổi chế độ và sắp xếp cao ít nhất 44 px", async ({ page }) => {
+  await page.goto("/");
+  for (const control of [
+    page.getByTestId("photo-switch"),
+    page.getByTestId("sort-menu"),
+    page.getByRole("link", { name: "Bảng", exact: true }),
+    page.getByRole("link", { name: "Lưới", exact: true }),
+  ]) {
+    await expect(control).toBeVisible();
+    expect((await control.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  }
+});
+
 test.describe("T03.3–T03.4 trang danh mục", () => {
   test("thấy banner, SP seed, không cuộn ngang", async ({ page }) => {
     await page.goto("/");

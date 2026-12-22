@@ -40,7 +40,7 @@ export function SortMenu({
         data-testid={testId}
         value={state.sort}
         onChange={(e) => go({ sort: e.target.value as Sort })}
-        className="absolute inset-0 size-full cursor-pointer opacity-0"
+        className="absolute inset-x-0 top-1/2 h-11 w-full -translate-y-1/2 cursor-pointer opacity-0"
       >
         {visibleSorts(state.photo, state.showSales).map((s) => (
           <option key={s} value={s}>
