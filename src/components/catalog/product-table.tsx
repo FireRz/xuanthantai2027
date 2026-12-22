@@ -11,9 +11,9 @@ import { StatusBadge } from "./status-badge";
 const HIDE_ON_PHONE = "hidden md:table-cell";
 
 const th =
-  "whitespace-nowrap px-1.5 py-2 text-left text-xs font-semibold text-ink-muted bg-gold-soft";
+  "whitespace-nowrap px-1.5 py-2 text-center text-xs font-semibold text-ink-muted bg-gold-soft";
 const num = "text-right tabular-nums whitespace-nowrap";
-const metricHeader = cn(th, num, "w-[58px] min-w-[58px]");
+const metricHeader = cn(th, "w-[58px] min-w-[58px]");
 
 /**
  * Dạng Bảng: đủ cột trên máy tính (chữ 14px, đệm ô hẹp để vừa khung 1230px với mã SP dài); màn hẹp cuộn ngang trong khung bảng,
@@ -62,7 +62,7 @@ export function ProductTable({
             <th scope="col" className={`${th} ${HIDE_ON_PHONE}`}>
               Tuổi vàng
             </th>
-            <th scope="col" className={cn(th, num, photo && "rounded-tr-xl")}>
+            <th scope="col" className={cn(th, photo && "rounded-tr-xl")}>
               Giá (₫)
             </th>
             {!photo && (

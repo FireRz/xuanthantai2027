@@ -6,7 +6,7 @@ import {
   setViewerPassword,
   verifyViewerPassword,
 } from "../../src/server/auth/viewer-pass";
-import { assertLocalDatabase } from "./helpers";
+import { assertLocalDatabase, expectCenteredHeaders } from "./helpers";
 import { SORT_LABELS } from "../../src/components/catalog/catalog-toolbar";
 
 // Trang /phan-tich (cổng mật khẩu xem chung). Chạy trên DB dev đã seed (npm run seed).
@@ -86,6 +86,16 @@ async function pickFirstBrand(page: Page, isMobile: boolean) {
 }
 
 test.describe("trang /phan-tich", () => {
+  test("tiêu đề bảng nhóm vẫn ở giữa khi sắp xếp", async ({ page }) => {
+    await openAnalytics(page);
+    const table = page.getByTestId("group-table");
+    await expectCenteredHeaders(table);
+    const rate = table.getByRole("button", { name: "% về", exact: true });
+    await rate.click();
+    await expect(rate.locator("svg")).toBeVisible();
+    await expectCenteredHeaders(table);
+  });
+
   test("tab dịp phản hồi và làm mờ kết quả trước khi dữ liệu phân tích về", async ({ page }) => {
     await openAnalytics(page, "?nhom=line");
     const valentine = page.getByTestId("occasion-tabs").getByRole("link", { name: "Valentine" });

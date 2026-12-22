@@ -240,21 +240,23 @@ export function DetailBody({
                         scope="col"
                         aria-sort={selected ? (descending ? "descending" : "ascending") : "none"}
                         className={cn(
-                          "bg-gold-soft text-ink-muted sticky top-0 z-20 p-0 text-xs font-semibold",
+                          "bg-gold-soft text-ink-muted sticky top-0 z-20 p-0 text-center text-xs font-semibold",
                           key === "code" && [pinned, "z-30"],
                           selected && "text-brand",
                         )}
                       >
                         <button
                           type="button"
-                          className={cn(
-                            "flex min-h-11 w-full items-center gap-1 px-2 whitespace-nowrap focus-visible:outline-offset-[-3px]",
-                            key !== "code" && key !== "status" && "flex-row-reverse px-3",
-                          )}
+                          className="flex min-h-11 w-full items-center justify-center whitespace-nowrap focus-visible:outline-offset-[-3px]"
                           onClick={() => setSort({ key, descending: selected && !descending })}
                         >
-                          {storeColumns[key]}
-                          <Icon className={cn("size-3.5", !selected && "opacity-50")} aria-hidden />
+                          <span className="relative inline-flex items-center px-4">
+                            {storeColumns[key]}
+                            <Icon
+                              className={cn("absolute right-0 size-3.5", !selected && "opacity-50")}
+                              aria-hidden
+                            />
+                          </span>
                         </button>
                       </th>
                     );

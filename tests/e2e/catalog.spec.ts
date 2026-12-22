@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { prisma } from "../../src/server/db";
+import { expectCenteredHeaders } from "./helpers";
 
 // Chạy trên DB dev đã seed (npm run seed hoặc seed:large): ≥ 100 SP, ≥ 2 cửa hàng, có BST.
 
@@ -71,6 +72,7 @@ test("Bảng sản phẩm căn thẳng giá, đều cột số và đủ chỗ c
   await page.evaluate(() => document.fonts.ready);
   for (const width of isMobile ? [375] : [768, 1280, 1440]) {
     await page.setViewportSize({ width, height: 850 });
+    await expectCenteredHeaders(table);
     const layout = await table.evaluate((el: HTMLTableElement) => {
       const headers = [...el.tHead!.rows[0].cells];
       const rows = [...el.tBodies[0].rows];
@@ -84,7 +86,9 @@ test("Bảng sản phẩm căn thẳng giá, đều cột số và đủ chỗ c
         });
       return {
         widths: headers.slice(8, -1).map((cell) => cell.offsetWidth),
-        aligned: headers.slice(7, -1).every((cell) => getComputedStyle(cell).textAlign === "right"),
+        aligned: rows.every((row) =>
+          [...row.cells].slice(7, -1).every((cell) => getComputedStyle(cell).textAlign === "right"),
+        ),
         prices: prices.map((cell) => cell.innerText),
         edges,
         clipped: rows.some(

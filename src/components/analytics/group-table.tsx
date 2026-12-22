@@ -113,7 +113,7 @@ export function GroupTable({
       return next;
     });
 
-  const header = (key: GroupSortKey, label: string, className: string) => {
+  const header = (key: GroupSortKey, label: string, hideOnPhone = false) => {
     const active = sort.key === key;
     const Icon = sort.dir === "asc" ? ArrowUp : ArrowDown;
     return (
@@ -121,7 +121,10 @@ export function GroupTable({
         key={key}
         scope="col"
         aria-sort={active ? (sort.dir === "asc" ? "ascending" : "descending") : undefined}
-        className={cn("bg-gold-soft text-ink-muted px-2 py-2 text-xs font-semibold", className)}
+        className={cn(
+          "bg-gold-soft text-ink-muted px-1 py-2 text-center text-xs font-semibold",
+          hideOnPhone && "hidden md:table-cell",
+        )}
       >
         <button
           type="button"
@@ -129,13 +132,12 @@ export function GroupTable({
           data-testid="group-sort"
           data-key={key}
           className={cn(
-            "press focus-visible:outline-brand inline-flex min-h-8 items-center gap-1 rounded whitespace-nowrap focus-visible:outline-2",
+            "press focus-visible:outline-brand relative inline-flex min-h-8 items-center rounded px-4 whitespace-nowrap focus-visible:outline-2",
             active && "text-navy",
-            key !== "name" && "flex-row-reverse",
           )}
         >
           {label}
-          <Icon className={cn("size-3.5", !active && "invisible")} aria-hidden />
+          {active && <Icon className="absolute right-0 size-3.5" aria-hidden />}
         </button>
       </th>
     );
@@ -151,15 +153,9 @@ export function GroupTable({
         <caption className="sr-only">So sánh theo {GROUP_DIM_LABELS[dim].toLowerCase()}</caption>
         <thead>
           <tr>
-            {header("name", GROUP_DIM_LABELS[dim], "text-left pl-3 md:pl-4")}
-            {columns(total).map((c) =>
-              header(
-                c.key,
-                c.label,
-                cn("text-right", mobileHidden(c, total) && "hidden md:table-cell"),
-              ),
-            )}
-            <th scope="col" className="bg-gold-soft w-10 md:hidden">
+            {header("name", GROUP_DIM_LABELS[dim])}
+            {columns(total).map((c) => header(c.key, c.label, mobileHidden(c, total)))}
+            <th scope="col" className="bg-gold-soft w-10 text-center md:hidden">
               <span className="sr-only">Xem đủ số</span>
             </th>
           </tr>

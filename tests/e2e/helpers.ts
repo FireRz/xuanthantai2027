@@ -1,8 +1,40 @@
 import { randomBytes } from "node:crypto";
 import { deflateSync } from "node:zlib";
-import type { Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 import { hashPassword } from "../../src/lib/password";
 import { prisma } from "../../src/server/db";
+
+/** Đo chữ riêng để mũi tên sắp xếp không làm lệch tâm tiêu đề. */
+export async function expectCenteredHeaders(table: Locator) {
+  await expect(table).toBeVisible();
+  const labels = await table.locator("thead th:visible").evaluateAll(async (cells) => {
+    await document.fonts.ready;
+    return cells
+      .filter((cell) => !cell.querySelector(".sr-only"))
+      .map((cell) => {
+        const range = document.createRange();
+        const text = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT).nextNode()!;
+        range.selectNodeContents(text);
+        const label = range.getBoundingClientRect();
+        const box = cell.getBoundingClientRect();
+        const icon = cell.querySelector("svg")?.getBoundingClientRect();
+        return {
+          label: text.textContent,
+          offset: Math.abs(label.left + label.right - box.left - box.right) / 2,
+          fits:
+            range.getClientRects().length === 1 &&
+            label.left >= box.left &&
+            label.right <= box.right &&
+            (!icon || (icon.left >= label.right && icon.right <= box.right)),
+        };
+      });
+  });
+  expect(labels.length).toBeGreaterThan(1);
+  for (const { label, offset, fits } of labels) {
+    expect(offset, label ?? "").toBeLessThanOrEqual(1);
+    expect(fits, label ?? "").toBe(true);
+  }
+}
 
 /** Tài khoản quản trị tạm cho một test: tên và mật khẩu ngẫu nhiên, không ghi vào mã nguồn. */
 export async function createTestAdmin() {

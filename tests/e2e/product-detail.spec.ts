@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { prisma } from "../../src/server/db";
+import { expectCenteredHeaders } from "./helpers";
 
 // Chạy trên DB dev đã seed (npm run seed): ≥ 100 SP, ≥ 2 cửa hàng.
 
@@ -72,6 +73,7 @@ test.describe("T05.4 bảng số lượng theo cửa hàng", () => {
       await page.setViewportSize({ width, height: isMobile ? 812 : 850 });
       await page.goto("/?sp=AK0001");
       const table = page.getByTestId("store-qty-table");
+      await expectCenteredHeaders(table);
       await expect(table).toBeVisible();
       await expect(table.locator("thead th")).toHaveText([
         "Cửa hàng",
@@ -219,6 +221,7 @@ test("bảng cửa hàng: xếp hai chiều, tìm và lọc, giữ tổng và đ
   expect(priority).toEqual([...priority].sort((a, b) => Number(b) - Number(a)));
   await header.getByRole("button").click();
   await expect(header).toHaveAttribute("aria-sort", "ascending");
+  await expectCenteredHeaders(table);
   expect(await ordered()).toEqual([...initial].sort((a, b) => a - b));
   await header.getByRole("button").press("Enter");
   await expect(header).toHaveAttribute("aria-sort", "descending");
