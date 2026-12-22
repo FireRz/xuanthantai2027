@@ -45,6 +45,10 @@ test.describe("quản trị danh mục (T06.5)", () => {
     const collection = await prisma.collection.findFirstOrThrow({ where: { name: colName } });
     expect(collection.brandId).toBe(brand.id);
 
+    // Giữ nhãn có sản phẩm để vẫn chọn được nhãn sau khi ẩn BST cần kiểm tra.
+    await prisma.product.create({
+      data: { sku: `E2EB${t}`, brandId: brand.id, productLineId: line.id },
+    });
     // Có SP trong BST → bộ lọc BST trên trang xem có BST đó
     await prisma.product.create({
       data: {
