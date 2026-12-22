@@ -4,6 +4,23 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* Inter 400–700, chỉ giữ 0–9, dấu phân cách và %. Be Vietnam Pro thiếu tnum. */
+@font-face {
+  font-family: "Inter Figures";
+  src: url("/fonts/inter-figures.woff2") format("woff2");
+  font-weight: 400 700;
+  font-display: swap;
+  unicode-range: U+0025, U+002C, U+002E, U+0030-0039;
+}
+
+.metric-grid td.text-right,
+.metric-grid dd,
+.metric-summary b,
+.metric-numbers {
+  font-family: "Inter Figures", var(--font-be-vietnam), sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+
 /* Design tokens trang xem — UI-DESIGN §2. Trang quản trị dùng token shadcn bên dưới. */
 @theme inline {
   --color-cream: #fbf6ec;

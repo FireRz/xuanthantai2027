@@ -9,6 +9,58 @@ const noHorizontalScroll = (page: Page) =>
 
 test.afterAll(() => prisma.$disconnect());
 
+test("Giá trong bảng có chữ số đều và cả hai dấu chấm thẳng hàng", async ({ page }) => {
+  await page.goto("/?view=list&photo=0");
+  const prices = page.locator(".product-metrics tbody td:nth-child(8)");
+  await expect(prices.first()).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  const samples = await prices.evaluateAll((cells) => {
+    const measure = () => {
+      const widths: number[] = [];
+      const dots: number[][] = [[], []];
+      const digits = new Set<string>();
+      const range = document.createRange();
+      for (const cell of cells) {
+        const text = cell.firstChild!;
+        const value = text.textContent!;
+        let group = 0;
+        // Đếm từ phải để so cùng hàng nghìn và hàng triệu kể cả giá dưới một triệu.
+        for (let i = value.length - 1; i >= 0; i--) {
+          range.setStart(text, i);
+          range.setEnd(text, i + 1);
+          const rect = range.getBoundingClientRect();
+          if (value[i] === ".") dots[group++]?.push(rect.left);
+          else if (/\d/.test(value[i])) {
+            digits.add(value[i]);
+            widths.push(rect.width);
+          }
+        }
+      }
+      const spread = (values: number[]) => Math.max(...values) - Math.min(...values);
+      return {
+        digits: digits.size,
+        widths: spread(widths),
+        dots: dots.map(spread),
+        count: dots[1].length,
+      };
+    };
+    const actual = measure();
+    // Bổ sung đủ 10 chữ số ngay trong ô thật, kể cả khi dữ liệu mẫu có giá trống.
+    cells.forEach((cell, i) => {
+      const n = i % 10;
+      cell.textContent = `${10 + n}.${String(n).repeat(3)}.${String(9 - n).repeat(3)}`;
+    });
+    return [actual, measure()];
+  });
+  for (const sample of samples) {
+    expect(sample.count).toBeGreaterThan(1);
+    expect(sample.widths).toBeLessThanOrEqual(0.1);
+    for (const spread of sample.dots) expect(spread).toBeLessThanOrEqual(0.1);
+  }
+  expect(samples[1].digits).toBe(10);
+  expect(samples[1].count).toBeGreaterThanOrEqual(24);
+});
+
 test("Bảng sản phẩm căn thẳng giá, đều cột số và đủ chỗ cho trạng thái", async ({
   page,
   isMobile,

@@ -105,7 +105,7 @@ export function DetailBody({
           <p>Tuổi vàng: {orDash(d.materialName)}</p>
           <p>Chủng loại: {orDash(d.productTypeName)}</p>
           <div className="my-2">
-            <p className="text-xl font-bold tabular-nums">{formatVnd(d.priceVnd)}</p>
+            <p className="metric-numbers text-xl font-bold">{formatVnd(d.priceVnd)}</p>
             {d.priceVnd !== null && (
               <p className="text-sm text-gray-600 italic">
                 (Giá thay đổi tùy theo trọng lượng vàng)
@@ -115,7 +115,7 @@ export function DetailBody({
           {!photo && (
             <div
               data-testid="detail-summary"
-              className="bg-gold-soft flex flex-col gap-2 rounded-xl px-3.5 py-3 font-medium tabular-nums"
+              className="metric-summary bg-gold-soft flex flex-col gap-2 rounded-xl px-3.5 py-3 font-medium"
             >
               <p data-testid="detail-scope" className="text-brand text-sm font-semibold">
                 {scopeLabel}

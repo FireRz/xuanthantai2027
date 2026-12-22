@@ -74,7 +74,7 @@ export function SummaryTiles({
             </dt>
             <dd
               className={cn(
-                "font-display mt-0.5 text-xl font-bold tabular-nums sm:text-2xl",
+                "metric-numbers mt-0.5 text-xl font-bold sm:text-2xl",
                 key === "shortage" && summary.shortage > 0 ? "text-status-short-fg" : "text-navy",
               )}
             >
@@ -126,7 +126,7 @@ function RateTile({
         </p>
         <p
           className={cn(
-            "font-display text-2xl font-bold tabular-nums",
+            "metric-numbers text-2xl font-bold",
             tone === "navy" ? "text-navy" : "text-brand",
           )}
         >
