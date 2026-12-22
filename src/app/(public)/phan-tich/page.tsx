@@ -1,3 +1,4 @@
+import { viewerParams, forViewer } from "@/server/services/viewer-sales";
 import { ArrowLeft } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -98,12 +99,12 @@ export default async function AnalyticsPage({
       orderBy: { code: "asc" },
     }),
   ]);
-  const params = pruneInvalidSelections(parsed, owned.lines, owned.cols);
+  const params = await viewerParams(pruneInvalidSelections(parsed, owned.lines, owned.cols));
   const [facets, summary, groups, topSold, topShortage] = await Promise.all([
     getFacetCounts(params),
     getAnalyticsSummary(params),
     getGroupBreakdown(params, dim),
-    getTopProducts(params, "sold", 10),
+    params.showSales ? getTopProducts(params, "sold", 10) : null,
     getTopProducts(params, "shortage", 10),
   ]);
   // Công tắc "Xem tất cả SP" chỉ có nghĩa khi cửa hàng đang chọn có thật và đang hiện.
@@ -172,7 +173,7 @@ export default async function AnalyticsPage({
           ) : (
             <>
               <Block id="so-tong" title="Số tổng" note={scope}>
-                <SummaryTiles summary={summary} />
+                <SummaryTiles summary={summary} showSales={params.showSales} />
               </Block>
               <Block id="trang-thai" title="Mã theo trạng thái">
                 <StatusBar status={summary.status} soldOut={summary.soldOut} />
@@ -184,12 +185,17 @@ export default async function AnalyticsPage({
               >
                 <div className="space-y-3">
                   <GroupDimPicker params={params} dim={dim} />
-                  <GroupTable rows={groups} total={summary} dim={dim} />
+                  <GroupTable
+                    key={String(params.showSales)}
+                    rows={groups.map((row) => forViewer(row, params.showSales))}
+                    total={forViewer(summary, params.showSales)}
+                    dim={dim}
+                  />
                 </div>
               </Block>
               <Block id="top-10" title="Top 10">
                 <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
-                  <TopList kind="sold" items={topSold} />
+                  {topSold && <TopList kind="sold" items={topSold} />}
                   <TopList kind="shortage" items={topShortage} />
                 </div>
               </Block>

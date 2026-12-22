@@ -6,7 +6,7 @@ import { sellThrough } from "@/lib/metrics";
 import { stockStatus } from "@/lib/status";
 import { regionLabel } from "@/lib/region";
 import { cn } from "@/lib/utils";
-import type { ProductDetail } from "@/server/services/product-detail";
+import type { ViewerDetail } from "@/server/services/product-detail";
 import type { ProductNeighbors } from "@/server/services/product-neighbors";
 import { ProductGallery } from "./product-gallery";
 import { NeighborPosition } from "./product-swipe";
@@ -28,12 +28,13 @@ export function DetailBody({
   photo,
   outgoingNeighbors,
 }: {
-  detail: ProductDetail;
+  detail: ViewerDetail;
   filterStore: string | null;
   photo: boolean;
   /** Giữ số thứ tự của lớp cũ trong lúc mờ dần. */
   outgoingNeighbors?: ProductNeighbors | null;
 }) {
+  const showSales = d.totalSold !== undefined;
   const [sort, setSort] = useState<StoreSort | null>(null);
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(false);
@@ -103,18 +104,22 @@ export function DetailBody({
                 <StatusBadge status={stockStatus(sum.m)} />
               </p>
               <p className="flex flex-wrap items-center gap-x-4 gap-y-1">
-                <span>
-                  Bán <b>{formatInt(sum.sold)}</b>
-                </span>
+                {showSales && (
+                  <span>
+                    Bán <b>{formatInt(sum.sold)}</b>
+                  </span>
+                )}
                 <span>
                   Tồn{" "}
                   <b className={cn(soldOut(sum.stock, sum.m.received) && "text-status-short-fg")}>
                     {formatInt(sum.stock)}
                   </b>
                 </span>
-                <span>
-                  % Bán <b>{formatPercent(sellThrough(sum.sold, sum.stock))}</b>
-                </span>
+                {showSales && (
+                  <span>
+                    % Bán <b>{formatPercent(sellThrough(sum.sold ?? 0, sum.stock))}</b>
+                  </span>
+                )}
               </p>
             </div>
           )}
@@ -153,7 +158,7 @@ export function DetailBody({
                 aria-pressed={active}
                 onClick={() => setActive(!active)}
               >
-                Chỉ cửa hàng đã nhận/bán
+                {showSales ? "Chỉ cửa hàng đã nhận/bán" : "Chỉ cửa hàng đã nhận"}
               </button>
               <button
                 type="button"
@@ -186,41 +191,46 @@ export function DetailBody({
               <caption className="sr-only">Số lượng theo từng cửa hàng</caption>
               <thead>
                 <tr>
-                  {(Object.keys(storeColumns) as StoreSort["key"][]).map((key) => {
-                    const selected = sort?.key === key;
-                    const descending = selected && sort?.descending;
-                    const Icon = selected ? (descending ? ArrowDown : ArrowUp) : ArrowUpDown;
-                    return (
-                      <th
-                        key={key}
-                        scope="col"
-                        aria-sort={selected ? (descending ? "descending" : "ascending") : "none"}
-                        className={cn(
-                          "bg-gold-soft text-ink-muted sticky top-0 z-20 p-0 text-xs font-semibold",
-                          key === "code" && [pinned, "z-30"],
-                          selected && "text-brand",
-                        )}
-                      >
-                        <button
-                          type="button"
+                  {(Object.keys(storeColumns) as StoreSort["key"][])
+                    .filter((key) => showSales || (key !== "sold" && key !== "sellThrough"))
+                    .map((key) => {
+                      const selected = sort?.key === key;
+                      const descending = selected && sort?.descending;
+                      const Icon = selected ? (descending ? ArrowDown : ArrowUp) : ArrowUpDown;
+                      return (
+                        <th
+                          key={key}
+                          scope="col"
+                          aria-sort={selected ? (descending ? "descending" : "ascending") : "none"}
                           className={cn(
-                            "flex min-h-11 w-full min-w-11 items-center justify-end gap-1 px-2 whitespace-nowrap focus-visible:outline-offset-[-3px]",
-                            (key === "code" || key === "status") && "justify-start",
+                            "bg-gold-soft text-ink-muted sticky top-0 z-20 p-0 text-xs font-semibold",
+                            key === "code" && [pinned, "z-30"],
+                            selected && "text-brand",
                           )}
-                          onClick={() => setSort({ key, descending: selected && !descending })}
                         >
-                          {storeColumns[key]}
-                          <Icon className={cn("size-3.5", !selected && "opacity-50")} aria-hidden />
-                        </button>
-                      </th>
-                    );
-                  })}
+                          <button
+                            type="button"
+                            className={cn(
+                              "flex min-h-11 w-full min-w-11 items-center justify-end gap-1 px-2 whitespace-nowrap focus-visible:outline-offset-[-3px]",
+                              (key === "code" || key === "status") && "justify-start",
+                            )}
+                            onClick={() => setSort({ key, descending: selected && !descending })}
+                          >
+                            {storeColumns[key]}
+                            <Icon
+                              className={cn("size-3.5", !selected && "opacity-50")}
+                              aria-hidden
+                            />
+                          </button>
+                        </th>
+                      );
+                    })}
                 </tr>
               </thead>
               <tbody>
                 {!filteredRows.length && (
                   <tr>
-                    <td colSpan={9} className="px-3 py-6">
+                    <td colSpan={showSales ? 9 : 7} className="px-3 py-6">
                       <p className="text-ink-muted sticky left-3 w-60 text-sm">
                         Không có cửa hàng phù hợp.
                       </p>
@@ -251,7 +261,7 @@ export function DetailBody({
                       <td className={`px-3 py-2 ${num}`}>{formatInt(s.metrics.received)}</td>
                       <td className={`px-3 py-2 ${num}`}>{formatInt(s.metrics.shortage)}</td>
                       <td className={`px-3 py-2 ${num}`}>{formatPercent(s.metrics.rate)}</td>
-                      <td className={`px-3 py-2 ${num}`}>{formatInt(s.sold)}</td>
+                      {showSales && <td className={`px-3 py-2 ${num}`}>{formatInt(s.sold)}</td>}
                       <td
                         className={cn(
                           `px-3 py-2 ${num}`,
@@ -260,9 +270,11 @@ export function DetailBody({
                       >
                         {formatInt(s.stock)}
                       </td>
-                      <td className={`px-3 py-2 ${num}`}>
-                        {formatPercent(sellThrough(s.sold, s.stock))}
-                      </td>
+                      {showSales && (
+                        <td className={`px-3 py-2 ${num}`}>
+                          {formatPercent(sellThrough(s.sold ?? 0, s.stock))}
+                        </td>
+                      )}
                       <td className="px-3 py-2">
                         <StatusBadge status={stockStatus(s.metrics)} />
                       </td>
@@ -279,11 +291,13 @@ export function DetailBody({
                   <td className={`${totalCell} ${num}`}>{formatInt(t.received)}</td>
                   <td className={`${totalCell} ${num}`}>{formatInt(t.shortage)}</td>
                   <td className={`${totalCell} ${num}`}>{formatPercent(t.rate)}</td>
-                  <td className={`${totalCell} ${num}`}>{formatInt(d.totalSold)}</td>
+                  {showSales && <td className={`${totalCell} ${num}`}>{formatInt(d.totalSold)}</td>}
                   <td className={`${totalCell} ${num}`}>{formatInt(d.totalStock)}</td>
-                  <td className={`${totalCell} ${num}`}>
-                    {formatPercent(sellThrough(d.totalSold, d.totalStock))}
-                  </td>
+                  {showSales && (
+                    <td className={`${totalCell} ${num}`}>
+                      {formatPercent(sellThrough(d.totalSold ?? 0, d.totalStock))}
+                    </td>
+                  )}
                   <td className={totalCell}>
                     <StatusBadge status={stockStatus(t)} />
                   </td>

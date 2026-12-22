@@ -42,7 +42,7 @@ export function SortMenu({
         onChange={(e) => go({ sort: e.target.value as Sort })}
         className="absolute inset-0 size-full cursor-pointer opacity-0"
       >
-        {visibleSorts(state.photo).map((s) => (
+        {visibleSorts(state.photo, state.showSales).map((s) => (
           <option key={s} value={s}>
             {SORT_LABELS[s]}
           </option>

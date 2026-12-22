@@ -70,14 +70,21 @@ export function viewerFileName(scope: ViewerExport["scope"], at: Date, dip?: Occ
  * Ghi file .xlsx người xem (F11) ra một luồng: 4 dòng tiêu đề (tên file, phạm vi số liệu, thời điểm
  * xuất, số SP), dòng tên cột, rồi mỗi SP một dòng theo đúng thứ tự trên trang. Số liệu ghi dạng số.
  */
-export async function writeViewerWorkbook(data: ViewerExport, stream: Writable): Promise<void> {
+export async function writeViewerWorkbook(
+  data: ViewerExport,
+  stream: Writable,
+  showSales = true,
+): Promise<void> {
+  const columns = VIEWER_COLUMNS.filter(
+    (c) => showSales || (c.key !== "sold" && c.key !== "sellThrough"),
+  );
   const wb = new ExcelJS.stream.xlsx.WorkbookWriter({ stream, useStyles: true });
   wb.creator = OCCASION_TITLES[data.dip];
   wb.created = data.exportedAt;
   const ws = wb.addWorksheet(VIEWER_SHEET, {
     views: [{ state: "frozen", ySplit: VIEWER_HEADER_ROW }],
   });
-  ws.columns = VIEWER_COLUMNS.map((c) => ({ key: c.key, width: c.width }));
+  ws.columns = columns.map((c) => ({ key: c.key, width: c.width }));
 
   const title = ws.addRow([`Danh sách sản phẩm — ${OCCASION_TITLES[data.dip]}`]);
   title.font = { bold: true, size: 14 };
@@ -86,7 +93,7 @@ export async function writeViewerWorkbook(data: ViewerExport, stream: Writable):
   ws.addRow([`Thời điểm xuất: ${formatDateTime(data.exportedAt)}`]).commit();
   ws.addRow([`Số sản phẩm: ${formatInt(data.items.length)}`]).commit();
 
-  const head = ws.addRow(VIEWER_COLUMNS.map((c) => c.header));
+  const head = ws.addRow(columns.map((c) => c.header));
   head.font = { bold: true };
   head.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFFFF6E0" } };
   head.commit();
@@ -106,12 +113,12 @@ export async function writeViewerWorkbook(data: ViewerExport, stream: Writable):
       m.shortage,
       rateCell(m.rate),
       it.imageUrl ?? "",
-      it.sold,
+      ...(showSales ? [it.sold] : []),
       it.stock,
-      rateCell(sellThrough(it.sold, it.stock)),
+      ...(showSales ? [rateCell(sellThrough(it.sold, it.stock))] : []),
     ]);
     row.getCell(7).numFmt = "#,##0";
-    for (const column of [11, 15]) {
+    for (const column of showSales ? [11, 15] : [11]) {
       row.getCell(column).numFmt = "0.0%";
       row.getCell(column).alignment = { horizontal: "right" };
     }
@@ -120,7 +127,7 @@ export async function writeViewerWorkbook(data: ViewerExport, stream: Writable):
 
   ws.autoFilter = {
     from: { row: VIEWER_HEADER_ROW, column: 1 },
-    to: { row: VIEWER_HEADER_ROW, column: VIEWER_COLUMNS.length },
+    to: { row: VIEWER_HEADER_ROW, column: columns.length },
   };
   ws.commit();
   await wb.commit();

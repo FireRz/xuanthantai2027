@@ -1,3 +1,4 @@
+import { viewerParams } from "@/server/services/viewer-sales";
 import { PassThrough, Readable } from "node:stream";
 import { parseCatalogParams, pruneInvalidSelections } from "@/lib/catalog-params";
 import { viewerFileName, writeViewerWorkbook } from "@/server/export/viewer-workbook";
@@ -17,11 +18,13 @@ export async function GET(req: Request) {
   const raw = Object.fromEntries(new URL(req.url).searchParams);
   const owned = await listOwnedOptions();
   // Cùng cách làm sạch tham số như trang danh mục để file khớp với những gì đang xem.
-  const params = pruneInvalidSelections(parseCatalogParams(raw), owned.lines, owned.cols);
+  const params = await viewerParams(
+    pruneInvalidSelections(parseCatalogParams(raw), owned.lines, owned.cols),
+  );
   const data = await viewerList(params);
 
   const out = new PassThrough();
-  writeViewerWorkbook(data, out).catch((err) => out.destroy(err));
+  writeViewerWorkbook(data, out, params.showSales).catch((err) => out.destroy(err));
 
   return new Response(Readable.toWeb(out) as ReadableStream, {
     headers: {

@@ -1,23 +1,18 @@
 import { X } from "lucide-react";
 import { regionLabel } from "@/lib/region";
 import Link from "next/link";
-import {
-  buildCatalogQuery,
-  hasActiveFilter,
-  NO_COLLECTION,
-  PAGE_SIZE,
-  type CatalogParams,
-} from "@/lib/catalog-params";
+import { buildCatalogQuery, hasActiveFilter, NO_COLLECTION, PAGE_SIZE } from "@/lib/catalog-params";
 import { formatInt } from "@/lib/format";
 import { prisma } from "@/server/db";
 import { listProducts } from "@/server/services/catalog";
+import type { ViewerParams } from "@/server/services/viewer-sales";
 import { DataDate } from "./data-date";
 import { ExportButton } from "./export-button";
 import { ProductGrid } from "./product-grid";
 import { ProductTable } from "./product-table";
 
 /** Phần "Tất cả sản phẩm": nhãn phạm vi, xuất Excel, danh sách, Xem thêm (nút Lưới/Bảng ở ViewToggle). */
-export async function CatalogSection({ params }: { params: CatalogParams }) {
+export async function CatalogSection({ params }: { params: ViewerParams }) {
   const { items, total, scope } = await listProducts({
     ...params,
     limit: params.n,
@@ -76,9 +71,9 @@ export async function CatalogSection({ params }: { params: CatalogParams }) {
       ) : (
         <>
           {params.view === "list" ? (
-            <ProductTable items={items} photo={params.photo} />
+            <ProductTable items={items} photo={params.photo} showSales={params.showSales} />
           ) : (
-            <ProductGrid items={items} photo={params.photo} />
+            <ProductGrid items={items} photo={params.photo} showSales={params.showSales} />
           )}
           <div className="mt-8 flex flex-col items-center gap-2">
             <p className="text-ink-muted text-sm" data-testid="shown-count">

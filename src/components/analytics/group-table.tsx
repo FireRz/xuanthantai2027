@@ -7,10 +7,13 @@ import { GROUP_DIM_LABELS, type GroupDim } from "@/lib/analytics-params";
 import { NO_COLLECTION, PAGE_SIZE, type CatalogParams } from "@/lib/catalog-params";
 import { formatInt, formatPercent } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import type { AnalyticsTotals, GroupRow } from "@/server/services/analytics";
+import type { AnalyticsTotals as Totals, GroupRow as Group } from "@/server/services/analytics";
 import { useCatalogNav } from "../catalog/catalog-nav";
 import { RateBar } from "./summary-tiles";
 
+type AnalyticsTotals = Omit<Totals, "sold" | "sellRate"> &
+  Partial<Pick<Totals, "sold" | "sellRate">>;
+type GroupRow = Omit<Group, "sold" | "sellRate"> & AnalyticsTotals;
 export type GroupSortKey = keyof AnalyticsTotals | "name";
 type Dir = "asc" | "desc";
 
@@ -26,9 +29,9 @@ export function sortGroupRows(rows: GroupRow[], key: GroupSortKey, dir: Dir): Gr
     if (key === "name") return sign * byName(a, b);
     const va = a[key];
     const vb = b[key];
-    if (va === null || vb === null) {
+    if (va == null || vb == null) {
       if (va === vb) return byName(a, b);
-      return va === null ? 1 : -1;
+      return va == null ? 1 : -1;
     }
     return va !== vb ? sign * (va - vb) : byName(a, b);
   });
@@ -51,8 +54,15 @@ const COLUMNS: Column[] = [
   { key: "sellRate", label: "% bán", rate: "brand" },
 ];
 
-/** Số cột còn thấy trên điện thoại: Tên, % về, % bán, nút mở rộng. */
-const MOBILE_COLS = 4;
+/** Khi ẩn số bán, đưa Tồn lên thay % bán trên điện thoại. */
+function mobileHidden(c: Column, row: AnalyticsTotals) {
+  return !c.rate && !(row.sold === undefined && c.key === "stock");
+}
+function columns(row: AnalyticsTotals) {
+  return row.sold === undefined
+    ? COLUMNS.filter((c) => c.key !== "sold" && c.key !== "sellRate")
+    : COLUMNS;
+}
 
 /** Bộ lọc sau khi bấm tên nhóm: thêm giá trị đó vào bộ lọc của chiều (đi sâu vào nhóm). */
 function drillState(state: CatalogParams, dim: GroupDim, id: string): CatalogParams {
@@ -142,8 +152,12 @@ export function GroupTable({
         <thead>
           <tr>
             {header("name", GROUP_DIM_LABELS[dim], "text-left pl-3 md:pl-4")}
-            {COLUMNS.map((c) =>
-              header(c.key, c.label, cn("text-right", !c.rate && "hidden md:table-cell")),
+            {columns(total).map((c) =>
+              header(
+                c.key,
+                c.label,
+                cn("text-right", mobileHidden(c, total) && "hidden md:table-cell"),
+              ),
             )}
             <th scope="col" className="bg-gold-soft w-10 md:hidden">
               <span className="sr-only">Xem đủ số</span>
@@ -271,16 +285,20 @@ function Row({
         <Cell scope={total ? "row" : undefined} className={cn(cell, "pl-3 text-left md:pl-4")}>
           {name}
         </Cell>
-        {COLUMNS.map((c) => (
+        {columns(row).map((c) => (
           <td
             key={c.key}
-            className={cn(cell, "text-right whitespace-nowrap", !c.rate && "hidden md:table-cell")}
+            className={cn(
+              cell,
+              "text-right whitespace-nowrap",
+              mobileHidden(c, row) && "hidden md:table-cell",
+            )}
           >
             {c.rate ? (
               <span className="inline-flex w-14 flex-col items-end gap-1 md:w-20">
                 <span>{formatPercent(row[c.key])}</span>
                 <RateBar
-                  rate={row[c.key]}
+                  rate={row[c.key] ?? null}
                   label={`${c.label} ${label}`}
                   tone={c.rate}
                   className="h-1.5 w-full"
@@ -306,14 +324,16 @@ function Row({
         </td>
       </tr>
       <tr id={detailId} data-testid="group-detail" hidden={!open} className="bg-cream md:hidden">
-        <td colSpan={MOBILE_COLS} className="px-3 pb-3">
+        <td colSpan={4} className="px-3 pb-3">
           <dl className="grid grid-cols-3 gap-x-3 gap-y-2 text-sm font-normal">
-            {COLUMNS.filter((c) => !c.rate).map((c) => (
-              <div key={c.key}>
-                <dt className="text-ink-muted text-xs">{c.label}</dt>
-                <dd className="font-semibold tabular-nums">{formatInt(row[c.key])}</dd>
-              </div>
-            ))}
+            {columns(row)
+              .filter((c) => mobileHidden(c, row))
+              .map((c) => (
+                <div key={c.key}>
+                  <dt className="text-ink-muted text-xs">{c.label}</dt>
+                  <dd className="font-semibold tabular-nums">{formatInt(row[c.key])}</dd>
+                </div>
+              ))}
           </dl>
         </td>
       </tr>

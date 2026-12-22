@@ -8,10 +8,11 @@ export interface StoreQtyRow {
   code: string;
   name: string;
   metrics: QtyMetrics;
-  sold: number;
+  sold?: number;
   stock: number;
 }
 
+export type ViewerDetail = Omit<ProductDetail, "totalSold"> & { totalSold?: number };
 export interface ProductDetail {
   sku: string;
   name: string | null;

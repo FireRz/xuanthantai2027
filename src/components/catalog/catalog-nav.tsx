@@ -55,7 +55,7 @@ export function CatalogNavProvider({
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
-  const key = buildCatalogQuery(params);
+  const key = JSON.stringify([buildCatalogQuery(params), params.showSales]);
   const [state, setState] = useState(params);
   const [prevKey, setPrevKey] = useState(key);
   if (key !== prevKey) {

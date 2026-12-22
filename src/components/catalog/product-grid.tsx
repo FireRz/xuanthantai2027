@@ -7,9 +7,11 @@ import { RevealItem } from "./reveal";
 export function ProductGrid({
   items,
   photo = false,
+  showSales = true,
 }: {
   items: ProductListItem[];
   photo?: boolean;
+  showSales?: boolean;
 }) {
   return (
     <ul
@@ -23,7 +25,7 @@ export function ProductGrid({
           className={i === 0 ? "relative min-w-0 has-[[role=tooltip]]:z-10" : "min-w-0"}
           delay={(i % 4) * 70}
         >
-          <ProductCard item={item} priority={i < 4} photo={photo} />
+          <ProductCard item={item} priority={i < 4} photo={photo} showSales={showSales} />
           {i === 0 && (
             <CoachHint
               id="card"

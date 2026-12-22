@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { buildCatalogQuery, type CatalogParams } from "@/lib/catalog-params";
-import type { ProductDetail } from "@/server/services/product-detail";
+import type { ViewerDetail } from "@/server/services/product-detail";
 import type { ProductNeighbors } from "@/server/services/product-neighbors";
 import { useCatalogNav } from "./catalog-nav";
 import { DetailBody } from "./product-detail-body";
@@ -18,7 +18,7 @@ import {
 import { EDGE_MS, ENTER_MS, prefersReducedMotion } from "./swipe-motion";
 
 export interface ProductView {
-  detail: ProductDetail;
+  detail: ViewerDetail;
   neighbors: ProductNeighbors | null;
 }
 
@@ -35,7 +35,7 @@ type Aim = Pick<Entry, "promise" | "data">;
 const cache = new Map<string, Entry>();
 
 function apiUrl(state: CatalogParams, sku: string) {
-  return `/api/product-view${buildCatalogQuery({ ...state, sp: sku, n: undefined })}`;
+  return `/api/product-view${buildCatalogQuery({ ...state, sp: sku, n: undefined })}${state.showSales === false ? "&sales=off" : ""}`;
 }
 
 /** Tải (hoặc lấy lại từ bộ nhớ) dữ liệu popup của một SP theo đúng bộ lọc đang xem. */

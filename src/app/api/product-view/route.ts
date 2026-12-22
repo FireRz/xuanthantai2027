@@ -1,3 +1,4 @@
+import { viewerParams, viewerDetail } from "@/server/services/viewer-sales";
 import { logError } from "@/lib/error-log";
 import { parseCatalogParams, type RawSearchParams } from "@/lib/catalog-params";
 import { getProductDetail } from "@/server/services/product-detail";
@@ -11,14 +12,17 @@ export async function GET(req: Request) {
   const raw: RawSearchParams = {};
   for (const [k, v] of new URL(req.url).searchParams) raw[k] = v;
   try {
-    const params = parseCatalogParams(raw);
+    const params = await viewerParams(parseCatalogParams(raw));
     if (!params.sp) return Response.json({ error: "missing sp" }, { status: 400 });
     const [detail, neighbors] = await Promise.all([
       getProductDetail(params.sp, params.store, params.kv, params.dip),
       getProductNeighbors(params, params.sp),
     ]);
     if (!detail) return Response.json({ error: "not found" }, { status: 404 });
-    return Response.json({ detail, neighbors }, { headers: { "Cache-Control": "no-store" } });
+    return Response.json(
+      { detail: viewerDetail(detail, params.showSales), neighbors },
+      { headers: { "Cache-Control": "no-store" } },
+    );
   } catch (err) {
     logError(err, { path: "/api/product-view", method: "GET", routeType: "route" });
     return Response.json({ error: "server error" }, { status: 500 });

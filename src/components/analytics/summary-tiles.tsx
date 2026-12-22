@@ -52,11 +52,17 @@ const TILES = [
 ] as const;
 
 /** §5.1: 6 ô số tổng và 2 thanh tỷ lệ của tập SP đang lọc. */
-export function SummaryTiles({ summary }: { summary: AnalyticsSummary }) {
+export function SummaryTiles({
+  summary,
+  showSales = true,
+}: {
+  summary: AnalyticsSummary;
+  showSales?: boolean;
+}) {
   return (
     <div data-testid="summary-tiles" className="space-y-3">
       <dl className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3 xl:grid-cols-6">
-        {TILES.map(({ key, label }) => (
+        {TILES.filter((t) => showSales || t.key !== "sold").map(({ key, label }) => (
           <div
             key={key}
             data-testid="summary-tile"
@@ -85,13 +91,15 @@ export function SummaryTiles({ summary }: { summary: AnalyticsSummary }) {
           rate={summary.receivedRate}
           tone="navy"
         />
-        <RateTile
-          testId="sell-rate"
-          label="% bán"
-          hint="Bán / (Bán + Tồn)"
-          rate={summary.sellRate}
-          tone="brand"
-        />
+        {showSales && (
+          <RateTile
+            testId="sell-rate"
+            label="% bán"
+            hint="Bán / (Bán + Tồn)"
+            rate={summary.sellRate}
+            tone="brand"
+          />
+        )}
       </div>
     </div>
   );

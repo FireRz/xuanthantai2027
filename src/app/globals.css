@@ -378,9 +378,9 @@
 .metric-grid tr > :is(td, th) + :is(td, th) {
   border-left: 1px solid #e8dcc4;
 }
-.product-metrics tr > :nth-child(n + 13):nth-child(-n + 15),
-.store-metrics tr > :nth-child(n + 6):nth-child(-n + 8),
-.group-metrics tr > :nth-child(n + 6):nth-child(-n + 8) {
+.product-metrics tr > :nth-child(n + 13):nth-child(-n + 15):not(:last-child),
+.store-metrics tr > :nth-child(n + 6):nth-child(-n + 8):not(:last-child),
+.group-metrics tr > :nth-child(n + 6):nth-child(-n + 8):not(:last-child) {
   background-image: linear-gradient(#1a2a6c0c, #1a2a6c0c);
 }
 .product-metrics tr > :nth-child(13),

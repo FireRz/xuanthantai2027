@@ -21,9 +21,11 @@ const num = "text-right tabular-nums";
 export function ProductTable({
   items,
   photo = false,
+  showSales = true,
 }: {
   items: ProductListItem[];
   photo?: boolean;
+  showSales?: boolean;
 }) {
   return (
     <div
@@ -76,15 +78,19 @@ export function ProductTable({
                 <th scope="col" className={`${th} ${num}`}>
                   %
                 </th>
-                <th scope="col" className={`${th} ${num}`}>
-                  Bán
-                </th>
+                {showSales && (
+                  <th scope="col" className={`${th} ${num}`}>
+                    Bán
+                  </th>
+                )}
                 <th scope="col" className={`${th} ${num}`}>
                   Tồn
                 </th>
-                <th scope="col" className={`${th} ${num}`}>
-                  % Bán
-                </th>
+                {showSales && (
+                  <th scope="col" className={`${th} ${num}`}>
+                    % Bán
+                  </th>
+                )}
                 <th scope="col" className={`${th} rounded-tr-xl`}>
                   Trạng thái
                 </th>
@@ -137,7 +143,9 @@ export function ProductTable({
                     <td className={`px-3 py-2 lg:px-2 ${num}`}>{formatInt(m.received)}</td>
                     <td className={`px-3 py-2 lg:px-2 ${num}`}>{formatInt(m.shortage)}</td>
                     <td className={`px-3 py-2 lg:px-2 ${num}`}>{formatPercent(m.rate)}</td>
-                    <td className={`px-3 py-2 lg:px-2 ${num}`}>{formatInt(item.sold)}</td>
+                    {showSales && (
+                      <td className={`px-3 py-2 lg:px-2 ${num}`}>{formatInt(item.sold)}</td>
+                    )}
                     <td
                       className={cn(
                         `px-3 py-2 lg:px-2 ${num}`,
@@ -146,9 +154,11 @@ export function ProductTable({
                     >
                       {formatInt(item.stock)}
                     </td>
-                    <td className={`px-3 py-2 lg:px-2 ${num}`}>
-                      {formatPercent(sellThrough(item.sold, item.stock))}
-                    </td>
+                    {showSales && (
+                      <td className={`px-3 py-2 lg:px-2 ${num}`}>
+                        {formatPercent(sellThrough(item.sold, item.stock))}
+                      </td>
+                    )}
                     <td className="px-3 py-2 lg:px-2">
                       <StatusBadge status={stockStatus(m)} />
                     </td>

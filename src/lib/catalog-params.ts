@@ -16,8 +16,10 @@ export type View = (typeof VIEWS)[number];
 export const PHOTO_HIDDEN_SORTS: readonly Sort[] = ["shortage", "sold"];
 
 /** Các kiểu sắp xếp được phép chọn: chế độ "Chỉ xem hình" bỏ những kiểu dựa trên số lượng. */
-export function visibleSorts(photo: boolean): Sort[] {
-  return SORTS.filter((s) => !(photo && PHOTO_HIDDEN_SORTS.includes(s)));
+export function visibleSorts(photo: boolean, showSales = true): Sort[] {
+  return SORTS.filter(
+    (s) => (showSales || s !== "sold") && !(photo && PHOTO_HIDDEN_SORTS.includes(s)),
+  );
 }
 
 /** Giá trị đặc biệt của bộ lọc BST: SP không thuộc BST nào. */
@@ -27,6 +29,8 @@ export const PAGE_SIZE = 24;
 const MAX_SHOWN = 3000;
 
 export interface CatalogParams {
+  /** Máy chủ cấp, không đọc từ URL. */
+  showSales?: boolean;
   dip: Occasion;
   brand: string[];
   line: string[];

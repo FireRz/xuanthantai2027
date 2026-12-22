@@ -1,10 +1,10 @@
-export default function AdminHomePage() {
+import { salesVisible } from "@/server/services/viewer-sales";
+import { SalesSwitch } from "./sales-switch";
+export default async function AdminHomePage() {
   return (
     <div>
       <h1 className="text-xl font-semibold">Tổng quan</h1>
-      <p className="mt-2 text-sm text-neutral-600">
-        Các chức năng quản trị sẽ được bật dần trong menu bên trái.
-      </p>
+      <SalesSwitch enabled={await salesVisible()} />
     </div>
   );
 }

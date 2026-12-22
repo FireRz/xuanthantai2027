@@ -14,11 +14,13 @@ export function ProductCard({
   item,
   priority = false,
   photo = false,
+  showSales = true,
 }: {
   item: ProductListItem;
   priority?: boolean;
   /** Chế độ "Chỉ xem hình": ẩn tiến độ, Bán/Tồn và nhãn trạng thái. */
   photo?: boolean;
+  showSales?: boolean;
 }) {
   const { metrics: m } = item;
   const status = stockStatus(m);
@@ -81,8 +83,12 @@ export function ProductCard({
                 )}
               </div>
               <p className="text-ink-muted mt-1 text-[13px] tabular-nums">
-                Bán <b className="text-navy font-semibold">{formatInt(item.sold)}</b>
-                {" · "}
+                {showSales && (
+                  <>
+                    Bán <b className="text-navy font-semibold">{formatInt(item.sold)}</b>
+                    {" · "}
+                  </>
+                )}
                 Tồn{" "}
                 <b
                   className={
@@ -91,8 +97,12 @@ export function ProductCard({
                 >
                   {formatInt(item.stock)}
                 </b>
-                {" · "}
-                <span>{formatPercent(sellThrough(item.sold, item.stock))}</span>
+                {showSales && (
+                  <>
+                    {" · "}
+                    <span>{formatPercent(sellThrough(item.sold, item.stock))}</span>
+                  </>
+                )}
               </p>
             </div>
           )}

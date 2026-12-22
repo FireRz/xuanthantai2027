@@ -1,6 +1,7 @@
+import { viewerDetail, type ViewerParams } from "@/server/services/viewer-sales";
 import { getProductDetail } from "@/server/services/product-detail";
 import { getProductNeighbors } from "@/server/services/product-neighbors";
-import type { CatalogParams } from "@/lib/catalog-params";
+
 import { ProductDialog } from "./product-dialog";
 import { ProductViewer } from "./product-viewer";
 
@@ -8,13 +9,7 @@ import { ProductViewer } from "./product-viewer";
  * Popup chi tiết SP theo `?sp=` (F05). Mã không có / SP bị ẩn → thông báo "Không tìm thấy sản phẩm" (T05.6).
  * Kèm SP trước/sau theo danh sách đang xem để vuốt / bấm mũi tên / phím ←→ chuyển SP (ProductViewer).
  */
-export async function ProductDetailSection({
-  sku,
-  params,
-}: {
-  sku: string;
-  params: CatalogParams;
-}) {
+export async function ProductDetailSection({ sku, params }: { sku: string; params: ViewerParams }) {
   const [detail, neighbors] = await Promise.all([
     getProductDetail(sku, params.store, params.kv, params.dip),
     getProductNeighbors(params, sku),
@@ -29,7 +24,7 @@ export async function ProductDetailSection({
     );
   }
   // Lần mở đầu dựng trên máy chủ; chuyển SP trước/sau sau đó do ProductViewer tải trên trình duyệt.
-  return <ProductViewer initial={{ detail, neighbors }} />;
+  return <ProductViewer initial={{ detail: viewerDetail(detail, params.showSales), neighbors }} />;
 }
 
 export function ProductDetailFallback() {

@@ -1,3 +1,4 @@
+import { viewerParams } from "@/server/services/viewer-sales";
 import { BackToTop } from "@/components/catalog/back-to-top";
 import { Suspense } from "react";
 import { Banner } from "@/components/catalog/banner";
@@ -41,7 +42,7 @@ export default async function HomePage({
     }),
   ]);
   // Link cũ/gõ tay có dòng, BST không thuộc nhãn đang chọn (hoặc đã ẩn) → bỏ lựa chọn đó (T04.9).
-  const params = pruneInvalidSelections(parsed, owned.lines, owned.cols);
+  const params = await viewerParams(pruneInvalidSelections(parsed, owned.lines, owned.cols));
   // Đổi tham số thì hiện khung chờ (skeleton) trong lúc tải danh sách mới.
   // Mở/đóng popup (?sp=) không làm tải lại danh sách nên không đưa `sp` vào khóa.
   // "Xem thêm" (`n`) cũng không đưa vào khóa: giữ danh sách cũ trên màn hình trong lúc tải thêm,

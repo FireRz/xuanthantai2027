@@ -299,7 +299,7 @@ function FilterSheet({
           <fieldset className="space-y-2">
             <legend className="text-navy mb-1 text-sm font-semibold">Sắp xếp</legend>
             <div className="flex flex-wrap gap-2">
-              {visibleSorts(state.photo).map((sort) => (
+              {visibleSorts(state.photo, state.showSales).map((sort) => (
                 <SheetChip
                   key={sort}
                   label={SORT_LABELS[sort]}

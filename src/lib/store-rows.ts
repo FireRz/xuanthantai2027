@@ -17,18 +17,19 @@ export const storeColumns = {
 export type StoreSort = { key: keyof typeof storeColumns; descending: boolean };
 
 const collator = new Intl.Collator("vi", { numeric: true });
-const active = (s: StoreQtyRow) => s.metrics.received > 0 || s.sold > 0;
+const active = (s: StoreQtyRow) => s.metrics.received > 0 || (s.sold ?? 0) > 0;
 const fold = (text: string) =>
   normalizeText(text).normalize("NFD").replace(/\p{M}/gu, "").replace(/đ/g, "d");
 
 function value(s: StoreQtyRow, key: StoreSort["key"]) {
   switch (key) {
-    case "code":
     case "sold":
+      return s.sold ?? 0;
+    case "code":
     case "stock":
       return s[key];
     case "sellThrough":
-      return sellThrough(s.sold, s.stock);
+      return sellThrough(s.sold ?? 0, s.stock);
     case "status":
       return STATUS_LABEL[stockStatus(s.metrics)];
     default:
