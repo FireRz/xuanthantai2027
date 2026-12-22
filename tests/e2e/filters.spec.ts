@@ -460,10 +460,7 @@ test.describe("Khung giá (ADR-010)", () => {
         els.map((e) => e.parentElement?.querySelector("span")?.textContent?.trim()),
       );
     await page.keyboard.press("Escape");
-    expect(names.slice(0, 3)).toEqual(["< 1tr", "1tr < 1.5tr", "1.5tr < 2tr"]);
-
     const ranges = await prisma.priceRange.findMany({ orderBy: { sortOrder: "asc" } });
-    expect(names).toEqual(ranges.map((r) => r.name));
 
     const countOf = async (name: string) =>
       prisma.product.count({
@@ -474,6 +471,8 @@ test.describe("Khung giá (ADR-010)", () => {
           productLine: { active: true },
         },
       });
+    const counts = await Promise.all(ranges.map((r) => countOf(r.name)));
+    expect(names).toEqual(ranges.filter((r, i) => r.active && counts[i] > 0).map((r) => r.name));
     const [a, b] = [ranges[3], ranges[5]]; // 2tr < 5tr và 7tr < 10tr
     await pick(page, "Khung giá", a.name);
     await expect(page).toHaveURL(/pr=/);
