@@ -52,7 +52,7 @@ export async function CatalogSection({ params }: { params: ViewerParams }) {
         <p data-testid="scope-label" role="status" className="sr-only">
           <b className="text-ink font-semibold">{scopeLabel}</b> · {formatInt(total)} SP
         </p>
-        <DataDate />
+        <DataDate scoped={scope.kind !== "total"} />
         {!params.photo && <ExportButton params={params} />}
       </div>
 

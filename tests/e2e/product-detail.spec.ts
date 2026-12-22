@@ -73,6 +73,33 @@ test.describe("T05.4 bảng số lượng theo cửa hàng", () => {
       await page.goto("/?sp=AK0001");
       const table = page.getByTestId("store-qty-table");
       await expect(table).toBeVisible();
+      await expect(table.locator("thead th")).toHaveText([
+        "Cửa hàng",
+        "BPH",
+        "Về",
+        "Thiếu",
+        "Bán",
+        "Tồn",
+        "Trạng thái",
+      ]);
+      await expect(table.locator("tfoot tr > *")).toHaveCount(7);
+      const layout = await table.evaluate((el) => {
+        const cells = [...el.querySelectorAll("tbody tr:first-child td")];
+        const numbers = cells.slice(1, -1);
+        return {
+          widths: numbers.map((c) => c.getBoundingClientRect().width),
+          right: numbers.every((c) => getComputedStyle(c).textAlign === "right"),
+          status: cells.at(-1)!.getBoundingClientRect().width,
+          fits: [...el.querySelectorAll("[data-status]")].every(
+            (badge) =>
+              badge.getBoundingClientRect().right <=
+              badge.parentElement!.getBoundingClientRect().right,
+          ),
+        };
+      });
+      expect(Math.max(...layout.widths) - Math.min(...layout.widths)).toBeLessThan(1);
+      expect(layout.status).toBeGreaterThan(Math.max(...layout.widths));
+      expect(layout.right && layout.fits).toBe(true);
       if (isMobile) {
         const next = page.getByRole("button", { name: "Sản phẩm sau" });
         expect((await next.boundingBox())!.height).toBeGreaterThanOrEqual(44);
@@ -187,7 +214,7 @@ test("bảng cửa hàng: xếp hai chiều, tìm và lọc, giữ tổng và đ
     rows.evaluateAll((rs) => rs.map((r) => Number(r.children[1].textContent?.replace(/\./g, ""))));
   const initial = await ordered();
   const priority = await rows.evaluateAll((rs) =>
-    rs.map((r) => Number(r.children[2].textContent) > 0 || Number(r.children[5].textContent) > 0),
+    rs.map((r) => Number(r.children[2].textContent) > 0 || Number(r.children[4].textContent) > 0),
   );
   expect(priority).toEqual([...priority].sort((a, b) => Number(b) - Number(a)));
   await header.getByRole("button").click();

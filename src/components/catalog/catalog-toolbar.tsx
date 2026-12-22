@@ -52,10 +52,16 @@ export function SortMenu({
   );
 }
 
-/**
- * Công tắc "Xem tất cả SP" (B7, ADR-002 D6): chỉ hiện khi đã chọn cửa hàng.
- * Tắt: chỉ SP cửa hàng đó đặt > 0; bật: mọi SP (SP chưa đặt hiện 0).
- */
+/** Phạm vi cửa hàng hoặc khu vực, theo điều kiện qty_ordered trong catalog-filter. */
+export function AllProductsStatus() {
+  const { state } = useCatalogNav();
+  return (
+    <span aria-live="polite" className="text-navy block text-xs font-medium">
+      {state.all ? "Đang xem tất cả sản phẩm" : "Chỉ đang xem sản phẩm có BPH > 0"}
+    </span>
+  );
+}
+
 export function AllProductsSwitch() {
   const { state, go } = useCatalogNav();
   return (

@@ -1,5 +1,4 @@
 import type { StoreQtyRow } from "@/server/services/product-detail";
-import { sellThrough } from "./metrics";
 import { normalizeText } from "./normalize-text";
 import { STATUS_LABEL, stockStatus } from "./status";
 
@@ -8,10 +7,8 @@ export const storeColumns = {
   ordered: "BPH",
   received: "Về",
   shortage: "Thiếu",
-  rate: "%",
   sold: "Bán",
   stock: "Tồn",
-  sellThrough: "% Bán",
   status: "Trạng thái",
 } as const;
 export type StoreSort = { key: keyof typeof storeColumns; descending: boolean };
@@ -28,8 +25,6 @@ function value(s: StoreQtyRow, key: StoreSort["key"]) {
     case "code":
     case "stock":
       return s[key];
-    case "sellThrough":
-      return sellThrough(s.sold ?? 0, s.stock);
     case "status":
       return STATUS_LABEL[stockStatus(s.metrics)];
     default:
@@ -57,8 +52,6 @@ export function storeRows(
       if (!sort) return Number(active(b)) - Number(active(a)) || code;
       const x = value(a, sort.key),
         y = value(b, sort.key);
-      // Dấu “—” luôn ở cuối, cả khi xếp giảm dần.
-      if (x === null || y === null) return Number(x === null) - Number(y === null) || code;
       const diff =
         typeof x === "number" && typeof y === "number"
           ? x - y

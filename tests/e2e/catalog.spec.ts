@@ -226,6 +226,7 @@ test.describe("T03.14 chân trang", () => {
   }, testInfo) => {
     await page.goto("/");
     const footer = page.locator("footer");
+    await expect(footer).toBeVisible();
     await expect(footer).toHaveCSS("background-color", "rgb(142, 27, 22)");
 
     const backToTop = page.getByTestId("back-to-top");

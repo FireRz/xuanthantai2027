@@ -299,6 +299,7 @@ test.describe("T04.8 công tắc 'Xem tất cả SP'", () => {
     await expect(await sw(page, isMobile)).toHaveCount(1);
     await page.goto("/?store=KHONG-CO");
     await expect(await sw(page, isMobile)).toHaveCount(0);
+    await expect(page.getByTestId("data-date").locator("[aria-live=polite]")).toHaveCount(0);
   });
 
   test("CH đặt n/3.000 SP → n; bật → 3.000, SP không đặt hiển thị 0; tắt → n", async ({
@@ -313,12 +314,19 @@ test.describe("T04.8 công tắc 'Xem tất cả SP'", () => {
 
     await page.goto("/?store=CH001");
     await expect(scope(page)).toContainText(`${fmt(ordered)} SP`);
+    const status = page.getByTestId("data-date").locator("[aria-live=polite]");
+    await expect(status).toHaveText("Chỉ đang xem sản phẩm có BPH > 0");
+    expect(
+      await status.evaluate((el) => el.clientHeight <= parseFloat(getComputedStyle(el).lineHeight)),
+    ).toBe(true);
     const toggle = await sw(page, isMobile);
     await toggle.check();
     await expect(page).toHaveURL(/all=1/);
+    await expect(status).toHaveText("Đang xem tất cả sản phẩm");
     await expect(scope(page)).toContainText("3.000 SP");
     await toggle.uncheck();
     await expect(page).not.toHaveURL(/all=1/);
+    await expect(status).toHaveText("Chỉ đang xem sản phẩm có BPH > 0");
     await expect(scope(page)).toContainText(`${fmt(ordered)} SP`);
   });
 
@@ -559,8 +567,10 @@ test.describe("Điện thoại: hàng Lọc + Sắp xếp gọn", () => {
     await page.goto("/");
     await expect(page.getByRole("button", { name: /^Dòng hàng/ })).toBeHidden();
     await expect(page.getByTestId("type-chips")).toBeHidden();
-    const top = async (loc: import("@playwright/test").Locator) =>
-      Math.round((await loc.boundingBox())!.y);
+    const top = async (loc: import("@playwright/test").Locator) => {
+      await expect(loc).toBeVisible();
+      return Math.round((await loc.boundingBox())!.y);
+    };
     const filterBtn = page.getByTestId("open-filter-sheet");
     const sortPill = page.getByTestId("sort-menu").locator("xpath=..");
     expect(await top(filterBtn)).toBe(await top(sortPill));

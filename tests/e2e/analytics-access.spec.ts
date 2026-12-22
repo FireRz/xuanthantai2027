@@ -107,6 +107,15 @@ test("Công tắc ẩn Bán ở máy chủ, giữ Tồn và quyền quản trị
     await viewer.goto("/?q=AK0001&sort=sold&sp=AK0001");
     await expect(viewer.getByTestId("store-qty-table")).toContainText("Tồn");
     await expect(viewer.getByTestId("store-qty-table")).not.toContainText("Bán");
+    await expect(viewer.getByTestId("store-qty-table").locator("thead th")).toHaveText([
+      "Cửa hàng",
+      "BPH",
+      "Về",
+      "Thiếu",
+      "Tồn",
+      "Trạng thái",
+    ]);
+    await expect(viewer.getByTestId("store-qty-total").locator(":scope > *")).toHaveCount(6);
     await expect(viewer.locator('option[value="sold"]')).toHaveCount(0);
     for (const path of ["/?q=AK0001", "/?q=AK0001&view=list", "/phan-tich?q=AK0001"]) {
       for (const rsc of [false, true]) {

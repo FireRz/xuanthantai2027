@@ -1,6 +1,6 @@
 import type { CatalogParams } from "@/lib/catalog-params";
 import { getFacetCounts } from "@/server/services/catalog";
-import { AllProductsSwitch, CatalogToolbar } from "./catalog-toolbar";
+import { AllProductsStatus, AllProductsSwitch, CatalogToolbar } from "./catalog-toolbar";
 import { FilterBar } from "./filter-bar";
 
 /** Đếm số SP cho từng lựa chọn (máy chủ) rồi dựng thanh lọc + sắp xếp + công tắc. */
@@ -16,6 +16,7 @@ export async function FilterSection({ params }: { params: CatalogParams }) {
         storeSelected ? (
           <div className="border-line border-b pb-3">
             <AllProductsSwitch />
+            <AllProductsStatus />
           </div>
         ) : null
       }

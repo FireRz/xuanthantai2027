@@ -61,6 +61,9 @@ export function DetailBody({
   outgoingNeighbors?: ProductNeighbors | null;
 }) {
   const showSales = d.totalSold !== undefined;
+  const columns = (Object.keys(storeColumns) as StoreSort["key"][]).filter(
+    (key) => showSales || key !== "sold",
+  );
   const tableRef = useStoreHeader(photo);
   const [sort, setSort] = useState<StoreSort | null>(null);
   const [query, setQuery] = useState("");
@@ -214,51 +217,54 @@ export function DetailBody({
             <table
               ref={tableRef}
               data-testid="store-qty-table"
-              className="metric-grid store-metrics w-full border-separate border-spacing-0 text-[13px] md:text-[15px]"
+              className={cn(
+                "metric-grid store-metrics w-full table-fixed border-separate border-spacing-0 bg-white text-[13px] md:text-[15px]",
+                showSales ? "min-w-[656px] md:min-w-[760px]" : "min-w-[576px] md:min-w-[680px]",
+              )}
             >
               <caption className="sr-only">Số lượng theo từng cửa hàng</caption>
+              <colgroup>
+                <col className="w-28 md:w-44" />
+                <col span={columns.length - 2} />
+                <col className="w-36 md:w-46" />
+              </colgroup>
               <thead className="max-md:relative max-md:z-20 max-md:translate-y-[var(--header-offset,0px)]">
                 <tr>
-                  {(Object.keys(storeColumns) as StoreSort["key"][])
-                    .filter((key) => showSales || (key !== "sold" && key !== "sellThrough"))
-                    .map((key) => {
-                      const selected = sort?.key === key;
-                      const descending = selected && sort?.descending;
-                      const Icon = selected ? (descending ? ArrowDown : ArrowUp) : ArrowUpDown;
-                      return (
-                        <th
-                          key={key}
-                          scope="col"
-                          aria-sort={selected ? (descending ? "descending" : "ascending") : "none"}
+                  {columns.map((key) => {
+                    const selected = sort?.key === key;
+                    const descending = selected && sort?.descending;
+                    const Icon = selected ? (descending ? ArrowDown : ArrowUp) : ArrowUpDown;
+                    return (
+                      <th
+                        key={key}
+                        scope="col"
+                        aria-sort={selected ? (descending ? "descending" : "ascending") : "none"}
+                        className={cn(
+                          "bg-gold-soft text-ink-muted sticky top-0 z-20 p-0 text-xs font-semibold",
+                          key === "code" && [pinned, "z-30"],
+                          selected && "text-brand",
+                        )}
+                      >
+                        <button
+                          type="button"
                           className={cn(
-                            "bg-gold-soft text-ink-muted sticky top-0 z-20 p-0 text-xs font-semibold",
-                            key === "code" && [pinned, "z-30"],
-                            selected && "text-brand",
+                            "flex min-h-11 w-full items-center gap-1 px-2 whitespace-nowrap focus-visible:outline-offset-[-3px]",
+                            key !== "code" && key !== "status" && "flex-row-reverse px-3",
                           )}
+                          onClick={() => setSort({ key, descending: selected && !descending })}
                         >
-                          <button
-                            type="button"
-                            className={cn(
-                              "flex min-h-11 w-full min-w-11 items-center justify-end gap-1 px-2 whitespace-nowrap focus-visible:outline-offset-[-3px]",
-                              (key === "code" || key === "status") && "justify-start",
-                            )}
-                            onClick={() => setSort({ key, descending: selected && !descending })}
-                          >
-                            {storeColumns[key]}
-                            <Icon
-                              className={cn("size-3.5", !selected && "opacity-50")}
-                              aria-hidden
-                            />
-                          </button>
-                        </th>
-                      );
-                    })}
+                          {storeColumns[key]}
+                          <Icon className={cn("size-3.5", !selected && "opacity-50")} aria-hidden />
+                        </button>
+                      </th>
+                    );
+                  })}
                 </tr>
               </thead>
               <tbody>
                 {!filteredRows.length && (
                   <tr>
-                    <td colSpan={showSales ? 9 : 7} className="px-3 py-6">
+                    <td colSpan={columns.length} className="px-3 py-6">
                       <p className="text-ink-muted sticky left-3 w-60 text-sm">
                         Không có cửa hàng phù hợp.
                       </p>
@@ -274,10 +280,7 @@ export function DetailBody({
                       data-store={s.code}
                       data-highlight={hl ? "true" : undefined}
                       aria-current={hl ? "true" : undefined}
-                      className={cn(
-                        "[&>td]:border-line [&>td]:border-t",
-                        hl && "bg-gold-soft font-semibold",
-                      )}
+                      className={cn("[&>td]:border-line [&>td]:border-t", hl && "font-semibold")}
                     >
                       <td className={cn(pinned, "px-2 py-2", hl ? "bg-gold-soft" : "bg-white")}>
                         <div className="w-24 text-left wrap-anywhere md:w-40">
@@ -288,7 +291,6 @@ export function DetailBody({
                       <td className={`px-3 py-2 ${num}`}>{formatInt(s.metrics.ordered)}</td>
                       <td className={`px-3 py-2 ${num}`}>{formatInt(s.metrics.received)}</td>
                       <td className={`px-3 py-2 ${num}`}>{formatInt(s.metrics.shortage)}</td>
-                      <td className={`px-3 py-2 ${num}`}>{formatPercent(s.metrics.rate)}</td>
                       {showSales && <td className={`px-3 py-2 ${num}`}>{formatInt(s.sold)}</td>}
                       <td
                         className={cn(
@@ -298,11 +300,6 @@ export function DetailBody({
                       >
                         {formatInt(s.stock)}
                       </td>
-                      {showSales && (
-                        <td className={`px-3 py-2 ${num}`}>
-                          {formatPercent(sellThrough(s.sold ?? 0, s.stock))}
-                        </td>
-                      )}
                       <td className="px-3 py-2">
                         <StatusBadge status={stockStatus(s.metrics)} />
                       </td>
@@ -318,14 +315,8 @@ export function DetailBody({
                   <td className={`${totalCell} ${num}`}>{formatInt(t.ordered)}</td>
                   <td className={`${totalCell} ${num}`}>{formatInt(t.received)}</td>
                   <td className={`${totalCell} ${num}`}>{formatInt(t.shortage)}</td>
-                  <td className={`${totalCell} ${num}`}>{formatPercent(t.rate)}</td>
                   {showSales && <td className={`${totalCell} ${num}`}>{formatInt(d.totalSold)}</td>}
                   <td className={`${totalCell} ${num}`}>{formatInt(d.totalStock)}</td>
-                  {showSales && (
-                    <td className={`${totalCell} ${num}`}>
-                      {formatPercent(sellThrough(d.totalSold ?? 0, d.totalStock))}
-                    </td>
-                  )}
                   <td className={totalCell}>
                     <StatusBadge status={stockStatus(t)} />
                   </td>

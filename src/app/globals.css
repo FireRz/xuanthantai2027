@@ -378,13 +378,15 @@
 .metric-grid tr > :is(td, th) + :is(td, th) {
   border-left: 1px solid #e8dcc4;
 }
-.product-metrics tr > :nth-child(n + 13):nth-child(-n + 15):not(:last-child),
-.store-metrics tr > :nth-child(n + 6):nth-child(-n + 8):not(:last-child),
-.group-metrics tr > :nth-child(n + 6):nth-child(-n + 8):not(:last-child) {
-  background-image: linear-gradient(#1a2a6c0c, #1a2a6c0c);
+/* Chỉ tô tiêu đề Bán, Tồn và % Bán. Khi ẩn Bán, Tồn đứng đầu nhóm. */
+.product-metrics thead th:nth-child(n + 13):not(:last-child),
+.store-metrics thead th:nth-child(n + 5):not(:last-child),
+.group-metrics thead th:nth-child(n + 6):not(:last-child) {
+  background-color: #e7edfa;
+  color: var(--color-navy);
 }
 .product-metrics tr > :nth-child(13),
-.store-metrics tr > :nth-child(6),
+.store-metrics tr > :nth-child(5),
 .group-metrics tr > :nth-child(6) {
   border-left: 2px solid #a8afc5;
 }

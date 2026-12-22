@@ -11,7 +11,7 @@ import { TopList } from "@/components/analytics/top-list";
 import { ViewerPasswordForm } from "@/components/analytics/viewer-password-form";
 import { BackToTop } from "@/components/catalog/back-to-top";
 import { CatalogNavProvider } from "@/components/catalog/catalog-nav";
-import { AllProductsSwitch } from "@/components/catalog/catalog-toolbar";
+import { AllProductsStatus, AllProductsSwitch } from "@/components/catalog/catalog-toolbar";
 import { DataDate } from "@/components/catalog/data-date";
 import { FilterBar } from "@/components/catalog/filter-bar";
 import { Logo } from "@/components/catalog/logo";
@@ -144,6 +144,7 @@ export default async function AnalyticsPage({
                 scopeStore ? (
                   <div className="border-line border-b pb-3">
                     <AllProductsSwitch />
+                    <AllProductsStatus />
                   </div>
                 ) : null
               }
@@ -152,7 +153,7 @@ export default async function AnalyticsPage({
         </section>
 
         <ResultsFade className="scroll-mt-24 space-y-8 md:space-y-10">
-          <DataDate />
+          <DataDate scoped={scopeStore} />
           {summary.products === 0 ? (
             <div
               data-testid="analytics-empty"

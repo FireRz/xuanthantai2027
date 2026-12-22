@@ -19,17 +19,13 @@ describe("bảng cửa hàng", () => {
     expect(storeRows(data, null, "huế", true, true)).toEqual([]);
     expect(data.map((s) => s.code)).toEqual(["CH10", "CH2", "CH3", "CH1"]);
   });
-  it("xếp số, cùng giá trị giữ mã tăng, tỷ lệ trống xếp sau cả 0", () => {
+  it("xếp số, cùng giá trị giữ mã tăng", () => {
     expect(codes("code", true)).toEqual(["CH10", "CH3", "CH2", "CH1"]);
     expect(codes("ordered", true)).toEqual(["CH2", "CH10", "CH3", "CH1"]);
     expect(codes("received")).toEqual(["CH1", "CH2", "CH10", "CH3"]);
     expect(codes("shortage")).toEqual(["CH1", "CH3", "CH2", "CH10"]);
-    expect(codes("rate")).toEqual(["CH2", "CH10", "CH3", "CH1"]);
-    expect(codes("rate", true)).toEqual(["CH3", "CH2", "CH10", "CH1"]);
     expect(codes("sold", true)).toEqual(["CH2", "CH1", "CH3", "CH10"]);
     expect(codes("stock", true)).toEqual(["CH10", "CH2", "CH1", "CH3"]);
-    expect(codes("sellThrough")).toEqual(["CH10", "CH2", "CH1", "CH3"]);
-    expect(codes("sellThrough", true)).toEqual(["CH2", "CH10", "CH1", "CH3"]);
     expect(codes("status")).toEqual(["CH2", "CH10", "CH3", "CH1"]);
   });
 });
