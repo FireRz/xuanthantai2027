@@ -113,10 +113,12 @@ test.describe("gợi ý lần đầu", () => {
         await markSeen(page, only(id));
         await page.goto("/");
         if (target) {
-          await page
-            .locator(target)
-            .first()
-            .evaluate((el) => window.scrollTo(0, el.getBoundingClientRect().top + scrollY - 200));
+          // Nội dung đang tải có thể đã nằm trong DOM nhưng chưa có tọa độ để cuộn.
+          const anchor = page.locator(target).first();
+          await expect(anchor).toBeVisible();
+          await anchor.evaluate((el) =>
+            window.scrollTo(0, el.getBoundingClientRect().top + scrollY - 200),
+          );
         }
         await expect(hint(page, id)).toBeVisible({ timeout: 25_000 });
         await expectFits(page, id);
