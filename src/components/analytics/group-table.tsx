@@ -43,7 +43,7 @@ interface Column {
 
 const COLUMNS: Column[] = [
   { key: "products", label: "Số mã" },
-  { key: "ordered", label: "Đặt" },
+  { key: "ordered", label: "BPH" },
   { key: "received", label: "Về" },
   { key: "receivedRate", label: "% về", rate: "navy" },
   { key: "sold", label: "Bán" },
@@ -133,7 +133,11 @@ export function GroupTable({
 
   return (
     <div className="border-line overflow-x-auto rounded-xl border bg-white">
-      <table data-testid="group-table" data-dim={dim} className="w-full border-collapse">
+      <table
+        data-testid="group-table"
+        data-dim={dim}
+        className="metric-grid group-metrics w-full border-collapse"
+      >
         <caption className="sr-only">So sánh theo {GROUP_DIM_LABELS[dim].toLowerCase()}</caption>
         <thead>
           <tr>

@@ -39,7 +39,7 @@ describe("ProductTable", () => {
     const out = html(true);
     expect(out).toContain("Giá");
     expect(out).toContain("NTT001");
-    expect(out).not.toContain(">Đặt<");
+    expect(out).not.toContain(">BPH<");
     expect(out).not.toContain(">Về<");
     expect(out).not.toContain(">Thiếu<");
     expect(out).not.toContain(">Bán<");
@@ -52,7 +52,7 @@ describe("ProductTable", () => {
   it("chế độ đầy đủ giữ cột Trạng thái", () => {
     const out = html(false);
     expect(out).toContain("Trạng thái");
-    expect(out).toContain(">Đặt<");
+    expect(out).toContain(">BPH<");
     expect(out).toContain(">Tồn<");
     expect(out).toContain("data-status=");
   });

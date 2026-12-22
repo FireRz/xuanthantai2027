@@ -38,9 +38,8 @@ export const CLEAR_ALL: Partial<CatalogParams> = {
   all: false,
 };
 
-/** Mọi lựa chọn đều hiện (cửa hàng có thể chưa đặt nhưng vẫn cần biết có SP); số đếm 0 thì làm mờ. */
-export function shown(options: FacetOption[]) {
-  return options;
+export function shown(options: FacetOption[], selected: string[]) {
+  return options.filter((o) => o.count > 0 || selected.includes(o.id));
 }
 
 /** Thêm tên nhãn cạnh dòng/BST khi các lựa chọn thuộc nhiều nhãn (tránh trùng tên "Nhẫn"). */
@@ -109,7 +108,7 @@ export function ActiveFilters({
           onClick={() => onRemove(c)}
           aria-label={`Bỏ lọc ${c.group}: ${c.name}`}
           className={cn(
-            "press bg-gold-soft border-gold text-ink focus-visible:outline-brand inline-flex min-h-8 shrink-0 items-center gap-1 rounded-full border px-3 text-sm whitespace-nowrap focus-visible:outline-2",
+            "press bg-gold-soft border-gold text-ink focus-visible:outline-brand inline-flex min-h-11 shrink-0 items-center gap-1 rounded-full border px-3 text-sm whitespace-nowrap focus-visible:outline-2 md:min-h-9",
             c.className,
           )}
         >
@@ -122,7 +121,7 @@ export function ActiveFilters({
           type="button"
           data-testid={clearTestId}
           onClick={onClear}
-          className="press text-brand focus-visible:outline-brand min-h-8 shrink-0 rounded-full px-2 text-sm font-semibold whitespace-nowrap underline-offset-2 hover:underline focus-visible:outline-2"
+          className="press text-brand focus-visible:outline-brand min-h-11 shrink-0 rounded-full px-2 text-sm font-semibold whitespace-nowrap underline-offset-2 hover:underline focus-visible:outline-2 md:min-h-9"
         >
           Xóa lọc
         </button>
@@ -147,7 +146,7 @@ export function CheckList({
   scroll?: boolean;
 }) {
   const [term, setTerm] = useState("");
-  const list = shown(options);
+  const list = shown(options, selected);
   const q = term.trim().toLowerCase();
   const visible = q ? list.filter((o) => labelOf(o, options).toLowerCase().includes(q)) : list;
   return (
@@ -159,7 +158,7 @@ export function CheckList({
           placeholder="Tìm…"
           value={term}
           onChange={(e) => setTerm(e.target.value)}
-          className="border-line focus-visible:outline-brand mb-2 min-h-10 w-full rounded-lg border px-3 focus-visible:outline-2"
+          className="border-line focus-visible:outline-brand mb-2 min-h-11 w-full rounded-lg border px-3 focus-visible:outline-2"
         />
       )}
       <ul className={cn(scroll && "max-h-64 overflow-y-auto")}>
@@ -170,8 +169,8 @@ export function CheckList({
           <li key={o.id}>
             <label
               className={cn(
-                "hover:bg-gold-soft flex min-h-10 cursor-pointer items-center gap-3 rounded-lg px-3",
-                o.count === 0 && !selected.includes(o.id) && "opacity-55",
+                "hover:bg-gold-soft flex min-h-11 cursor-pointer items-center gap-3 rounded-lg px-3",
+                selected.includes(o.id) && "bg-gold-soft text-brand font-semibold",
               )}
             >
               <input
@@ -181,7 +180,9 @@ export function CheckList({
                 className="accent-brand size-4"
               />
               <span className="min-w-0 flex-1 leading-snug">{labelOf(o, options)}</span>
-              <span className="text-ink-muted text-sm tabular-nums">{formatInt(o.count)}</span>
+              <span className="text-ink-muted bg-cream rounded-full px-2 py-0.5 text-xs tabular-nums">
+                {formatInt(o.count)}
+              </span>
             </label>
           </li>
         ))}
@@ -240,8 +241,10 @@ export function FilterDropdown({
         aria-controls={panelId}
         onClick={() => setOpen((v) => !v)}
         className={cn(
-          "press focus-visible:outline-brand inline-flex min-h-9 items-center gap-2 rounded-full border bg-white px-4 text-[15px] font-medium whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2",
-          selected.length > 0 ? "border-brand text-brand border-2" : "border-line text-ink",
+          "press focus-visible:outline-brand inline-flex min-h-9 items-center gap-2 rounded-full border px-4 text-sm font-medium whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2",
+          selected.length > 0
+            ? "border-brand text-brand bg-gold-soft ring-brand ring-1"
+            : "border-line text-ink hover:border-brand hover:bg-cream bg-white",
         )}
       >
         {label}
@@ -263,7 +266,7 @@ export function FilterDropdown({
           <button
             type="button"
             onClick={() => setOpen(false)}
-            className="press bg-gold text-gold-fg hover:bg-gold-dark mt-2 min-h-10 w-full rounded-full font-semibold hover:text-white"
+            className="press bg-gold text-gold-fg hover:bg-gold-dark mt-2 min-h-11 w-full rounded-full font-semibold hover:text-white"
           >
             Xem {formatInt(total)} SP
           </button>

@@ -17,16 +17,7 @@ export async function DataDate() {
       data-testid="data-date"
       className="text-ink-muted flex flex-wrap items-center gap-x-3 gap-y-1 text-sm"
     >
-      <span>
-        {date ? (
-          <>
-            Số liệu đến ngày <b className="text-ink">{date}</b> · {run ? "Áp dụng" : "Cập nhật"} lúc{" "}
-            {time}
-          </>
-        ) : (
-          "Chưa có dữ liệu"
-        )}
-      </span>
+      <span>{date ? `Cập nhật lúc ${time}` : "Chưa có dữ liệu"}</span>
       {late && (
         <span
           role="status"

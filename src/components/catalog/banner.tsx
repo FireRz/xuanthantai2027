@@ -55,7 +55,7 @@ export function Banner({ occasion }: { occasion: Occasion }) {
           Khởi vận hanh thông - Tài lộc như ý
         </p>
         <p className="text-festive-text mx-auto mt-4 hidden max-w-2xl text-[15px] md:text-base lg:block">
-          Theo dõi số lượng đặt và hàng đã về của các bộ sưu tập Xuân Thần Tài
+          Theo dõi số lượng BPH và hàng đã về của các bộ sưu tập Xuân Thần Tài
         </p>
         {/* Cùng chữ với dòng trên; điện thoại (dòng trên ẩn) vẫn hiện, co theo chiều rộng. */}
         <p

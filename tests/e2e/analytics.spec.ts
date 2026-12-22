@@ -292,11 +292,9 @@ test("ngày số liệu dùng lần áp dụng, bỏ qua bản xem trước", as
       hourCycle: "h23",
     }).format(new Date());
     await expect(page.getByText("Chưa cập nhật số hôm nay")).toHaveCount(vnHour >= "10:30" ? 1 : 0);
-    await expect(page.getByTestId("data-date")).toContainText(
-      "Số liệu đến ngày 02/01/2026 · Áp dụng lúc 08:05",
-    );
+    await expect(page.getByTestId("data-date")).toContainText("Cập nhật lúc 08:05");
     await openAnalytics(page);
-    await expect(page.getByTestId("data-date")).toContainText("02/01/2026");
+    await expect(page.getByTestId("data-date")).toContainText("Cập nhật lúc 08:05");
   } finally {
     await prisma.importRun.deleteMany({ where: { runId: { in: [runId, preview] } } });
   }

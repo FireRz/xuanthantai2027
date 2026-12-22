@@ -4,7 +4,7 @@ import type { QtyMetrics } from "@/lib/metrics";
 export type StockStatus = "noorder" | "none" | "full" | "short";
 
 export const STATUS_LABEL: Record<StockStatus, string> = {
-  noorder: "Không đặt",
+  noorder: "Không BPH",
   none: "Chưa về",
   full: "Đủ hàng",
   short: "Còn thiếu",

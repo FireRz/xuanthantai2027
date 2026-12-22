@@ -5,7 +5,7 @@ import { STATUS_LABEL, stockStatus } from "./status";
 
 export const storeColumns = {
   code: "Cửa hàng",
-  ordered: "Đặt",
+  ordered: "BPH",
   received: "Về",
   shortage: "Thiếu",
   rate: "%",

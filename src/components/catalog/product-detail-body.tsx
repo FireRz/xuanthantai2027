@@ -91,7 +91,7 @@ export function DetailBody({
               </p>
               <p className="flex flex-wrap items-center gap-x-4 gap-y-2">
                 <span>
-                  Đặt <b>{formatInt(sum.m.ordered)}</b>
+                  BPH <b>{formatInt(sum.m.ordered)}</b>
                 </span>
                 <span>
                   Về <b>{formatInt(sum.m.received)}</b>
@@ -178,10 +178,10 @@ export function DetailBody({
               )}
             </div>
           </div>
-          <div className="border-line isolate mx-4 mb-4 scroll-pl-28 overflow-x-auto rounded-xl border md:mx-6 md:mb-6 md:min-h-44 md:flex-1 md:scroll-pl-44 md:overflow-y-auto">
+          <div className="border-line isolate mx-4 mb-4 scroll-pb-20 scroll-pl-28 overflow-x-auto rounded-xl border md:mx-6 md:mb-6 md:min-h-44 md:flex-1 md:scroll-pl-44 md:overflow-y-auto">
             <table
               data-testid="store-qty-table"
-              className="w-full border-separate border-spacing-0 text-[13px] md:text-[15px]"
+              className="metric-grid store-metrics w-full border-separate border-spacing-0 text-[13px] md:text-[15px]"
             >
               <caption className="sr-only">Số lượng theo từng cửa hàng</caption>
               <thead>

@@ -19,7 +19,7 @@ export const VIEWER_COLUMNS = [
   { header: "BST", key: "collection", width: 22 },
   { header: "Tuổi vàng", key: "material", width: 16 },
   { header: "Giá (₫)", key: "price", width: 16 },
-  { header: "SL đặt", key: "ordered", width: 10 },
+  { header: "BPH", key: "ordered", width: 10 },
   { header: "SL đã về", key: "received", width: 10 },
   { header: "Còn thiếu", key: "shortage", width: 11 },
   { header: "Tỷ lệ về", key: "rate", width: 10 },

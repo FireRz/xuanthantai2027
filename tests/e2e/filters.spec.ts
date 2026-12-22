@@ -430,7 +430,15 @@ test.describe("T04.10 số kết quả và trạng thái không có SP phù hợ
   }) => {
     test.skip(isMobile, "Bộ lọc nhãn dạng chip chỉ có trên máy tính");
     await page.goto("/?q=ak00");
-    await pick(page, "Nhãn hàng", "Phúc Lộc");
+    const open = page.getByRole("button", { name: /^Nhãn hàng/ });
+    await open.click();
+    const option = page.getByRole("checkbox", { name: /^Phúc Lộc/ });
+    await expect(option).toHaveCount(0);
+    const brand = await prisma.brand.findFirstOrThrow({ where: { name: "Phúc Lộc" } });
+    await page.goto(`/?q=ak00&brand=${brand.id}`);
+    await open.click();
+    await expect(option).toBeChecked();
+    await page.keyboard.press("Escape");
     await expect(page.getByTestId("empty-state")).toBeVisible();
     await page.getByRole("button", { name: /^Bỏ lọc Nhãn hàng: Phúc Lộc/ }).click();
     await expect(scope(page)).toContainText("99 SP");

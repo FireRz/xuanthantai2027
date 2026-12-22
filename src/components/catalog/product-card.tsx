@@ -67,8 +67,8 @@ export function ProductCard({
               </div>
               {/* Thẻ hẹp (2 cột điện thoại): "Còn thiếu" xuống dòng riêng thay vì tràn khỏi thẻ. */}
               <div className="mt-1.5 flex flex-wrap items-baseline justify-between gap-x-2 text-[13px] tabular-nums">
-                <span className="whitespace-nowrap">
-                  Về{" "}
+                <span className="flex flex-wrap gap-x-1">
+                  Về/BPH{" "}
                   <b className="text-navy font-semibold">
                     {formatInt(m.received)}/{formatInt(m.ordered)}
                   </b>{" "}

@@ -53,14 +53,12 @@ export async function CatalogSection({ params }: { params: CatalogParams }) {
           </Link>
         </div>
       )}
-      <div className="mb-4 space-y-1">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <p data-testid="scope-label" role="status" className="text-ink-muted text-[15px]">
-            <b className="text-ink font-semibold">{scopeLabel}</b> · {formatInt(total)} SP
-          </p>
-          {!params.photo && <ExportButton params={params} />}
-        </div>
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <p data-testid="scope-label" role="status" className="sr-only">
+          <b className="text-ink font-semibold">{scopeLabel}</b> · {formatInt(total)} SP
+        </p>
         <DataDate />
+        {!params.photo && <ExportButton params={params} />}
       </div>
 
       {total === 0 ? (
@@ -135,7 +133,7 @@ function EmptyState({
           : canClear
             ? "Hãy thử bỏ bớt điều kiện lọc."
             : "Danh mục hiện chưa có sản phẩm nào."}
-        {storeOnly && ' Bật "Xem tất cả SP" để xem cả sản phẩm chưa đặt.'}
+        {storeOnly && ' Bật "Xem tất cả SP" để xem cả sản phẩm chưa BPH.'}
       </p>
       {canClear && (
         <Link

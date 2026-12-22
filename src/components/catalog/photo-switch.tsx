@@ -67,7 +67,7 @@ export function PhotoSwitch() {
       >
         <b className="text-navy font-semibold">Chỉ xem hình</b>
         <br />
-        Ẩn số đặt, về, bán, tồn — chỉ giữ hình và thông tin sản phẩm.
+        Ẩn số BPH, về, bán, tồn — chỉ giữ hình và thông tin sản phẩm.
       </div>
     </div>
   );

@@ -44,7 +44,7 @@ export function RateBar({
 
 const TILES = [
   { key: "products", label: "Số mã" },
-  { key: "ordered", label: "Đặt" },
+  { key: "ordered", label: "BPH" },
   { key: "received", label: "Về" },
   { key: "shortage", label: "Thiếu" },
   { key: "sold", label: "Bán" },
@@ -81,7 +81,7 @@ export function SummaryTiles({ summary }: { summary: AnalyticsSummary }) {
         <RateTile
           testId="received-rate"
           label="% hàng về"
-          hint="Về / Đặt"
+          hint="Về / BPH"
           rate={summary.receivedRate}
           tone="navy"
         />

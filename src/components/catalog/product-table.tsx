@@ -32,7 +32,7 @@ export function ProductTable({
     >
       <table
         className={cn(
-          "w-full border-collapse text-[14px] md:text-[15px] lg:min-w-0 lg:text-[14px]",
+          "metric-grid product-metrics w-full border-collapse text-[14px] md:text-[15px] lg:min-w-0 lg:text-[14px]",
           photo ? "min-w-[560px]" : "min-w-[820px]",
         )}
       >
@@ -65,7 +65,7 @@ export function ProductTable({
             {!photo && (
               <>
                 <th scope="col" className={`${th} ${num}`}>
-                  Đặt
+                  BPH
                 </th>
                 <th scope="col" className={`${th} ${num}`}>
                   Về

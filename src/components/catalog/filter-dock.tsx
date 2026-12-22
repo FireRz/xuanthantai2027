@@ -217,7 +217,7 @@ function FilterSidebar({
           <button
             type="button"
             onClick={onClear}
-            className="press text-brand focus-visible:outline-brand min-h-8 shrink-0 rounded-full px-2 text-sm font-semibold underline-offset-2 hover:underline focus-visible:outline-2"
+            className="press text-brand focus-visible:outline-brand min-h-11 shrink-0 rounded-full px-2 text-sm font-semibold underline-offset-2 hover:underline focus-visible:outline-2 md:min-h-9"
           >
             Xóa lọc
           </button>

@@ -112,7 +112,7 @@ export default async function AnalyticsPage({
   const region = facets.scope === "region" ? params.kv : null;
   // Công tắc + nhãn phạm vi: cửa hàng hoặc khu vực đang chọn có thật và đang hiện.
   const scopeStore = facets.scope !== "total";
-  const suffix = params.all ? " · tất cả SP" : " · SP có đặt";
+  const suffix = params.all ? " · tất cả SP" : " · SP có BPH";
   const scope = storeFacet
     ? `Cửa hàng ${storeFacet.id}${suffix}`
     : region

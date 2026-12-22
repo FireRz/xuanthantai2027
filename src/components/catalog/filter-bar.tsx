@@ -104,7 +104,7 @@ export function FilterBar({
       </div>
 
       <TypeChips
-        options={facets.typ}
+        options={shown(facets.typ, state.typ)}
         total={facets.typTotal}
         selected={state.typ}
         onToggle={(id) => go({ typ: toggleId(state.typ, id) })}
@@ -169,13 +169,14 @@ function TypeChips({
   onAll: () => void;
 }) {
   if (options.length === 0) return null;
-  const chip = (active: boolean, dim: boolean) =>
+  const chip = (active: boolean) =>
     cn(
-      "press focus-visible:outline-brand inline-flex min-h-8 shrink-0 items-center gap-1.5 rounded-full border px-4 whitespace-nowrap focus-visible:outline-2",
-      active ? "bg-brand border-brand text-white" : "border-line bg-white",
-      dim && !active && "opacity-55",
+      "press focus-visible:outline-brand inline-flex min-h-9 text-sm shrink-0 items-center gap-1.5 rounded-full border px-4 whitespace-nowrap focus-visible:outline-2",
+      active
+        ? "bg-brand border-brand text-white"
+        : "border-line bg-white hover:border-brand hover:bg-cream",
     );
-  const label = (active: boolean) => (active ? "font-bold" : "text-navy font-bold");
+  const label = (active: boolean) => (active ? "font-bold" : "text-navy font-medium");
   const count = (active: boolean) =>
     cn("tabular-nums", active ? "text-white/90" : "text-ink-muted");
   return (
@@ -190,7 +191,7 @@ function TypeChips({
         aria-pressed={selected.length === 0}
         onClick={onAll}
         data-testid="type-chip-all"
-        className={chip(selected.length === 0, false)}
+        className={chip(selected.length === 0)}
       >
         <span className={label(selected.length === 0)}>Tất cả</span>
         <span className={count(selected.length === 0)}>({formatInt(total)})</span>
@@ -204,7 +205,7 @@ function TypeChips({
             aria-pressed={active}
             onClick={() => onToggle(o.id)}
             data-testid="type-chip"
-            className={chip(active, o.count === 0)}
+            className={chip(active)}
           >
             <span className={label(active)}>{o.name}</span>
             <span className={count(active)}>({formatInt(o.count)})</span>
@@ -273,10 +274,10 @@ function FilterSheet({
         {extra}
         {SHEET_GROUPS.map(({ key, label }) => {
           const all = facets[key];
-          const list = shown(all);
+          const list = shown(all, state[key]);
           return (
             <fieldset key={key} className="space-y-2">
-              <legend className="text-ink-muted mb-1 text-sm font-semibold">{label}</legend>
+              <legend className="text-navy mb-1 text-sm font-semibold">{label}</legend>
               <div className="flex flex-wrap gap-2">
                 {list.length === 0 && (
                   <p className="text-ink-muted text-sm">Không có lựa chọn phù hợp</p>
@@ -296,7 +297,7 @@ function FilterSheet({
         })}
         {onSort && (
           <fieldset className="space-y-2">
-            <legend className="text-ink-muted mb-1 text-sm font-semibold">Sắp xếp</legend>
+            <legend className="text-navy mb-1 text-sm font-semibold">Sắp xếp</legend>
             <div className="flex flex-wrap gap-2">
               {visibleSorts(state.photo).map((sort) => (
                 <SheetChip
@@ -352,14 +353,20 @@ function SheetChip({
       data-testid="sheet-chip"
       className={cn(
         "press focus-visible:outline-brand inline-flex min-h-11 items-center gap-1.5 rounded-full border px-4 font-medium focus-visible:outline-2",
-        selected ? "bg-brand border-brand text-white" : "border-line text-ink bg-white",
-        count === 0 && !selected && "opacity-55",
+        selected
+          ? "bg-brand border-brand text-white"
+          : "border-line text-ink hover:border-brand bg-white",
       )}
     >
       {selected && <Check className="size-4" aria-hidden />}
       {label}
       {count !== undefined && (
-        <span className={cn("text-sm tabular-nums", selected ? "text-white/85" : "text-ink-muted")}>
+        <span
+          className={cn(
+            "rounded-full px-2 py-0.5 text-xs tabular-nums",
+            selected ? "bg-white/15 text-white" : "bg-cream text-ink-muted",
+          )}
+        >
           {formatInt(count)}
         </span>
       )}

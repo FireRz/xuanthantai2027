@@ -114,7 +114,7 @@ export function StoreBar({
             enabled={showPhotoSwitch && !params.photo && !params.store}
             className="top-full left-0 mt-2.5"
           >
-            Để xem số đặt, về và còn thiếu của riêng cửa hàng mình.
+            Để xem số BPH, về và còn thiếu của riêng cửa hàng mình.
           </CoachHint>
           <Store className="text-brand size-5 shrink-0" aria-hidden />
           <span className="hidden font-semibold whitespace-nowrap lg:inline">Cửa hàng của bạn</span>

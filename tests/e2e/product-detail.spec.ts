@@ -128,7 +128,7 @@ test("bảng cửa hàng: xếp hai chiều, tìm và lọc, giữ tổng và đ
   const rows = table.getByTestId("store-qty-row");
   await expect(rows.first()).toBeVisible();
   const total = await table.getByTestId("store-qty-total").innerText();
-  const header = table.getByRole("columnheader", { name: "Đặt", exact: true });
+  const header = table.getByRole("columnheader", { name: "BPH", exact: true });
   const ordered = () =>
     rows.evaluateAll((rs) => rs.map((r) => Number(r.children[1].textContent?.replace(/\./g, ""))));
   const initial = await ordered();

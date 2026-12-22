@@ -38,7 +38,7 @@ test.describe("T11.2 GET /api/export", () => {
       "BST",
       "Tuổi vàng",
       "Giá (₫)",
-      "SL đặt",
+      "BPH",
       "SL đã về",
       "Còn thiếu",
       "Tỷ lệ về",
