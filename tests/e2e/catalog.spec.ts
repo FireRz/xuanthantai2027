@@ -9,6 +9,50 @@ const noHorizontalScroll = (page: Page) =>
 
 test.afterAll(() => prisma.$disconnect());
 
+test("Bảng sản phẩm căn thẳng giá, đều cột số và đủ chỗ cho trạng thái", async ({
+  page,
+  isMobile,
+}) => {
+  await page.goto("/?view=list");
+  const table = page.getByTestId("product-table").locator("table");
+  await expect(table.getByRole("columnheader", { name: "Giá (₫)", exact: true })).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  for (const width of isMobile ? [375] : [768, 1280, 1440]) {
+    await page.setViewportSize({ width, height: 850 });
+    const layout = await table.evaluate((el: HTMLTableElement) => {
+      const headers = [...el.tHead!.rows[0].cells];
+      const rows = [...el.tBodies[0].rows];
+      const prices = rows.map((row) => row.cells[7]);
+      const edges = prices
+        .filter((cell) => cell.innerText !== "—")
+        .map((cell) => {
+          const range = document.createRange();
+          range.selectNodeContents(cell);
+          return range.getBoundingClientRect().right;
+        });
+      return {
+        widths: headers.slice(8, -1).map((cell) => cell.offsetWidth),
+        aligned: headers.slice(7, -1).every((cell) => getComputedStyle(cell).textAlign === "right"),
+        prices: prices.map((cell) => cell.innerText),
+        edges,
+        clipped: rows.some(
+          (row) =>
+            row.querySelector("[data-status]")!.getBoundingClientRect().right >
+            row.lastElementChild!.getBoundingClientRect().right,
+        ),
+      };
+    });
+    expect(layout.widths).toHaveLength(7);
+    expect(new Set(layout.widths).size).toBe(1);
+    expect(layout.aligned).toBe(true);
+    expect(layout.prices.every((price) => /^(?:[\d.]+|—)$/.test(price))).toBe(true);
+    expect(layout.edges.length).toBeGreaterThan(1);
+    expect(new Set(layout.edges).size).toBe(1);
+    expect(layout.clipped).toBe(false);
+    expect(await noHorizontalScroll(page)).toBe(true);
+  }
+});
+
 test("Vùng chạm đổi chế độ và sắp xếp cao ít nhất 44 px", async ({ page }) => {
   await page.goto("/");
   for (const control of [
