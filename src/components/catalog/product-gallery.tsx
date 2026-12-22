@@ -3,7 +3,6 @@
 import { useState } from "react";
 import { cn } from "@/lib/utils";
 import type { ProductDetail } from "@/server/services/product-detail";
-import { HERO } from "./hero-transition";
 import { ImageZoom } from "./image-zoom";
 import { ProductImage } from "./product-image";
 
@@ -27,8 +26,7 @@ export function ProductGallery({
     <div className="min-w-0">
       {/* Điện thoại: ảnh tối đa 30% chiều cao màn hình để số liệu hiện ngay màn đầu; chế độ hình thì ảnh là nội dung chính nên không giới hạn. */}
       <ImageZoom src={current} alt={alt} className={cn("md:max-w-none", !photo && "max-w-[30vh]")}>
-        {/* Đích / nguồn của ảnh thẻ bay vào-ra popup (View Transitions). */}
-        <div data-hero style={{ viewTransitionName: HERO }}>
+        <div data-testid="gallery-main">
           <ProductImage
             thumbUrl={current}
             alt={alt}

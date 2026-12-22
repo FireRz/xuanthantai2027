@@ -248,10 +248,6 @@
 [data-outgoing] {
   animation: swipe-exit var(--swipe-exit) var(--swipe-ease) forwards;
 }
-/* Nếu đóng giữa lúc lướt, chỉ ảnh mới được bay về thẻ sản phẩm. */
-[data-outgoing] [data-hero] {
-  view-transition-name: none !important;
-}
 [data-motion^="enter-"] {
   animation: swipe-enter var(--swipe-enter) var(--swipe-ease) both;
 }
@@ -351,28 +347,30 @@
   }
 }
 
-/* Ảnh thẻ bay vào / ra popup (View Transitions — hero-transition.ts). */
-::view-transition-group(product-hero) {
-  animation-duration: 380ms; /* HERO_MS */
-  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
-}
-/* Ảnh bay giữ bo góc như rounded-xl. */
-::view-transition-image-pair(product-hero) {
-  overflow: clip;
-  border-radius: var(--radius-xl, 0.75rem);
-}
-::view-transition-old(root),
-::view-transition-new(root) {
-  animation-duration: 250ms;
-}
-/* Đang bay: popup không chạy hiệu ứng mở riêng (phóng to + mờ dần) chồng lên. */
-[data-hero-morph] [data-testid="product-dialog"] {
-  animation: none;
-}
-@media (prefers-reduced-motion: reduce) {
-  ::view-transition-group(*),
-  ::view-transition-old(*),
-  ::view-transition-new(*) {
-    animation: none;
+/* Mở và đóng cả khung, ảnh luôn nằm yên bên trong. */
+@media (prefers-reduced-motion: no-preference) {
+  .product-dialog[open] {
+    transition:
+      opacity 200ms cubic-bezier(0.25, 0.8, 0.25, 1),
+      transform 200ms cubic-bezier(0.25, 0.8, 0.25, 1);
+  }
+  .product-dialog[open]::backdrop {
+    transition: opacity 200ms ease-out;
+  }
+  .product-dialog[data-closing] {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  .product-dialog[data-closing]::backdrop {
+    opacity: 0;
+  }
+  @starting-style {
+    .product-dialog[open] {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+    .product-dialog[open]::backdrop {
+      opacity: 0;
+    }
   }
 }

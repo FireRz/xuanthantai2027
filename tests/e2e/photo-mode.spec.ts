@@ -362,8 +362,7 @@ test.describe("chuyển SP trước/sau trong popup", () => {
     const prev = (await prevButton(page).boundingBox())!;
     expect(next.x).toBeGreaterThanOrEqual(card.x + card.width);
     expect(prev.x + prev.width).toBeLessThanOrEqual(card.x);
-    // Bấm vùng nền cạnh nút vẫn đóng popup (đợi ảnh bay xong: lúc đang bay cú bấm không tới trang).
-    await expect(page.locator("html")).not.toHaveAttribute("data-hero-morph");
+    // Bấm vùng nền cạnh nút vẫn đóng popup.
     await page.mouse.click(next.x + next.width / 2, card.y + card.height - 10);
     await expect(page.getByTestId("product-dialog")).toHaveCount(0);
   });
@@ -527,8 +526,7 @@ test.describe("chuyển SP trước/sau trong popup", () => {
       );
       await cards(page).first().click();
       await expect(detail(page)).toHaveAttribute("data-sku", first);
-      await expect(page.locator("html")).not.toHaveAttribute("data-hero-morph");
-      const real = (await detail(page).locator("[data-hero]").boundingBox())!;
+      const real = (await detail(page).locator("[data-testid=gallery-main]").boundingBox())!;
       await nextButton(page).click();
       await expect(peek(page)).toBeVisible();
       const ghost = (await peek(page).locator(":scope > *").first().boundingBox())!;
@@ -559,7 +557,6 @@ test.describe("chuyển SP trước/sau trong popup", () => {
       );
       await cards(page).first().click();
       await expect(detail(page)).toHaveAttribute("data-sku", first);
-      await expect(page.locator("html")).not.toHaveAttribute("data-hero-morph");
       await nextButton(page).click();
       await expect(content(page)).toHaveAttribute("data-motion", /./); // lần chuyển đã bắt đầu
       await page.keyboard.press("Escape");

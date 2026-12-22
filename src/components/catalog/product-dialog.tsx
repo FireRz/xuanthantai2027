@@ -2,10 +2,8 @@
 
 import { X } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
-import { cn } from "@/lib/utils";
+import { useEffect, useRef } from "react";
 import { useCatalogNav } from "./catalog-nav";
-import { isMorphing, morphClose } from "./hero-transition";
 import { SWIPE_STYLE } from "./swipe-motion";
 import { popupTrail } from "./product-link";
 
@@ -17,11 +15,13 @@ import { popupTrail } from "./product-link";
  */
 export function ProductDialog({
   title,
+  loading = false,
   prev,
   next,
   children,
 }: {
   title: string;
+  loading?: boolean;
   /** Máy tính: nút Sản phẩm trước/sau đặt hai bên ngoài khung popup (trên nền mờ). */
   prev?: React.ReactNode;
   next?: React.ReactNode;
@@ -30,9 +30,6 @@ export function ProductDialog({
   const ref = useRef<HTMLDialogElement>(null);
   const router = useRouter();
   const { state, hrefFor } = useCatalogNav();
-  // Mở bằng ảnh bay (View Transitions) thì bỏ hiệu ứng mở riêng: nếu chỉ tắt bằng CSS trong lúc bay,
-  // hiệu ứng sẽ chạy lại từ đầu ngay khi bay xong.
-  const [plain] = useState(isMorphing);
 
   useEffect(() => {
     const dialog = ref.current;
@@ -47,18 +44,21 @@ export function ProductDialog({
     };
   }, []);
 
-  function close() {
-    // SP đang xem (đã lướt sang SP khác thì là SP đó) → ảnh bay về đúng thẻ của nó nếu thẻ đang hiện.
-    const sku =
-      ref.current?.querySelector("[data-testid=product-detail]")?.getAttribute("data-sku") ?? "";
-    morphClose(sku, () => {
-      if (popupTrail.openedInApp) {
-        popupTrail.openedInApp = false;
-        router.back();
-      } else {
-        router.replace(hrefFor({ ...state, sp: null }), { scroll: false });
-      }
-    });
+  async function close() {
+    const dialog = ref.current;
+    if (!dialog || dialog.hasAttribute("data-closing")) return;
+    dialog.setAttribute("data-closing", "");
+    // Chỉ đợi khung popup, không đợi ảnh, hiệu ứng lướt hay khung chờ bên trong.
+    if (!loading) {
+      await Promise.allSettled(dialog.getAnimations().map((animation) => animation.finished));
+    }
+    if (!dialog.isConnected) return;
+    if (popupTrail.openedInApp) {
+      popupTrail.openedInApp = false;
+      router.back();
+    } else {
+      router.replace(hrefFor({ ...state, sp: null }), { scroll: false });
+    }
   }
 
   return (
@@ -77,10 +77,8 @@ export function ProductDialog({
         if (t === e.currentTarget || t.hasAttribute("data-dialog-gutter")) close();
       }}
       // Thẻ dialog trong suốt; khung trắng là phần tử con, hai bên (máy tính) là nút chuyển SP.
-      className={cn(
-        !plain && "animate-in fade-in zoom-in-95 max-md:slide-in-from-bottom-10 duration-200",
-        "text-ink m-auto h-auto max-h-[92vh] max-w-[100vw] overflow-visible bg-transparent p-0 backdrop:bg-[rgba(43,26,18,.55)] motion-reduce:animate-none max-md:m-0 max-md:h-dvh max-md:max-h-none max-md:w-dvw md:open:flex",
-      )}
+      aria-busy={loading}
+      className="product-dialog text-ink m-auto h-auto max-h-[92vh] max-w-[100vw] overflow-visible bg-transparent p-0 backdrop:bg-[rgba(43,26,18,.55)] max-md:m-0 max-md:h-dvh max-md:max-h-none max-md:w-dvw md:open:flex"
     >
       <div
         data-dialog-gutter

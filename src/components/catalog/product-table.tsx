@@ -102,8 +102,7 @@ export function ProductTable({
                 className="border-line hover:bg-gold-soft/60 cursor-pointer border-t"
               >
                 <td className="px-3 py-2 lg:px-2">
-                  {/* Khung ảnh của dòng: nguồn / đích của ảnh bay vào-ra popup. */}
-                  <div data-hero-src data-sku={item.sku} className="size-12">
+                  <div className="size-12">
                     <ProductImage
                       thumbUrl={item.thumbUrl}
                       alt={item.name ?? item.sku}

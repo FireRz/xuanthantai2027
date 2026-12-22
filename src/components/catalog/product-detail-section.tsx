@@ -34,7 +34,7 @@ export async function ProductDetailSection({
 
 export function ProductDetailFallback() {
   return (
-    <ProductDialog title="Đang tải…">
+    <ProductDialog title="Đang tải…" loading>
       <div
         role="status"
         className="grid gap-4 p-4 md:grid-cols-[300px_1fr] md:gap-6 md:px-6 md:py-5"
