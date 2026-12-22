@@ -103,13 +103,13 @@ test.describe("T04.5 FilterBar — máy tính", () => {
 
     await page.getByTestId("clear-filters").click();
     await pick(page, "Nhãn hàng", "An Khang");
+    await pick(page, "Nhãn hàng", "Phúc Lộc");
     await page.getByRole("button", { name: /^Dòng hàng/ }).click();
     await page.getByRole("group", { name: "Dòng hàng" }).getByRole("checkbox").first().check();
     await expect(page).toHaveURL(/line=/);
     await page.keyboard.press("Escape");
-    // Bỏ nhãn An Khang, chọn Phúc Lộc → dòng của An Khang bị bỏ khỏi URL
+    // Phúc Lộc đang chọn nên vẫn giữ được khi dòng An Khang làm số kết quả về 0.
     await pick(page, "Nhãn hàng", "An Khang");
-    await pick(page, "Nhãn hàng", "Phúc Lộc");
     await expect(page).not.toHaveURL(/line=/);
     await expect(page).toHaveURL(/brand=/);
   });

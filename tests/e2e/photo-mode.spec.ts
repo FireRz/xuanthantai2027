@@ -38,7 +38,7 @@ test.describe("chế độ Chỉ xem hình", () => {
     await page.goto("/");
     const hint = page.getByTestId("photo-hint");
     await expect(hint).toBeVisible();
-    await expect(hint).toContainText("Ẩn số đặt, về, bán, tồn");
+    await expect(hint).toContainText("Ẩn số BPH, về, bán, tồn");
     expect(await noHorizontalScroll(page)).toBe(true);
     // Bong bóng không nhận chuột: bấm công tắc được ngay.
     await photoToggle(page).click();

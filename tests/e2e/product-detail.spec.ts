@@ -80,8 +80,8 @@ test.describe("T05.4 bảng số lượng theo cửa hàng", () => {
 
     const totalCells = await page.getByTestId("store-qty-total").locator("td").allInnerTexts();
     const [ordered, received, shortage] = totalCells.map((t) => t.trim());
-    // Thẻ hiển thị "Về X/Y" (X = về, Y = đặt) và "Còn thiếu N" khi N > 0.
-    expect(cardText.replace(/\s+/g, " ")).toContain(`Về ${received}/${ordered}`);
+    // Thẻ hiển thị "Về/BPH X/Y" và "Còn thiếu N" khi N > 0.
+    expect(cardText.replace(/\s+/g, " ")).toContain(`Về/BPH ${received}/${ordered}`);
     if (shortage !== "0") expect(cardText).toContain(`Còn thiếu ${shortage}`);
 
     // Tổng = cộng các dòng cửa hàng
