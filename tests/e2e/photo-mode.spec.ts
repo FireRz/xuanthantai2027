@@ -119,7 +119,8 @@ test.describe("chế độ Chỉ xem hình", () => {
     await page.goto("/", { waitUntil: "commit" });
     await expect(page.getByTestId("photo-hint")).toBeVisible({ timeout: 25_000 });
     await expect(cards(page).first()).toBeVisible();
-    await photoToggle(page).evaluate((el) => el.scrollIntoView({ block: "center" }));
+    // Banner Tết thấp hơn nửa màn hình máy tính bảng, căn giữa có thể không cuộn.
+    await page.evaluate(() => window.scrollTo({ top: 80, behavior: "instant" }));
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
     await expect(page.getByTestId("photo-hint")).toBeVisible();
     await expectHintFits(page, 768);
