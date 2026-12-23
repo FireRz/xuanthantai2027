@@ -104,7 +104,7 @@ describe("T04.3 — listProducts: lọc nhiều lựa chọn", () => {
     ]);
   });
 
-  it("AC5: chọn cửa hàng + bộ lọc — mặc định SP có đặt > 0, all=1 hiện mọi SP trong bộ lọc", async () => {
+  it("AC5: chọn cửa hàng + bộ lọc — mặc định SP có số liệu dương, all=1 hiện mọi SP trong bộ lọc", async () => {
     const fx = await fixture();
     const [s1] = fx.stores;
     for (const sku of ["P001", "P020"]) {

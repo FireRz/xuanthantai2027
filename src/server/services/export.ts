@@ -15,7 +15,7 @@ export interface ViewerExport {
  * công tắc "Xem tất cả SP" như đang xem trên trang danh mục — dùng lại `listProducts`, không phân trang.
  */
 export async function viewerList(
-  params: Pick<CatalogParams, "store" | "all" | "q"> &
+  params: Pick<CatalogParams, "store" | "all" | "q" | "showSales"> &
     Partial<
       Pick<CatalogParams, "brand" | "line" | "col" | "mat" | "typ" | "pr" | "sort" | "kv" | "dip">
     >,

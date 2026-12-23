@@ -33,7 +33,7 @@ describe("T03.1 — catalog.listProducts", () => {
     expect(r.items[0].metrics).toEqual({ ordered: 10, received: 10, shortage: 0, rate: 1 });
   });
 
-  it("chọn cửa hàng → số của cửa hàng đó; mặc định chỉ SP có đặt > 0, all=1 hiện tất cả", async () => {
+  it("chọn cửa hàng → số của cửa hàng đó; mặc định chỉ SP có số liệu dương, all=1 hiện tất cả", async () => {
     const { brand, line } = await makeBrandTree();
     for (const sku of ["NTT001", "NTT002", "NTT003"])
       await createProduct({ sku, brandId: brand.id, productLineId: line.id });

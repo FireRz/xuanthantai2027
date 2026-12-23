@@ -6,11 +6,17 @@ import { visibleProductSql } from "@/server/repositories/visibility";
 /** Các bộ lọc nhiều lựa chọn (B2). Cửa hàng chọn một nên xử lý riêng. */
 export type GroupFilter = "brand" | "line" | "col" | "mat" | "typ" | "pr";
 
-export type FilterInput = Pick<CatalogParams, "q"> &
+export type FilterInput = Pick<CatalogParams, "q" | "showSales"> &
   Partial<Pick<CatalogParams, "brand" | "line" | "col" | "mat" | "typ" | "pr" | "dip">>;
 
 /** Phạm vi số liệu: một cửa hàng (`id`) hoặc một khu vực (tổng các cửa hàng đang hiện trong khu vực). */
 export type ScopeStore = { id: string } | { region: string };
+
+/** Chỉ xét chỉ tiêu người xem được phép thấy, sau khi cộng theo phạm vi. */
+export function hasActivitySql(showSales = true) {
+  return Prisma.sql`(q.qty_ordered > 0 OR q.qty_received > 0 OR q.qty_stock > 0
+    ${showSales ? Prisma.sql`OR q.qty_sold > 0` : Prisma.empty})`;
+}
 
 function likeEscape(s: string) {
   return s.replace(/[\\%_]/g, (c) => `\\${c}`);
@@ -51,7 +57,7 @@ export function buildWhere(
   const where = [visibleProductSql, Prisma.sql`p.occasion = ${f.dip ?? "THAN_TAI"}::occasion`];
 
   if (opts.store && !opts.all && opts.omit !== "store") {
-    where.push(Prisma.sql`COALESCE(q.qty_ordered, 0) > 0`);
+    where.push(hasActivitySql(f.showSales));
   }
   if (f.q) where.push(Prisma.sql`p.sku ILIKE ${"%" + likeEscape(f.q) + "%"}`);
 

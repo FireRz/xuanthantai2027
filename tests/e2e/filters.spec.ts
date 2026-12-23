@@ -308,14 +308,23 @@ test.describe("T04.8 công tắc 'Xem tất cả SP'", () => {
   }) => {
     const store = await prisma.store.findUniqueOrThrow({ where: { code: "CH001" } });
     const ordered = await prisma.storeProductQty.count({
-      where: { storeId: store.id, qtyOrdered: { gt: 0 }, product: { active: true } },
+      where: {
+        storeId: store.id,
+        OR: [
+          { qtyOrdered: { gt: 0 } },
+          { qtyReceived: { gt: 0 } },
+          { qtyStock: { gt: 0 } },
+          { qtySold: { gt: 0 } },
+        ],
+        product: { active: true },
+      },
     });
     const fmt = (n: number) => new Intl.NumberFormat("vi-VN").format(n);
 
     await page.goto("/?store=CH001");
     await expect(scope(page)).toContainText(`${fmt(ordered)} SP`);
     const status = page.getByTestId("data-date").locator("[aria-live=polite]");
-    await expect(status).toHaveText("Chỉ đang xem sản phẩm có BPH > 0");
+    await expect(status).toHaveText("Chỉ SP có BPH, đã về, còn tồn hoặc đã bán");
     expect(
       await status.evaluate((el) => el.clientHeight <= parseFloat(getComputedStyle(el).lineHeight)),
     ).toBe(true);
@@ -326,7 +335,7 @@ test.describe("T04.8 công tắc 'Xem tất cả SP'", () => {
     await expect(scope(page)).toContainText("3.000 SP");
     await toggle.uncheck();
     await expect(page).not.toHaveURL(/all=1/);
-    await expect(status).toHaveText("Chỉ đang xem sản phẩm có BPH > 0");
+    await expect(status).toHaveText("Chỉ SP có BPH, đã về, còn tồn hoặc đã bán");
     await expect(scope(page)).toContainText(`${fmt(ordered)} SP`);
   });
 

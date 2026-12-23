@@ -52,7 +52,7 @@ export async function perfScenarios(prisma: PrismaClient): Promise<Scenario[]> {
     });
   }
   out.push({
-    name: "danh sách cửa hàng (chỉ SP đặt > 0)",
+    name: "danh sách cửa hàng (chỉ SP có số liệu dương)",
     run: (a) => a.listProducts({ ...none, store: s1, limit: 24 }),
   });
   out.push({
@@ -73,7 +73,7 @@ export async function perfScenarios(prisma: PrismaClient): Promise<Scenario[]> {
     run: (a) => a.getFacetCounts({ ...none, store: s1, all: true, ...filters }),
   });
   out.push({
-    name: "đếm lựa chọn: chọn cửa hàng (chỉ SP đặt > 0)",
+    name: "đếm lựa chọn: chọn cửa hàng (chỉ SP có số liệu dương)",
     run: (a) => a.getFacetCounts({ ...none, store: s1, brand: filters.brand }),
   });
   return out;

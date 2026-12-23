@@ -128,7 +128,7 @@ function EmptyState({
           : canClear
             ? "Hãy thử bỏ bớt điều kiện lọc."
             : "Danh mục hiện chưa có sản phẩm nào."}
-        {storeOnly && ' Bật "Xem tất cả SP" để xem cả sản phẩm chưa BPH.'}
+        {storeOnly && ' Bật "Xem tất cả SP" để xem cả sản phẩm chưa có số liệu trong phạm vi này.'}
       </p>
       {canClear && (
         <Link

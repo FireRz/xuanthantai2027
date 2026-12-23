@@ -83,7 +83,7 @@ describe("T11.1 — export.viewerList", () => {
     expect(ex.items.map((i) => i.sku)).toEqual(list.items.map((i) => i.sku));
   });
 
-  it("phạm vi cửa hàng: số liệu của cửa hàng, mặc định chỉ SP đặt > 0; all=1 hiện tất cả", async () => {
+  it("phạm vi cửa hàng: số liệu của cửa hàng, mặc định chỉ SP có số liệu dương; all=1 hiện tất cả", async () => {
     const fx = await fixture();
     const [s1, s2] = fx.stores;
     const [a, b] = await prisma.product.findMany({ orderBy: { sku: "asc" }, take: 2 });

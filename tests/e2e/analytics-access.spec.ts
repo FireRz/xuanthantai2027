@@ -138,13 +138,32 @@ test("Công tắc ẩn Bán ở máy chủ, giữ Tồn và quyền quản trị
     expect(sheet.getRow(5).values).not.toContain("% Bán");
     expect(sheet.columnCount).toBe(13);
     expect(sheet.getRow(6).values).not.toContain(sold);
+    await prisma.storeProductQty.update({
+      where,
+      data: { qtyOrdered: 0, qtyReceived: 0, qtyStock: 0 },
+    });
+    const scoped = "/?q=AK0001&store=" + row.store.code;
+    await viewer.goto(scoped + "&showSales=true");
+    await expect(viewer.getByTestId("scope-label")).toContainText("0 SP");
+    await expect(viewer.getByTestId("data-date")).not.toContainText("đã bán");
+    expect((await (await viewer.request.get(url)).json()).neighbors).toBeNull();
+    await viewer.goto(scoped + "&all=1");
+    await expect(viewer.getByTestId("product-card")).toHaveCount(1);
     await toggle.click();
     await expect(toggle).toBeChecked();
+    await viewer.goto(scoped);
+    await expect(viewer.getByTestId("product-card")).toHaveCount(1);
     expect((await (await viewer.request.get(url)).json()).detail.scope.sold).toBe(sold);
   } finally {
     await prisma.storeProductQty.update({
       where,
-      data: { qtySold: row.qtySold, updatedAt: row.updatedAt },
+      data: {
+        qtySold: row.qtySold,
+        qtyOrdered: row.qtyOrdered,
+        qtyReceived: row.qtyReceived,
+        qtyStock: row.qtyStock,
+        updatedAt: row.updatedAt,
+      },
     });
     if (old)
       await prisma.appSetting.upsert({ where: { key }, create: old, update: { value: old.value } });

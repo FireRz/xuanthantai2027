@@ -5,13 +5,13 @@ import type { GroupDim } from "@/lib/analytics-params";
 import type { CatalogParams } from "@/lib/catalog-params";
 import type { StockStatus } from "@/lib/status";
 import { prisma } from "@/server/db";
-import { storeInRegionSql } from "./catalog-filter";
+import { hasActivitySql, storeInRegionSql } from "./catalog-filter";
 import { catalogFromSql, findScope } from "./catalog";
 
 /** Bộ lọc và phạm vi cửa hàng giống danh mục (không sắp xếp, phân trang). */
 export type AnalyticsParams = Pick<
   CatalogParams,
-  "brand" | "line" | "col" | "mat" | "typ" | "pr" | "store" | "all" | "q"
+  "brand" | "line" | "col" | "mat" | "typ" | "pr" | "store" | "all" | "q" | "showSales"
 > &
   Partial<Pick<CatalogParams, "kv" | "dip">>;
 
@@ -185,8 +185,8 @@ export async function getGroupBreakdown(
 
   let rows: GroupSqlRow[];
   if (dim === "store" || dim === "kv") {
-    // Mỗi cặp (SP trong tập, cửa hàng đang hiện) có dòng SL. Số mã chỉ đếm cặp có đặt > 0;
-    // cửa hàng có cặp nhưng toàn đặt = 0 vẫn có dòng (Số mã 0) để tổng Về/Bán/Tồn khớp số tổng.
+    // Mỗi cặp (SP trong tập, cửa hàng đang hiện) có dòng SL. Số mã theo cùng điều kiện với danh mục.
+    // Cửa hàng có cặp nhưng toàn số 0 vẫn có dòng để tổng Về/Bán/Tồn khớp số tổng.
     // Cửa hàng không có cặp nào trong tập thì không có dòng.
     const onlyStore = !store
       ? Prisma.empty
@@ -197,7 +197,7 @@ export async function getGroupBreakdown(
       rows = await prisma.$queryRaw<GroupSqlRow[]>`
         WITH s AS (SELECT p.id ${from})
         SELECT st.code AS id, st.name, NULL::text AS brand_name,
-          (COUNT(*) FILTER (WHERE q.qty_ordered > 0))::bigint AS products,
+          (COUNT(*) FILTER (WHERE ${hasActivitySql(params.showSales)}))::bigint AS products,
           COALESCE(SUM(q.qty_ordered), 0)::bigint AS ordered,
           COALESCE(SUM(q.qty_received), 0)::bigint AS received,
           COALESCE(SUM(GREATEST(q.qty_ordered - q.qty_received, 0)), 0)::bigint AS shortage,
@@ -216,20 +216,20 @@ export async function getGroupBreakdown(
         WITH s AS (SELECT p.id ${from}),
         pk AS (
           SELECT lower(NULLIF(btrim(st.region), '')) AS rk, MIN(NULLIF(btrim(st.region), '')) AS region,
-            SUM(q.qty_ordered) AS o, SUM(q.qty_received) AS r, SUM(q.qty_sold) AS so, SUM(q.qty_stock) AS sk
+            SUM(q.qty_ordered) AS qty_ordered, SUM(q.qty_received) AS qty_received, SUM(q.qty_sold) AS qty_sold, SUM(q.qty_stock) AS qty_stock
           FROM s
           JOIN store_product_qty q ON q.product_id = s.id
           JOIN store st ON st.id = q.store_id AND st.active ${onlyStore}
           GROUP BY s.id, 1
         )
         SELECT MIN(region) AS id, COALESCE(MIN(region), '') AS name, NULL::text AS brand_name,
-          (COUNT(*) FILTER (WHERE o > 0))::bigint AS products,
-          COALESCE(SUM(o), 0)::bigint AS ordered,
-          COALESCE(SUM(r), 0)::bigint AS received,
-          COALESCE(SUM(GREATEST(o - r, 0)), 0)::bigint AS shortage,
-          COALESCE(SUM(so), 0)::bigint AS sold,
-          COALESCE(SUM(sk), 0)::bigint AS stock
-        FROM pk
+          (COUNT(*) FILTER (WHERE ${hasActivitySql(params.showSales)}))::bigint AS products,
+          COALESCE(SUM(q.qty_ordered), 0)::bigint AS ordered,
+          COALESCE(SUM(q.qty_received), 0)::bigint AS received,
+          COALESCE(SUM(GREATEST(q.qty_ordered - q.qty_received, 0)), 0)::bigint AS shortage,
+          COALESCE(SUM(q.qty_sold), 0)::bigint AS sold,
+          COALESCE(SUM(q.qty_stock), 0)::bigint AS stock
+        FROM pk q
         GROUP BY rk`;
     }
     if (dim === "kv")

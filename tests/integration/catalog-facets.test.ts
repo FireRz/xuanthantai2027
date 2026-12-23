@@ -106,7 +106,7 @@ describe("T04.4 — catalog.getFacetCounts", () => {
     expect(f.store.map((o) => o.count)).toEqual([2, 1, 0]);
   });
 
-  it("đang chọn cửa hàng: số đếm của các bộ lọc khác theo SP cửa hàng đó đặt > 0 (all=0), hoặc mọi SP (all=1)", async () => {
+  it("đang chọn cửa hàng: số đếm của các bộ lọc khác theo SP cửa hàng đó có số liệu dương (all=0), hoặc mọi SP (all=1)", async () => {
     const fx = await fixture();
     for (const sku of ["P001", "P020"]) {
       const p = await prisma.product.findUniqueOrThrow({ where: { sku } });
