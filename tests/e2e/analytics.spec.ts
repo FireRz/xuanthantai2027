@@ -307,7 +307,7 @@ test("số tổng không cắt 9 chữ số", async ({ page }) => {
 test("ngày số liệu dùng lần áp dụng, bỏ qua bản xem trước", async ({ page }) => {
   const runId = randomUUID(),
     preview = randomUUID();
-  const data = { hash: "test", pairs: 1, delta: 0, note: "", day: "2026-01-02", status: "applied" };
+  const data = { hash: "test", pairs: 1, delta: 0, note: "", day: "2027-01-01", status: "applied" };
   try {
     await prisma.importRun.createMany({
       data: [
@@ -316,7 +316,7 @@ test("ngày số liệu dùng lần áp dụng, bỏ qua bản xem trước", as
           ...data,
           runId: preview,
           status: "preview",
-          day: "2026-01-03",
+          day: "2027-01-02",
           createdAt: new Date("2099-01-02T01:05Z"),
         },
       ],
@@ -329,9 +329,19 @@ test("ngày số liệu dùng lần áp dụng, bỏ qua bản xem trước", as
       hourCycle: "h23",
     }).format(new Date());
     await expect(page.getByText("Chưa cập nhật số hôm nay")).toHaveCount(vnHour >= "10:30" ? 1 : 0);
+    await expect(page.getByTestId("data-date")).toContainText("Số liệu đến hết ngày 31/12/2026");
     await expect(page.getByTestId("data-date")).toContainText("Cập nhật lúc 07:50");
     await openAnalytics(page);
+    await expect(page.getByTestId("data-date")).toContainText("Số liệu đến hết ngày 31/12/2026");
     await expect(page.getByTestId("data-date")).toContainText("Cập nhật lúc 07:50");
+    // Một lần ghi số lượng sau lượt tự động không có thông tin ngày chốt.
+    await prisma.importRun.update({
+      where: { runId },
+      data: { createdAt: new Date("2000-01-01T00:50Z") },
+    });
+    await page.goto("/");
+    await expect(page.getByTestId("data-date")).not.toContainText("Số liệu đến hết ngày");
+    await expect(page.getByTestId("data-date")).toContainText(/Cập nhật lúc \d{2}:\d{2} ngày/);
   } finally {
     await prisma.importRun.deleteMany({ where: { runId: { in: [runId, preview] } } });
   }

@@ -4,11 +4,11 @@ import { pipeline } from "node:stream/promises";
 import { createHash } from "node:crypto";
 import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
+import { dataDay } from "../../src/lib/data-day";
 import type { Config, Source, Feed } from "./aggregate";
 
 export const localDay = (ms: number) => new Date(ms + 7 * 3600000).toISOString().slice(0, 10);
-export const dataDay = (runDay: string) =>
-  new Date(Date.parse(runDay) - 86400000).toISOString().slice(0, 10);
+export { dataDay };
 export interface Input {
   path: string;
   source: Source;

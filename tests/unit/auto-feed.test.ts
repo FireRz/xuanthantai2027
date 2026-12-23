@@ -15,7 +15,7 @@ import ExcelJS from "exceljs";
 import { LIST_COLUMNS, PRODUCT_COLUMNS, QUANTITY_COLUMNS } from "@/lib/excel-template";
 import { defaults, headers, type Source } from "../../scripts/auto-feed/aggregate";
 import { run } from "../../scripts/auto-feed/export";
-import { blockingReason } from "../../scripts/auto-feed/feed-client";
+import { blockingReason, includedSource } from "../../scripts/auto-feed/feed-client";
 import {
   receiptKey,
   localDay,
@@ -360,6 +360,8 @@ it("chỉ yêu cầu NHẬP tháng 6 từ ngày 02, giữ cùng kỳ giữa thá
   const files: Input[] = [];
   await discover(c, "2026-06-01", files);
   expect(files.find((f) => f.key === "2026-06-1000")?.skip).toBe("Ngoài kỳ");
+  expect(files.filter(includedSource).map((f) => f.key)).not.toContain("2026-06-1000");
+  expect(files.filter(includedSource).map((f) => f.key)).toContain("2026-05-1000");
   for (const day of ["2026-06-02", "2026-06-15"]) {
     const warnings: string[] = [];
     await expect(discover(c, day, [], warnings)).rejects.toThrow(/2026-06-5000/);

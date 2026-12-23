@@ -14,6 +14,12 @@ import {
 } from "@/server/services/auto-feed";
 import { QUANTITY_COLUMNS } from "@/lib/excel-template";
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
+it("đối chiếu đúng bộ file NHẬP tại ranh giới tháng và năm", () => {
+  expect(requiredSources("2027-01-01")).toEqual(requiredSources("2026-12-31"));
+  expect(requiredSources("2027-01-01")).toHaveLength(27);
+  expect(requiredSources("2027-01-02").slice(-2)).toEqual(["2027-01-1000", "2027-01-5000"]);
+  expect(requiredSources("2026-06-01").slice(-2)).toEqual(["2026-05-1000", "2026-05-5000"]);
+});
 beforeEach(async () => {
   await resetDb();
   await prisma.importRun.deleteMany();

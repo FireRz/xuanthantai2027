@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { Readable } from "node:stream";
 import JSZip from "jszip";
 import { z } from "zod";
+import { dataDay } from "@/lib/data-day";
 import { normalizeCode } from "@/lib/excel-template";
 import { prisma } from "@/server/db";
 import { analyzeImport, type RefQuantity } from "@/server/import/analyze";
@@ -32,7 +33,8 @@ export const manifestSchema = z.strictObject({
     .default([]),
 });
 type Manifest = z.infer<typeof manifestSchema>;
-export function requiredSources(day: string) {
+export function requiredSources(runDay: string) {
+  const day = dataDay(runDay);
   const result = ["ordered", "stock", "sold"];
   for (let i = 0; i < (Number(day.slice(0, 4)) - 2026) * 12 + Number(day.slice(5, 7)); i++) {
     for (const group of ["1000", "5000"])
@@ -175,7 +177,9 @@ export async function autoFeed(buffer: Buffer, m: Manifest) {
         orderBy: { createdAt: "desc" },
       });
       const rollover =
-        m.yearRollover && Number(last?.day.slice(0, 4)) === Number(today.slice(0, 4)) - 1;
+        m.yearRollover &&
+        !!last &&
+        Number(dataDay(last.day).slice(0, 4)) === Number(dataDay(today).slice(0, 4)) - 1;
       // Chỉ so sánh khi đã đọc đủ file. Không báo giảm giả từ các dòng lỗi.
       const warnings = issues.length
         ? []

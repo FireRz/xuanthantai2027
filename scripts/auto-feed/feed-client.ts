@@ -31,6 +31,10 @@ export async function enabled(path = defaultConfig) {
     JSON.parse((await readFile(path, "utf8")).replace(/^\uFEFF/, "")).autoApply === true
   );
 }
+/** Không gửi kỳ chưa tới hoặc bản trùng mà bước đọc đã bỏ qua. */
+export function includedSource(f: { key?: string; skip?: string }) {
+  return Boolean(f.key && !f.skip);
+}
 export async function upload(
   dir: string,
   apply: boolean,
@@ -76,7 +80,7 @@ export async function upload(
       pairs: m.exportedPairs.length,
       totals: m.totals,
       files: m.files
-        .filter((f: { key?: string }) => f.key)
+        .filter(includedSource)
         .map((f: { key: string; source: string; hash: string; stats?: { rows: number } }) => ({
           key: f.key,
           source: f.source,

@@ -3,16 +3,15 @@ import { prisma } from "@/server/db";
 import { AllProductsStatus } from "./catalog-toolbar";
 
 export async function DataDate({ scoped = false }: { scoped?: boolean }) {
-  const run = await prisma.importRun.findFirst({
-    where: { status: "applied" },
-    orderBy: { createdAt: "desc" },
-    select: { day: true, createdAt: true },
-  });
-  // Chỉ dùng mốc sửa số lượng khi chưa có lần nhập thành công.
-  const fallback = run
-    ? null
-    : (await prisma.storeProductQty.aggregate({ _max: { updatedAt: true } }))._max.updatedAt;
-  const { date, time, late } = dataDate(run, fallback, new Date());
+  const [run, quantities] = await Promise.all([
+    prisma.importRun.findFirst({
+      where: { status: "applied" },
+      orderBy: { createdAt: "desc" },
+      select: { day: true, createdAt: true },
+    }),
+    prisma.storeProductQty.aggregate({ _max: { updatedAt: true } }),
+  ]);
+  const { date, time, updatedDate, late } = dataDate(run, quantities._max.updatedAt, new Date());
   return (
     <div
       data-testid="data-date"
@@ -20,7 +19,12 @@ export async function DataDate({ scoped = false }: { scoped?: boolean }) {
         scoped ? "flex-1 gap-x-3 max-md:gap-x-1 max-md:text-xs" : "gap-x-3"
       }`}
     >
-      <span>{date ? `Cập nhật lúc ${time}` : "Chưa có dữ liệu"}</span>
+      {date && <span>Số liệu đến hết ngày {date}</span>}
+      <span>
+        {updatedDate
+          ? `Cập nhật lúc ${time}${date ? "" : " ngày " + updatedDate}`
+          : "Chưa có dữ liệu"}
+      </span>
       {late && (
         <span
           role="status"

@@ -1,13 +1,16 @@
+import { dataDay } from "./data-day";
 import { formatDateTime } from "./format";
 
 export function dataDate(
   run: { day: string; createdAt: Date } | null,
-  fallback: Date | null,
+  lastQuantity: Date | null,
   now: Date,
 ) {
   const [clock, today] = formatDateTime(now).split(" ");
-  const at = run?.createdAt ?? fallback;
-  const [time, lastDate] = formatDateTime(at).split(" ");
-  const day = run?.day.split("-").reverse().join("/");
-  return { date: day ?? lastDate, time, late: clock >= "10:30" && day !== today };
+  // Nhập Excel và sửa số lượng không có ngày chốt. Không gán ngày của lượt tự động cũ.
+  const automatic = run && (!lastQuantity || lastQuantity <= run.createdAt);
+  const [time, updatedDate] = formatDateTime(automatic ? run.createdAt : lastQuantity).split(" ");
+  const date = automatic ? dataDay(run.day).split("-").reverse().join("/") : undefined;
+  const late = clock >= "10:30" && run?.day !== today.split("/").reverse().join("-");
+  return { date, time, updatedDate, late };
 }
