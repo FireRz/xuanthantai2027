@@ -2,87 +2,97 @@
 
 import { useEffect, useRef } from "react";
 
-const SRC = "/brand/tet-banner-2400.webp";
-const IMG_W = 2400;
-const IMG_H = 900;
-
 /**
- * Các cụm mây trôi (tọa độ trên ảnh gốc 2400x900): vị trí, biên độ `dx` (vw), chu kỳ `t` (s),
+ * Các cụm mây trôi (tọa độ trên ảnh gốc): vị trí, biên độ `dx` (vw), chu kỳ `t` (s),
  * lệch nhịp `tre` (s). Mây dính núi/dê không có trong danh sách nên đứng yên.
  * `neo`: số px bên phải dính núi, giữ nguyên; `co`: tỉ lệ giãn ngang (mây neo mép phải).
  */
-const CLOUDS = [
+const MOBILE_CLOUDS = [
   { x: 1548, y: 0, w: 852, h: 340, dx: 3, t: 7 },
   { x: 0, y: 290, w: 168, h: 145, dx: -2.4, t: 6.5, tre: -2 },
   { x: 1880, y: 505, w: 400, h: 190, neo: 70, co: 1.07, t: 6, tre: -1 },
 ] as const;
 
-type Cloud = (typeof CLOUDS)[number];
+const WIDE_CLOUDS = [
+  { x: 1660, y: 0, w: 740, h: 232, dx: 3, t: 7 },
+  { x: 0, y: 205, w: 120, h: 105, dx: -2.4, t: 6.5, tre: -2 },
+  { x: 2020, y: 388, w: 320, h: 100, neo: 80, co: 1.07, t: 6, tre: -1 },
+] as const;
+
+type Cloud = (typeof MOBILE_CLOUDS | typeof WIDE_CLOUDS)[number];
 type Rgb = [number, number, number];
 
-/**
- * Lớp hiệu ứng cho banner Tết: mây trôi (tách mây khỏi ảnh bằng canvas, đặt thành lớp riêng trên
- * nền đã xóa mây) và hạt bay (bụi vàng, cánh mai). Ảnh `next/image` bên dưới vẫn là ảnh gốc —
- * hiện sẵn khi chưa xử lý xong, và là kết quả cuối khi người dùng chọn giảm chuyển động.
- * Khung `cover` mô phỏng `object-cover` để tọa độ mây khớp với phần ảnh đang hiển thị.
- */
+/** Dùng chính ảnh do picture chọn, kể cả khi đổi chiều màn hình. */
 export function BannerFx() {
+  const imageRef = useRef<HTMLImageElement>(null);
   const boxRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    const img = imageRef.current;
     const box = boxRef.current;
-    if (!box) return;
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (!img || !box || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
-    let cancelled = false;
     let stopParticles: (() => void) | undefined;
-    let added: HTMLElement[] = [];
-
     const start = () => {
-      const img = new Image();
-      img.onload = () => {
-        if (cancelled || img.naturalWidth !== IMG_W || img.naturalHeight !== IMG_H) return;
-        added = buildClouds(box, img);
-        stopParticles = startParticles(box);
-      };
-      img.src = SRC;
+      if (!img.complete || img.naturalWidth !== 2400) return;
+      stopParticles?.();
+      box.replaceChildren();
+      buildClouds(box, img);
+      stopParticles = startParticles(box);
     };
 
-    // Chờ trang rảnh rồi mới xử lý ảnh để không chen vào lúc tải trang.
+    // Chờ trang rảnh rồi mới xử lý ảnh.
+    const init = () => {
+      img.addEventListener("load", start);
+      start();
+    };
     const hasIdle = "requestIdleCallback" in window;
     const idle = hasIdle
-      ? window.requestIdleCallback(start, { timeout: 2000 })
-      : window.setTimeout(start, 600);
+      ? window.requestIdleCallback(init, { timeout: 2000 })
+      : window.setTimeout(init, 600);
 
     return () => {
-      cancelled = true;
       if (hasIdle) window.cancelIdleCallback(idle);
       else clearTimeout(idle);
+      img.removeEventListener("load", start);
       stopParticles?.();
-      added.forEach((el) => el.remove());
+      box.replaceChildren();
     };
   }, []);
 
   return (
-    <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
+    <>
+      <picture>
+        <source media="(min-width: 40rem)" srcSet="/brand/tet-banner-2400x640.webp" />
+        {/* Tránh preload ảnh điện thoại trên máy tính khi dùng priority của next/image. */}
+        <img
+          ref={imageRef}
+          src="/brand/tet-banner-2400.webp"
+          alt=""
+          fetchPriority="high"
+          className="absolute inset-0 size-full object-cover"
+        />
+      </picture>
       <div
         ref={boxRef}
-        className="absolute top-1/2 left-1/2 aspect-[2400/900] min-h-full min-w-full -translate-x-1/2 -translate-y-1/2"
+        aria-hidden
+        className="pointer-events-none absolute inset-0 overflow-hidden"
       />
-    </div>
+    </>
   );
 }
 
-/** Tách từng cụm mây ra canvas riêng, xóa mây khỏi canvas nền; trả về các phần tử đã thêm. */
-function buildClouds(box: HTMLElement, img: HTMLImageElement): HTMLElement[] {
-  const W = IMG_W;
-  const H = IMG_H;
+/** Tách từng cụm mây ra canvas riêng, xóa mây khỏi canvas nền. */
+function buildClouds(box: HTMLElement, img: HTMLImageElement) {
+  const W = img.naturalWidth;
+  const H = img.naturalHeight;
+  const clouds = H === 640 ? WIDE_CLOUDS : MOBILE_CLOUDS;
   const bg = document.createElement("canvas");
   bg.width = W;
   bg.height = H;
   bg.className = "fx-layer fx-fill";
   const cx = bg.getContext("2d", { willReadFrequently: true });
-  if (!cx) return [];
+  if (!cx) return;
   cx.drawImage(img, 0, 0);
   const photo = cx.getImageData(0, 0, W, H);
   const d = photo.data;
@@ -90,12 +100,11 @@ function buildClouds(box: HTMLElement, img: HTMLImageElement): HTMLElement[] {
   // Điểm "mây" là màu kem/vàng (kênh xanh lá cao); nền đỏ có kênh xanh lá thấp.
   const cloudAlpha = (i: number) => Math.max(0, Math.min(1, (d[i + 1]! - 48) / 62));
 
-  const layers = CLOUDS.map((m) => cutCloud(m, d, W, H, cloudAlpha));
+  const layers = clouds.map((m) => cutCloud(m, d, W, H, cloudAlpha));
   cx.putImageData(photo, 0, 0);
 
   // Nền đã xóa mây và các lớp mây cùng hiện một lúc, thay cho ảnh gốc bên dưới.
   box.append(bg, ...layers);
-  return [bg, ...layers];
 }
 
 function cutCloud(
