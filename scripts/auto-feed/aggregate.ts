@@ -1,5 +1,6 @@
 import { normalizeCode } from "@/lib/excel-template";
 import { readRows } from "./reader";
+import { dataDay } from "./sources";
 
 export const headers = {
   ordered: { D: "A", E: "B", F: "C" },
@@ -139,7 +140,7 @@ export class Feed {
       if (n === (sale ? 5 : 1)) {
         for (const [k, h] of Object.entries(spec))
           if (fold(r[k] ?? "") !== fold(h)) throw Error(source + " sai tiêu đề " + k + n);
-        if (sale && (year !== this.day.slice(0, 4) || month !== "ALL"))
+        if (sale && (year !== dataDay(this.day).slice(0, 4) || month !== "ALL"))
           throw Error("Sai Year/Month của Pivot");
         checked = true;
         return;

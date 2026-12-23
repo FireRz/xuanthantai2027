@@ -17,7 +17,7 @@ import { readWorkbook } from "@/server/import/read-workbook";
 import { analyzeImport, type ReferenceData } from "@/server/import/analyze";
 import { Feed, sources, quantities, pairKey, type Config } from "./aggregate";
 import { readCatalog } from "./catalog";
-import { discover, localDay, snapshot, type Input } from "./sources";
+import { dataDay, discover, localDay, snapshot, type Input } from "./sources";
 
 async function workbook(
   path: string,
@@ -271,7 +271,7 @@ export async function run(
       catalogSummary ? "Số cặp ghi cả bốn lượng bằng 0: " + catalogSummary.zeroPairs : "",
       "",
       "Bán năm " +
-        day.slice(0, 4) +
+        dataDay(day).slice(0, 4) +
         " · Về từ 01/2026 · " +
         feed.pairs.size +
         " cặp · " +

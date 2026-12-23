@@ -312,8 +312,64 @@ it("qua năm vẫn yêu cầu đủ Về và đổi tên file Bán", async () =>
   expect(receiptKey("1.NHẬP 5000 01.12.2026.XLSX".normalize("NFD"))).toBe("2026-12-5000");
   expect(receiptKey("1.NHẬP 1000 01.13.2026.xlsx")).toBeNull();
   const files: Input[] = [];
-  await expect(discover(c, "2027-01-01", files)).rejects.toThrow(/2026-06-5000.*2027-01-1000/);
+  await expect(discover(c, "2027-01-02", files)).rejects.toThrow(
+    /2026-06-5000.*2027-01-1000,2027-01-5000/,
+  );
   expect(files.find((f) => f.source === "sold")?.path).toBe(file("2027.xlsm"));
+});
+async function receiptsThrough(month: number) {
+  for (let m = 2; m <= month; m++)
+    for (const group of ["1000", "5000"])
+      await copyFile(
+        receipt(group),
+        file(`1.NHẬP ${group} 01.${String(m).padStart(2, "0")}.2026.xlsx`),
+      );
+}
+it.each([
+  ["2027-01-01", 2026, "31/12/2026"],
+  ["2027-01-02", 2027, "01/01/2027"],
+] as const)(
+  "ngày %s chọn Bán và Về theo hôm qua, ghi log theo hôm nay",
+  async (day, year, date) => {
+    const at = Date.parse(day + "T07:50:00+07:00");
+    await fixtures();
+    await receiptsThrough(12);
+    if (year === 2027) {
+      await rm(sales());
+      for (const group of ["1000", "5000"])
+        await copyFile(receipt(group), file(`1.NHẬP ${group} 01.01.2027.xlsx`));
+    }
+    const path = file(year + ".xlsm");
+    await make(path, "sold", [{ ...sale, A: date }], year);
+    for (const f of [path, c.stockFile]) await utimes(f, at / 1000, at / 1000);
+    const result = await run(c, true, at, async () => {});
+    expect(result.error).toBe("");
+    expect(result.totals?.sold).toBe(6);
+    expect(result.totals?.received).toBe(year === 2026 ? 48 : 52);
+    expect(result.dir).toBe(join(c.out, day, result.runId));
+    expect(JSON.parse(await readFile(join(result.dir, "manifest.json"), "utf8")).day).toBe(day);
+    expect(await readFile(join(c.out, day + ".jsonl"), "utf8")).toContain(result.runId);
+    expect(await readFile(join(result.dir, "report.md"), "utf8")).toContain("Bán năm " + year);
+  },
+);
+it("chỉ yêu cầu NHẬP tháng 6 từ ngày 02, giữ cùng kỳ giữa tháng", async () => {
+  await fixtures();
+  await receiptsThrough(5);
+  await discover(c, "2026-06-01", []);
+  await copyFile(receipt("1000"), file("1.NHẬP 1000 01.06.2026.xlsx"));
+  const files: Input[] = [];
+  await discover(c, "2026-06-01", files);
+  expect(files.find((f) => f.key === "2026-06-1000")?.skip).toBe("Ngoài kỳ");
+  for (const day of ["2026-06-02", "2026-06-15"]) {
+    const warnings: string[] = [];
+    await expect(discover(c, day, [], warnings)).rejects.toThrow(/2026-06-5000/);
+    expect(warnings).toEqual(["Thiếu file NHẬP tháng hiện tại: 2026-06-5000"]);
+  }
+});
+it("cảnh báo NHẬP cũ theo tháng của hôm qua ở UTC+7", () => {
+  const f: Input = { source: "received", path: "test", key: "2026-05-1000", mtime: "2026-05-01" };
+  expect(freshness(f, Date.parse("2026-06-01T07:50:00+07:00"), c)).toMatch(/File cũ/);
+  expect(freshness(f, Date.parse("2026-06-02T00:01:00+07:00"), c)).toBeUndefined();
 });
 it("tươi dữ liệu theo UTC+7", () => {
   expect(localDay(now)).toBe("2026-01-16");

@@ -7,6 +7,8 @@ import { setTimeout as delay } from "node:timers/promises";
 import type { Config, Source, Feed } from "./aggregate";
 
 export const localDay = (ms: number) => new Date(ms + 7 * 3600000).toISOString().slice(0, 10);
+export const dataDay = (runDay: string) =>
+  new Date(Date.parse(runDay) - 86400000).toISOString().slice(0, 10);
 export interface Input {
   path: string;
   source: Source;
@@ -24,7 +26,8 @@ export function receiptKey(name: string) {
   );
   return m ? [m[3], m[2], m[1]].join("-") : null;
 }
-export async function discover(c: Config, day: string, files: Input[], warnings: string[] = []) {
+export async function discover(c: Config, runDay: string, files: Input[], warnings: string[] = []) {
+  const day = dataDay(runDay);
   files.push(
     { path: c.orderFile, key: "ordered", source: "ordered" },
     { path: c.stockFile, key: "stock", source: "stock" },
@@ -74,7 +77,7 @@ export function freshness(f: Input, now: number, c: Config) {
   if (f.source === "sold" || f.source === "stock") {
     if (localDay(time) !== localDay(now)) throw Error("Chưa cập nhật hôm nay: " + f.path);
   } else if (
-    (f.source !== "received" || f.key.startsWith(localDay(now).slice(0, 7))) &&
+    (f.source !== "received" || f.key.startsWith(dataDay(localDay(now)).slice(0, 7))) &&
     now - time > c.staleDays * 86400000
   )
     return "File cũ: " + f.path;

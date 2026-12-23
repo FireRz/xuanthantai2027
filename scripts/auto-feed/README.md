@@ -70,7 +70,11 @@ Tùy chọn tạo `D:\AutoFeed\config.json` UTF-8 với các trường cần đ�
 }
 ```
 
-Chỉ lọc kho theo mô tả từng dòng. Xóa khóa cũ excludedLocations nếu có trong cấu hình. File Bán luôn là `<năm>.xlsm` trong saleDir. NHẬP duyệt cả NHẬP_NO update.
+Chỉ lọc kho theo mô tả từng dòng. Xóa khóa cũ excludedLocations nếu có trong cấu hình. NHẬP duyệt cả NHẬP_NO update.
+
+Ngày dữ liệu là hôm qua theo UTC+7. Tên file Bán `<năm>.xlsm` trong `saleDir`, Year của Pivot và dòng “Bán năm” đều theo năm của ngày dữ liệu. NHẬP cần đủ cả 1000 và 5000 từ 01/2026 đến tháng của ngày dữ liệu. Đây cũng là tháng hiện tại khi cảnh báo thiếu file hoặc file cũ. Các tháng sau được đánh dấu “Ngoài kỳ”.
+
+Ngày 01/01/2027 vẫn dùng `2026.xlsm` và NHẬP đến 12/2026. Từ 02/01/2027 cần `2027.xlsm` và thêm NHẬP 01/2027. Thư mục, nhật ký, `manifest.day`, kiểm tra thời điểm sửa Bán/Tồn và giới hạn ngày Bán, ngày GR vẫn theo ngày chạy.
 
 ### Dọn bản cũ
 
