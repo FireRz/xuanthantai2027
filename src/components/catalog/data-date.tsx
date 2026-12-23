@@ -19,11 +19,16 @@ export async function DataDate({ scoped = false }: { scoped?: boolean }) {
         scoped ? "flex-1 gap-x-3 max-md:gap-x-1 max-md:text-xs" : "gap-x-3"
       }`}
     >
-      {date && <span>Số liệu đến hết ngày {date}</span>}
-      <span>
-        {updatedDate
-          ? `Cập nhật lúc ${time}${date ? "" : " ngày " + updatedDate}`
-          : "Chưa có dữ liệu"}
+      <span className="inline-flex flex-col items-start min-[460px]:flex-row min-[460px]:items-center">
+        {date && (
+          <>
+            <span className="text-ink font-semibold">Số liệu đến hết {date}</span>
+            <span aria-hidden className="mx-1 hidden min-[460px]:inline">
+              {" · "}
+            </span>
+          </>
+        )}
+        <span>{updatedDate ? `Cập nhật ${time} ${updatedDate}` : "Chưa có dữ liệu"}</span>
       </span>
       {late && (
         <span

@@ -305,18 +305,38 @@ test("số tổng không cắt 9 chữ số", async ({ page }) => {
 });
 
 test("ngày số liệu dùng lần áp dụng, bỏ qua bản xem trước", async ({ page }) => {
+  async function checkTimestamp() {
+    const stamp = page.getByTestId("data-date");
+    const cutoff = stamp.getByText("Số liệu đến hết 31/12/2098", { exact: true });
+    const applied = stamp.getByText("Cập nhật 00:07 01/01", { exact: true });
+    await expect(cutoff).toBeVisible();
+    await expect(applied).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+    const narrow = page.viewportSize()!.width < 460;
+    const a = (await cutoff.boundingBox())!,
+      b = (await applied.boundingBox())!;
+    if (narrow) expect(b.y).toBeGreaterThanOrEqual(a.y + a.height - 1);
+    else expect(Math.abs(a.y - b.y)).toBeLessThan(2);
+    for (const label of [cutoff, applied])
+      expect(
+        await label.evaluate(
+          (el) => el.clientHeight <= parseFloat(getComputedStyle(el).lineHeight),
+        ),
+      ).toBe(true);
+    await expect(stamp.getByText("·", { exact: true })).toBeVisible({ visible: !narrow });
+  }
   const runId = randomUUID(),
     preview = randomUUID();
-  const data = { hash: "test", pairs: 1, delta: 0, note: "", day: "2027-01-01", status: "applied" };
+  const data = { hash: "test", pairs: 1, delta: 0, note: "", day: "2099-01-01", status: "applied" };
   try {
     await prisma.importRun.createMany({
       data: [
-        { ...data, runId, createdAt: new Date("2099-01-01T00:50Z") },
+        { ...data, runId, createdAt: new Date("2098-12-31T17:07Z") },
         {
           ...data,
           runId: preview,
           status: "preview",
-          day: "2027-01-02",
+          day: "2099-01-02",
           createdAt: new Date("2099-01-02T01:05Z"),
         },
       ],
@@ -329,19 +349,19 @@ test("ngày số liệu dùng lần áp dụng, bỏ qua bản xem trước", as
       hourCycle: "h23",
     }).format(new Date());
     await expect(page.getByText("Chưa cập nhật số hôm nay")).toHaveCount(vnHour >= "10:30" ? 1 : 0);
-    await expect(page.getByTestId("data-date")).toContainText("Số liệu đến hết ngày 31/12/2026");
-    await expect(page.getByTestId("data-date")).toContainText("Cập nhật lúc 07:50");
+    await checkTimestamp();
     await openAnalytics(page);
-    await expect(page.getByTestId("data-date")).toContainText("Số liệu đến hết ngày 31/12/2026");
-    await expect(page.getByTestId("data-date")).toContainText("Cập nhật lúc 07:50");
+    await checkTimestamp();
     // Một lần ghi số lượng sau lượt tự động không có thông tin ngày chốt.
     await prisma.importRun.update({
       where: { runId },
       data: { createdAt: new Date("2000-01-01T00:50Z") },
     });
     await page.goto("/");
-    await expect(page.getByTestId("data-date")).not.toContainText("Số liệu đến hết ngày");
-    await expect(page.getByTestId("data-date")).toContainText(/Cập nhật lúc \d{2}:\d{2} ngày/);
+    await expect(page.getByTestId("data-date")).not.toContainText("Số liệu đến hết");
+    await expect(page.getByTestId("data-date")).toContainText(
+      /Cập nhật \d{2}:\d{2} \d{2}\/\d{2}(?!\/)/,
+    );
   } finally {
     await prisma.importRun.deleteMany({ where: { runId: { in: [runId, preview] } } });
   }

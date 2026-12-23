@@ -19,7 +19,7 @@ it("ngày chốt theo ngày chạy, giờ áp dụng và hạn 10:30 theo Việt
   expect(dataDate(run, run.createdAt, late)).toEqual({
     date: "22/12/2026",
     time: "00:10",
-    updatedDate: "23/12/2026",
+    updatedDate: "23/12",
     late: false,
   });
   const old = { ...run, day: "2026-12-22" };
@@ -33,7 +33,7 @@ it("không suy diễn ngày chốt từ lần nhập tay, kể cả sau AutoFeed
   expect(dataDate(run, manual, manual)).toEqual({
     date: undefined,
     time: "11:15",
-    updatedDate: "23/12/2026",
+    updatedDate: "23/12",
     late: false,
   });
   expect(dataDate(null, manual, manual)).toMatchObject({ date: undefined, late: true });

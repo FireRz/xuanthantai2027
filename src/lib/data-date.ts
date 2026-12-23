@@ -12,5 +12,5 @@ export function dataDate(
   const [time, updatedDate] = formatDateTime(automatic ? run.createdAt : lastQuantity).split(" ");
   const date = automatic ? dataDay(run.day).split("-").reverse().join("/") : undefined;
   const late = clock >= "10:30" && run?.day !== today.split("/").reverse().join("-");
-  return { date, time, updatedDate, late };
+  return { date, time, updatedDate: updatedDate?.slice(0, 5), late };
 }
