@@ -9,6 +9,8 @@
 
 ## 2. Hình trang trí Tết cho banner (ADR-009 U17)
 
+Banner hiện dùng `public/brand/tet-banner-2400x900.webp` (bản đã sửa chữ Triện) dưới 640 px và `public/brand/tet-banner-2400x640.webp` từ 640 px. Trình duyệt chọn một ảnh qua `<picture>` trong `banner-fx.tsx`.
+
 | File | Yêu cầu |
 |------|---------|
 | `tet-mai.png` | Cành mai vàng, **PNG nền trong suốt**, rộng ≥ 1600px |

@@ -67,7 +67,7 @@ export function BannerFx() {
         {/* Tránh preload ảnh điện thoại trên máy tính khi dùng priority của next/image. */}
         <img
           ref={imageRef}
-          src="/brand/tet-banner-2400.webp"
+          src="/brand/tet-banner-2400x900.webp"
           alt=""
           fetchPriority="high"
           className="absolute inset-0 size-full object-cover"

@@ -10,11 +10,11 @@ test("banner Tết tải đúng một ảnh, giữ nguyên tỉ lệ và chữ t
     if (path.startsWith("/brand/tet-banner-")) requests.push(path);
   });
   const banner = page.locator("header").filter({ has: page.getByTestId("branch-name") });
-  for (const width of isMobile ? [375, 639] : [640, 768, 1024, 1280, 1920, 2560]) {
+  for (const width of isMobile ? [375, 414, 639] : [640, 768, 1024, 1280, 1920, 2560]) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto("/");
     const height = isMobile ? 900 : 640;
-    const src = isMobile ? "/brand/tet-banner-2400.webp" : "/brand/tet-banner-2400x640.webp";
+    const src = isMobile ? "/brand/tet-banner-2400x900.webp" : "/brand/tet-banner-2400x640.webp";
     await expect(banner.locator("canvas").first()).toHaveAttribute("height", String(height));
     await page.evaluate(() => document.fonts.ready);
     const metrics = await banner.evaluate((el) => {
@@ -31,7 +31,8 @@ test("banner Tết tải đúng một ảnh, giữ nguyên tỉ lệ và chữ t
           const rect = line.getBoundingClientRect();
           return (
             !rect.width ||
-            (rect.top >= frame.top &&
+            (Math.abs(rect.left + rect.right - frame.left - frame.right) <= 2 &&
+              rect.top >= frame.top &&
               rect.bottom <= frame.bottom &&
               rect.left >= frame.left &&
               rect.right <= frame.right)
