@@ -20,42 +20,42 @@ export default async function AdminHomePage() {
       </ViewerSwitch>
       <ViewerSwitch
         setting="photo"
-        title="Chế độ xem mặc định"
-        enabled={defaults.photo}
-        labels={["Có số liệu", "Chỉ xem hình"]}
+        title="Mặc định hiển thị"
+        enabled={!defaults.photo}
+        labels={["Số liệu tắt", "Số liệu bật"]}
         confirmation={
           defaults.photo
             ? "Mặc định hiển thị số liệu khi mở danh mục?"
             : "Mặc định chỉ xem hình khi mở danh mục?"
         }
       >
-        Chọn có hiển thị số lượng khi mở danh mục. Người xem có thể đổi bằng công tắc Chỉ xem hình.
+        Chọn có hiển thị số lượng khi mở danh mục. Người xem có thể đổi bằng công tắc Số liệu.
       </ViewerSwitch>
       <ViewerSwitch
         setting="view"
-        title="Dạng xem mặc định"
+        title="Mặc định dạng danh sách"
         enabled={defaults.view === "list"}
-        labels={["Thẻ", "Bảng"]}
+        labels={["Lưới", "Bảng"]}
         confirmation={
           defaults.view === "list"
-            ? "Mở danh mục ở dạng thẻ theo mặc định?"
+            ? "Mở danh mục ở dạng lưới theo mặc định?"
             : "Mở danh mục ở dạng bảng theo mặc định?"
         }
       >
-        Hiển thị sản phẩm dưới dạng thẻ hoặc bảng khi đường dẫn chưa chọn dạng xem.
+        Hiển thị sản phẩm dưới dạng lưới hoặc bảng khi đường dẫn chưa chọn dạng xem.
       </ViewerSwitch>
       <ViewerSwitch
         setting="all"
-        title="Xem tất cả SP mặc định"
-        enabled={defaults.all}
+        title="Mặc định chỉ hiện các mã được phân hàng"
+        enabled={!defaults.all}
         confirmation={
           defaults.all
             ? "Mặc định chỉ hiện sản phẩm có số liệu trong phạm vi đã chọn?"
             : "Mặc định hiện tất cả sản phẩm khi chọn cửa hàng hoặc khu vực?"
         }
       >
-        Khi tắt, cửa hàng hoặc khu vực chỉ hiện sản phẩm có BPH, đã về, còn tồn
-        {showSales && " hoặc đã bán"}. Khi bật, mọi sản phẩm đều hiện.
+        Khi bật, cửa hàng hoặc khu vực chỉ hiện sản phẩm có BPH, đã về, còn tồn
+        {showSales && " hoặc đã bán"}. Khi tắt, mọi sản phẩm đều hiện.
       </ViewerSwitch>
     </div>
   );

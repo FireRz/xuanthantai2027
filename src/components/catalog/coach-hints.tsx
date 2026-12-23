@@ -115,7 +115,12 @@ export function useCoachHint(id: HintId, anchor: RefObject<Element | null>, enab
     }
     if (!el || typeof IntersectionObserver === "undefined") return;
     // Vị trí trong trang tính phần dưới thanh cửa hàng đang dính; vị trí trên thanh thì không.
-    const rootMargin = id === "view" || id === "card" ? "-120px 0px 0px 0px" : "0px";
+    const rootMargin =
+      id === "photo" || id === "view"
+        ? "-120px 0px -100px 0px"
+        : id === "card"
+          ? "-120px 0px 0px 0px"
+          : "0px";
     const io = new IntersectionObserver(([e]) => setReady(id, Boolean(e?.isIntersecting)), {
       rootMargin,
       threshold: 0.5,

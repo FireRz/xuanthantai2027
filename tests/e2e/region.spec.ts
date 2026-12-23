@@ -68,3 +68,19 @@ test.describe("bộ lọc Khu vực", () => {
     await expect(page.getByTestId("detail-scope")).toContainText("Khu vực 91");
   });
 });
+
+test("Không chọn phạm vi, sau đó chọn khu vực", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator("#sp-heading")).toHaveText("Tất cả sản phẩm · Hình ảnh · Lưới");
+  await expect(page.getByTestId("all-switch")).toHaveCount(0);
+  await page.goto("/?kv=91");
+  await expect(page.getByTestId("all-switch")).toBeChecked();
+  await expect(page.locator("#sp-heading")).toHaveText(
+    "Tất cả sản phẩm · Hình ảnh · Lưới · Chỉ mã được phân hàng",
+  );
+  await page.getByTestId("all-switch").click();
+  await expect(page).toHaveURL(/all=1/);
+  await expect(page.locator("#sp-heading")).toHaveText(
+    "Tất cả sản phẩm · Hình ảnh · Lưới · Tất cả mã",
+  );
+});

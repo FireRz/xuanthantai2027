@@ -16,18 +16,18 @@ const html = (raw: Record<string, string>) =>
     }),
   );
 
-describe("công tắc Chỉ xem hình", () => {
-  it("tắt: switch aria-checked=false, nhãn Ẩn số lượng", () => {
+describe("công tắc Số liệu", () => {
+  it("bật khi xem=so", () => {
     const out = html({ xem: "so" });
     expect(out).toContain('role="switch"');
-    expect(out).toContain('aria-checked="false"');
-    expect(out).toContain('aria-label="Chỉ xem hình"');
-    expect(out).toContain("Ẩn số lượng");
-  });
-  it("bật (?xem=hinh): aria-checked=true, nhãn Chỉ xem hình", () => {
-    const out = html({ xem: "hinh" });
     expect(out).toContain('aria-checked="true"');
-    expect(out).not.toContain("Ẩn số lượng");
+    expect(out).toContain('aria-label="Số liệu"');
+    expect(out).toContain("Tắt để ẩn");
+  });
+  it("tắt khi xem=hinh", () => {
+    const out = html({ xem: "hinh" });
+    expect(out).toContain('aria-checked="false"');
+    expect(out).toContain("Bật để xem");
   });
   it("gợi ý lần đầu chưa hiện khi render máy chủ (tránh lệch hydrate), vẫn có sẵn cho rê chuột", () => {
     const out = html({});

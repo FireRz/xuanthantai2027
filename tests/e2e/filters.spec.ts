@@ -275,37 +275,19 @@ test.describe("T04.7 menu sắp xếp", () => {
   });
 });
 
-test.describe("T04.8 công tắc 'Xem tất cả SP'", () => {
-  /**
-   * Công tắc "Xem tất cả SP": máy tính nằm trên thanh công cụ; điện thoại nằm trong bảng Lọc
-   * (gọn bố cục điện thoại, 96c6296) nên mở bảng trước rồi mới tìm.
-   */
-  async function sw(page: Page, isMobile: boolean) {
-    if (isMobile) {
-      await page.getByTestId("open-filter-sheet").click();
-      await expect(page.getByTestId("filter-sheet")).toBeVisible();
-    }
-    return page.getByRole("switch", { name: "Xem tất cả SP" });
-  }
-  /** Điện thoại: đóng bảng Lọc để thao tác thanh cửa hàng phía sau. */
-  async function closeSheet(page: Page, isMobile: boolean) {
-    if (isMobile) await page.getByTestId("sheet-apply").click();
-  }
-
-  test("chỉ hiện khi đã chọn cửa hàng", async ({ page, isMobile }) => {
+test.describe("T04.8 lọc mã được phân hàng", () => {
+  const sw = (page: Page) => page.getByRole("switch", { name: "Chỉ hiện các mã được phân hàng" });
+  test("chỉ hiện khi đã chọn cửa hàng", async ({ page }) => {
     await page.goto("/");
-    await expect(await sw(page, isMobile)).toHaveCount(0);
+    await expect(sw(page)).toHaveCount(0);
     await page.goto("/?store=CH001");
-    await expect(await sw(page, isMobile)).toHaveCount(1);
+    await expect(sw(page)).toHaveCount(1);
     await page.goto("/?store=KHONG-CO");
-    await expect(await sw(page, isMobile)).toHaveCount(0);
+    await expect(sw(page)).toHaveCount(0);
     await expect(page.getByTestId("data-date").locator("[aria-live=polite]")).toHaveCount(0);
   });
 
-  test("CH đặt n/3.000 SP → n; bật → 3.000, SP không đặt hiển thị 0; tắt → n", async ({
-    page,
-    isMobile,
-  }) => {
+  test("CH đặt n/3.000 SP → n; tắt → 3.000, SP không đặt hiển thị 0; bật → n", async ({ page }) => {
     const store = await prisma.store.findUniqueOrThrow({ where: { code: "CH001" } });
     const ordered = await prisma.storeProductQty.count({
       where: {
@@ -323,30 +305,27 @@ test.describe("T04.8 công tắc 'Xem tất cả SP'", () => {
 
     await page.goto("/?store=CH001");
     await expect(scope(page)).toContainText(`${fmt(ordered)} SP`);
-    const status = page.getByTestId("data-date").locator("[aria-live=polite]");
-    await expect(status).toHaveText("Chỉ SP có BPH, đã về, còn tồn hoặc đã bán");
-    expect(
-      await status.evaluate((el) => el.clientHeight <= parseFloat(getComputedStyle(el).lineHeight)),
-    ).toBe(true);
-    const toggle = await sw(page, isMobile);
-    await toggle.check();
-    await expect(page).toHaveURL(/all=1/);
-    await expect(status).toHaveText("Đang xem tất cả sản phẩm");
-    await expect(scope(page)).toContainText("3.000 SP");
+    const status = page.locator("#sp-heading");
+    await expect(status).toContainText("Chỉ mã được phân hàng");
+    const toggle = sw(page);
     await toggle.uncheck();
+    await expect(page).toHaveURL(/all=1/);
+    await expect(status).toContainText("Tất cả mã");
+    await expect(scope(page)).toContainText("3.000 SP");
+    await toggle.check();
     await expect(page).not.toHaveURL(/all=1/);
-    await expect(status).toHaveText("Chỉ SP có BPH, đã về, còn tồn hoặc đã bán");
+    await expect(status).toContainText("Chỉ mã được phân hàng");
     await expect(scope(page)).toContainText(`${fmt(ordered)} SP`);
   });
 
-  test("đổi cửa hàng giữ lựa chọn xem tất cả", async ({ page, isMobile }) => {
+  test("đổi cửa hàng giữ lựa chọn xem tất cả", async ({ page }) => {
     await page.goto("/?store=CH001&all=1");
-    await expect(await sw(page, isMobile)).toBeChecked();
-    await closeSheet(page, isMobile);
+    await expect(sw(page)).not.toBeChecked();
+
     await page.getByRole("combobox", { name: "Cửa hàng của bạn" }).selectOption("CH002");
     await expect(page).toHaveURL(/store=CH002/);
     await expect(page).toHaveURL(/all=1/);
-    await expect(await sw(page, isMobile)).toBeChecked();
+    await expect(sw(page)).not.toBeChecked();
   });
 });
 
@@ -361,7 +340,7 @@ test.describe("T04.9 đồng bộ URL", () => {
     await pick(page, "Nhãn hàng", "An Khang");
     await pick(page, "Nhãn hàng", "Phúc Lộc");
     await page.getByRole("combobox", { name: "Cửa hàng của bạn" }).selectOption("CH003");
-    await page.getByRole("switch", { name: "Xem tất cả SP" }).check();
+    await page.getByRole("switch", { name: "Chỉ hiện các mã được phân hàng" }).uncheck();
     await page.getByTestId("sort-menu").selectOption("price_desc");
     await page.getByRole("searchbox", { name: "Tìm mã SP" }).fill("0");
     await expect(page).toHaveURL(/q=0/);
@@ -382,7 +361,9 @@ test.describe("T04.9 đồng bộ URL", () => {
         .evaluateAll((els) => els.map((e) => e.getAttribute("data-sku"))),
     ).toEqual(skus);
     await expect(other.getByTestId("sort-menu")).toHaveValue("price_desc");
-    await expect(other.getByRole("switch", { name: "Xem tất cả SP" })).toBeChecked();
+    await expect(
+      other.getByRole("switch", { name: "Chỉ hiện các mã được phân hàng" }),
+    ).not.toBeChecked();
     await expect(other.getByRole("searchbox", { name: "Tìm mã SP" })).toHaveValue("0");
     await other.getByRole("button", { name: /^Nhãn hàng/ }).click();
     await expect(
@@ -434,11 +415,15 @@ test.describe("T04.10 số kết quả và trạng thái không có SP phù hợ
     await expect(cards(page).first()).toBeVisible();
   });
 
-  test("đang xem một cửa hàng mà không có SP: gợi ý bật 'Xem tất cả SP'", async ({ page }) => {
+  test("đang xem một cửa hàng mà không có SP: gợi ý tắt 'Chỉ hiện các mã được phân hàng'", async ({
+    page,
+  }) => {
     await page.goto("/?store=CH001&q=zzz-khong-co");
-    await expect(page.getByTestId("empty-state")).toContainText("Xem tất cả SP");
+    await expect(page.getByTestId("empty-state")).toContainText("Chỉ hiện các mã được phân hàng");
     await page.goto("/?store=CH001&q=zzz-khong-co&all=1");
-    await expect(page.getByTestId("empty-state")).not.toContainText("Xem tất cả SP");
+    await expect(page.getByTestId("empty-state")).not.toContainText(
+      "Chỉ hiện các mã được phân hàng",
+    );
   });
 
   test("tổ hợp lọc không có SP: số đếm trong bộ lọc về 0 và vẫn bỏ được từng bộ lọc", async ({

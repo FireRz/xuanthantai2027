@@ -14,7 +14,7 @@ export const SORT_LABELS: Record<Sort, string> = {
   sold: "Bán chạy nhất",
 };
 
-/** Menu sắp xếp (B8, T04.7): 6 kiểu (4 khi Chỉ xem hình), mặc định Mã A→Z; "Còn thiếu" tính theo phạm vi đang xem. */
+/** Menu sắp xếp (B8, T04.7): 6 kiểu (4 khi tắt Số liệu), mặc định Mã A→Z; "Còn thiếu" tính theo phạm vi đang xem. */
 export function SortMenu({
   testId = "sort-menu",
   compact = false,
@@ -49,55 +49,5 @@ export function SortMenu({
         ))}
       </select>
     </label>
-  );
-}
-
-/** Phạm vi cửa hàng hoặc khu vực, theo điều kiện hasActivitySql trong catalog-filter. */
-export function AllProductsStatus() {
-  const { state } = useCatalogNav();
-  return (
-    <span aria-live="polite" className="text-navy block text-xs font-medium">
-      {state.all
-        ? "Đang xem tất cả sản phẩm"
-        : state.showSales === false
-          ? "Chỉ SP có BPH, đã về hoặc còn tồn"
-          : "Chỉ SP có BPH, đã về, còn tồn hoặc đã bán"}
-    </span>
-  );
-}
-
-export function AllProductsSwitch() {
-  const { state, go } = useCatalogNav();
-  return (
-    <label className="flex min-h-11 cursor-pointer items-center gap-2 text-[15px] font-medium select-none">
-      <span className="relative inline-block h-6 w-11 shrink-0">
-        <input
-          type="checkbox"
-          role="switch"
-          data-testid="all-switch"
-          checked={state.all}
-          onChange={(e) => go({ all: e.target.checked })}
-          className="peer absolute inset-0 size-full cursor-pointer opacity-0"
-        />
-        <span
-          aria-hidden
-          className="bg-line peer-checked:bg-brand peer-focus-visible:outline-brand pointer-events-none absolute inset-0 rounded-full transition peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 after:absolute after:top-0.5 after:left-0.5 after:size-5 after:rounded-full after:bg-white after:shadow after:transition peer-checked:after:translate-x-5"
-        />
-      </span>
-      Xem tất cả SP
-    </label>
-  );
-}
-
-export function CatalogToolbar({ storeSelected }: { storeSelected: boolean }) {
-  return (
-    <>
-      {storeSelected && (
-        <div className="hidden md:block">
-          <AllProductsSwitch />
-        </div>
-      )}
-      <SortMenu />
-    </>
   );
 }

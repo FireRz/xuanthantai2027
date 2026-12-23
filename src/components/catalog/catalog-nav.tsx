@@ -43,7 +43,7 @@ const Ctx = createContext<CatalogNav | null>(null);
 /**
  * Một nguồn duy nhất cho trạng thái lọc trên URL (B9), dùng chung cho thanh cửa hàng/tìm mã và
  * thanh lọc để hai nơi không ghi đè lên nhau khi người dùng thao tác nhanh.
- * Mọi thay đổi bỏ phân trang ("tải thêm"); khi URL thật đổi thì đồng bộ lại.
+ * Đổi bộ lọc bỏ phân trang ("tải thêm"); khi URL thật đổi thì đồng bộ lại.
  */
 export function CatalogNavProvider({
   params,
@@ -76,7 +76,7 @@ export function CatalogNavProvider({
   };
 
   const go: CatalogNav["go"] = (patch, opts = {}) => {
-    let next: CatalogParams = { ...state, ...patch, n: PAGE_SIZE };
+    let next: CatalogParams = { ...state, ...patch, n: patch.view ? state.n : PAGE_SIZE };
     if (patch.store !== undefined || patch.kv !== undefined)
       next.all = Boolean(next.store || next.kv) && scopedAll(state);
     if (patch.brand !== undefined && opts.owned) {

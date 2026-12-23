@@ -195,7 +195,7 @@ test.describe("trang /phan-tich", () => {
     await expect(page.getByTestId("summary-tiles")).toBeVisible();
   });
 
-  test("không có menu Sắp xếp, không có công tắc Chỉ xem hình (thanh lọc, bảng Lọc, thanh dính)", async ({
+  test("không có menu Sắp xếp, không có công tắc Số liệu (thanh lọc, bảng Lọc, thanh dính)", async ({
     page,
   }) => {
     await openAnalytics(page);
@@ -216,7 +216,7 @@ test.describe("trang /phan-tich", () => {
     await noSort("filter-dock");
     await expect(page.getByTestId("dock-sort-menu")).toHaveCount(0);
 
-    await expect(page.getByRole("switch", { name: "Chỉ xem hình" })).toHaveCount(0);
+    await expect(page.getByRole("switch", { name: "Số liệu" })).toHaveCount(0);
     await expect(page.getByTestId("photo-switch")).toHaveCount(0);
     // Đối chứng: tiêu đề Top 10 vẫn có mặt trên trang.
     await expect(page.getByRole("heading", { name: "Bán chạy nhất" })).toBeVisible();

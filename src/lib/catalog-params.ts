@@ -53,7 +53,7 @@ export interface CatalogParams {
   /** Khu vực (ASM): số liệu = tổng các cửa hàng trong khu vực; có `store` thì `store` được ưu tiên. */
   kv: string | null;
   store: string | null;
-  /** Công tắc "Xem tất cả SP" khi đã chọn cửa hàng hoặc khu vực (ADR-002 D6). */
+  /** Hiện tất cả mã (tắt lọc phân hàng) khi đã chọn cửa hàng hoặc khu vực (ADR-002 D6). */
   all: boolean;
   q: string;
   sort: Sort;

@@ -7,7 +7,6 @@ import { regionLabel, sameRegion, sortRegions } from "@/lib/region";
 import { cn } from "@/lib/utils";
 import { useCatalogNav } from "./catalog-nav";
 import { CoachHint } from "./coach-hints";
-import { PhotoSwitch } from "./photo-switch";
 
 /** Thời gian chờ sau phím cuối trước khi lọc theo mã (ms). */
 export const SEARCH_DEBOUNCE_MS = 350;
@@ -23,15 +22,13 @@ export interface StoreOption {
  * Thanh "Cửa hàng của bạn" dính dưới banner (ADR-009 U14'): ô chọn khu vực (khi đã có khu vực),
  * ô chọn cửa hàng (chọn một; đã chọn khu vực thì chỉ còn cửa hàng của khu vực đó) + ô tìm mã SP.
  * Đổi cửa hàng áp dụng ngay; bấm "Tìm" áp dụng cả mã tìm và cuộn xuống danh sách.
- * Cuối hàng là công tắc "Chỉ xem hình" — thanh dính khi cuộn nên công tắc luôn trong tầm mắt.
  */
 export function StoreBar({
   stores,
-  showPhotoSwitch = true,
+  showHints = true,
 }: {
   stores: StoreOption[];
-  /** Công tắc "Chỉ xem hình" — trang phân tích không có (chỉ có số). */
-  showPhotoSwitch?: boolean;
+  showHints?: boolean;
 }) {
   const { state: params, go: navigate, pending } = useCatalogNav();
   const [q, setQ] = useState(params.q);
@@ -111,7 +108,7 @@ export function StoreBar({
           <CoachHint
             id="store"
             title="Chọn cửa hàng của bạn"
-            enabled={showPhotoSwitch && !params.photo && !params.store}
+            enabled={showHints && !params.photo && !params.store}
             className="top-full left-0 mt-2.5"
           >
             Để xem số BPH, về và còn thiếu của riêng cửa hàng mình.
@@ -175,7 +172,7 @@ export function StoreBar({
           <CoachHint
             id="search"
             title="Tìm nhanh theo mã"
-            enabled={showPhotoSwitch && !params.q}
+            enabled={showHints && !params.q}
             className="top-full left-0 mt-2.5"
           >
             Nhập mã sản phẩm để tìm ngay, không cần lướt danh sách.
@@ -188,7 +185,6 @@ export function StoreBar({
         >
           Tìm
         </button>
-        {showPhotoSwitch && <PhotoSwitch />}
       </form>
     </div>
   );

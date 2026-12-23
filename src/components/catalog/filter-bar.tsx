@@ -37,14 +37,11 @@ import {
 export function FilterBar({
   facets,
   toolbar,
-  sheetExtra,
   showSort = true,
 }: {
   facets: FacetCounts;
-  /** Sắp xếp + công tắc "Xem tất cả SP" (T04.7, T04.8); điện thoại chỉ còn nút sắp xếp. */
+  /** Menu sắp xếp. */
   toolbar?: React.ReactNode;
-  /** Mục thêm trong bảng lọc điện thoại (công tắc "Xem tất cả SP"). */
-  sheetExtra?: React.ReactNode;
   /** Có sắp xếp (bảng lọc điện thoại, thanh dính, cột trái); trang phân tích tắt đi. */
   showSort?: boolean;
 }) {
@@ -132,7 +129,6 @@ export function FilterBar({
         onRemove={removeOne}
         onClear={clearAll}
         onOpenSheet={() => setSheetOpen(true)}
-        extra={sheetExtra}
         showSort={showSort}
       />
 
@@ -145,7 +141,6 @@ export function FilterBar({
         onToggle={toggle}
         onSort={showSort ? (sort) => go({ sort }) : undefined}
         onClear={() => go({ brand: [], line: [], col: [], mat: [], typ: [], pr: [] })}
-        extra={sheetExtra}
       />
     </div>
   );
@@ -226,7 +221,6 @@ function FilterSheet({
   onToggle,
   onSort,
   onClear,
-  extra,
 }: {
   open: boolean;
   onClose: () => void;
@@ -237,7 +231,6 @@ function FilterSheet({
   /** Không có thì bảng lọc không có mục Sắp xếp. */
   onSort?: (sort: CatalogParams["sort"]) => void;
   onClear: () => void;
-  extra?: React.ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
 
@@ -271,7 +264,6 @@ function FilterSheet({
         </button>
       </div>
       <div className="flex-1 space-y-5 overflow-y-auto px-4 py-4">
-        {extra}
         {SHEET_GROUPS.map(({ key, label }) => {
           const all = facets[key];
           const list = shown(all, state[key]);

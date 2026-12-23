@@ -11,7 +11,7 @@ Không cần đăng nhập. Mở đường link được gửi; dùng được t
 ### A1. Xem danh mục
 
 - Chọn tab **Xuân Thần Tài** hoặc **Valentine** ngay dưới banner. Link cũ mở Xuân Thần Tài. Thêm `?dip=valentine` vào đường dẫn trang chủ để chia sẻ tab Valentine. Danh mục, trang phân tích và file Excel người xem đều hiển thị số liệu theo dịp đang chọn.
-- Khi đổi tab, cửa hàng, khu vực, kiểu xem và chế độ **Chỉ xem hình** được giữ. Bộ lọc nhóm và mã tìm được xóa.
+- Khi đổi tab, cửa hàng, khu vực, kiểu xem và trạng thái **Số liệu** được giữ. Bộ lọc nhóm và mã tìm được xóa.
 - Trang chủ hiện các sản phẩm (SP): ảnh, mã, tên, tuổi vàng, giá bán lẻ, số lượng **Đặt / Về / Còn thiếu**, tỷ lệ về và nhãn trạng thái màu.
 - Nút **Lưới** / **Bảng** đổi cách hiển thị. Cuối danh sách bấm **Xem thêm** để tải tiếp.
 - Bấm vào một SP để mở cửa sổ chi tiết: ảnh lớn và bảng số lượng **theo từng cửa hàng**. Bấm **Đóng** để quay lại.
@@ -19,14 +19,14 @@ Không cần đăng nhập. Mở đường link được gửi; dùng được t
 ### A2. Xem hàng của cửa hàng mình
 
 1. Ở ô **Cửa hàng của bạn**, chọn cửa hàng của mình.
-2. Danh sách chỉ còn SP mà cửa hàng bạn **có đặt**, và các con số là của riêng cửa hàng bạn.
-3. Muốn xem cả SP chưa đặt: bật **Xem tất cả SP**.
+2. Khi bật **Chỉ hiện các mã được phân hàng**, danh sách gồm các mã có BPH, đã về, còn tồn hoặc đã bán tại cửa hàng. Khi ẩn Bán, hệ thống bỏ qua số bán.
+3. Tắt **Chỉ hiện các mã được phân hàng** để xem tất cả mã. Trên điện thoại, vuốt ngang hàng nút dưới tiêu đề để tìm công tắc.
 4. Chọn **Tất cả cửa hàng (tổng hệ thống)** để quay về số tổng.
 
 ### A2b. Xem theo khu vực (ASM)
 
 1. Ở ô **Khu vực** (đứng trước ô cửa hàng), chọn khu vực, ví dụ **Khu vực 2**.
-2. Danh sách chỉ còn SP mà các cửa hàng trong khu vực **có đặt**; các con số là **tổng của các cửa hàng trong khu vực**. Bật **Xem tất cả SP** để xem cả SP khu vực chưa đặt.
+2. Số liệu là **tổng của các cửa hàng trong khu vực**. Tắt **Chỉ hiện các mã được phân hàng** để xem tất cả mã.
 3. Ô cửa hàng lúc này chỉ còn các cửa hàng của khu vực đó; chọn một cửa hàng để xem riêng cửa hàng ấy. Chọn **Mọi khu vực** để quay về tổng hệ thống.
 4. Chi tiết SP: bảng số lượng chỉ liệt kê cửa hàng của khu vực, dòng TỔNG là tổng khu vực.
 5. Gửi link cho ASM: link giữ khu vực đã chọn (có `kv=2` trên địa chỉ). Trang **Phân tích** cũng lọc được theo khu vực và có chiều so sánh **Khu vực**.
@@ -51,13 +51,13 @@ Bấm **Xuất Excel** để tải file chứa đúng danh sách đang lọc (k�
 
 ### A4b. Gợi ý cho người mới
 
-Lần đầu vào web, các bong bóng gợi ý hiện lần lượt ở ô chọn cửa hàng, ô tìm mã, công tắc Ẩn số lượng, nút Lưới / Bảng và thẻ sản phẩm đầu tiên; lần đầu mở popup sản phẩm có thêm gợi ý chuyển sang sản phẩm khác. Mỗi gợi ý chỉ hiện một lần trên mỗi trình duyệt, tự tắt sau 9 giây hoặc khi chạm vào bất kỳ đâu. Muốn xem lại thì mở bằng cửa sổ ẩn danh.
+Lần đầu vào web, các bong bóng gợi ý hiện lần lượt ở ô chọn cửa hàng, ô tìm mã, công tắc Số liệu, nút Lưới / Bảng và thẻ sản phẩm đầu tiên; lần đầu mở popup sản phẩm có thêm gợi ý chuyển sang sản phẩm khác. Mỗi gợi ý chỉ hiện một lần trên mỗi trình duyệt, tự tắt sau 9 giây hoặc khi chạm vào bất kỳ đâu. Muốn xem lại thì mở bằng cửa sổ ẩn danh.
 
 ### A4c. Chỉ xem hình — gửi link cho người chỉ cần xem mẫu
 
 Với người chỉ cần xem hình và thông tin sản phẩm (không cần số Đặt / Về / Thiếu / Bán / Tồn), gửi link có thêm `?xem=hinh`, ví dụ `https://<tên miền>/?xem=hinh`. Trang mở ra chỉ có ảnh, mã, tên, nhãn, dòng, BST, tuổi vàng, chủng loại và giá; không có thanh tiến độ, trạng thái, bảng số lượng theo cửa hàng, nút Xuất Excel hay kiểu sắp xếp theo thiếu / bán.
 
-- Bạn cũng có thể tự bật bằng công tắc **Ẩn số lượng / Chỉ xem hình** ở cuối thanh cửa hàng (cạnh nút Tìm, luôn thấy khi cuộn); chế độ giữ nguyên khi lọc, tìm mã, mở chi tiết, bấm Xem thêm.
+- Tắt **Số liệu** cạnh tiêu đề **Tất cả sản phẩm** để chỉ xem hình; chế độ giữ nguyên khi lọc, tìm mã, mở chi tiết, bấm Xem thêm.
 - Đây chỉ là cách hiển thị gọn, không phải phân quyền: người nhận vẫn có thể gạt lại công tắc để tắt và xem số lượng.
 - Trong chi tiết sản phẩm (cả hai chế độ): bấm ảnh để phóng to (Esc hoặc ✕ để thu lại), dùng nút mũi tên (máy tính: hai bên ngoài khung chi tiết; điện thoại: cạnh dòng `2 / 150`) hoặc phím ← / → (vuốt trái / phải trên ảnh hoặc phần thông tin trên điện thoại) để sang sản phẩm trước / sau. Thứ tự đúng như danh sách đang xem (cùng bộ lọc, tìm mã, cửa hàng, sắp xếp), dòng `2 / 150` cạnh mã cho biết đang ở sản phẩm thứ mấy. Vuốt ngang trên bảng số lượng theo cửa hàng chỉ cuộn bảng. Chuyển sản phẩm không thêm lịch sử: bấm Back hoặc ✕ là đóng chi tiết luôn. Các hiệu ứng chuyển động (lướt sản phẩm, ảnh bay vào chi tiết) tự tắt khi thiết bị bật "Giảm chuyển động" (reduce motion).
 

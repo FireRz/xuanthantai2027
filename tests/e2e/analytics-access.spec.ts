@@ -193,9 +193,9 @@ test("Quản trị đổi mặc định, URL ghi đè khi chọn khác và giữ
     await expect(page).toHaveURL(/\/admin$/);
     page.on("dialog", (dialog) => dialog.accept());
     for (const [name, initial] of [
-      ["Chế độ xem mặc định", true],
-      ["Dạng xem mặc định", false],
-      ["Xem tất cả SP mặc định", false],
+      ["Mặc định hiển thị", false],
+      ["Mặc định dạng danh sách", false],
+      ["Mặc định chỉ hiện các mã được phân hàng", true],
     ] as const) {
       const toggle = page.getByRole("switch", { name, exact: true });
       await expect(toggle).toBeChecked({ checked: initial });
@@ -203,13 +203,13 @@ test("Quản trị đổi mặc định, URL ghi đè khi chọn khác và giữ
       await expect(toggle).toBeChecked({ checked: !initial });
     }
     await page.goto("/");
-    await expect(page.getByTestId("photo-switch")).not.toBeChecked();
+    await expect(page.getByTestId("photo-switch")).toBeChecked();
     await expect(page.getByTestId("product-table")).toBeVisible();
     await expect(page.getByTestId("all-switch")).toHaveCount(0);
     await page.getByLabel("Cửa hàng của bạn").selectOption("CH001");
-    const all = page.getByRole("switch", { name: "Xem tất cả SP" });
-    await expect(all).toBeChecked();
-    await expect(page.getByTestId("data-date")).toContainText("Đang xem tất cả sản phẩm");
+    const all = page.getByRole("switch", { name: "Chỉ hiện các mã được phân hàng" });
+    await expect(all).not.toBeChecked();
+    await expect(page.locator("#sp-heading")).toContainText("Tất cả mã");
     await expect(page).not.toHaveURL(/all=/);
     const total = await prisma.product.count({ where: { active: true, occasion: "THAN_TAI" } });
     const res = await page.request.get("/api/product-view?store=CH001&sp=AK0001");
@@ -218,7 +218,7 @@ test("Quản trị đổi mặc định, URL ghi đè khi chọn khác và giữ
     const file = await page.request.get("/api/export?store=CH001");
     await workbook.xlsx.load((await file.body()) as unknown as ArrayBuffer);
     expect(workbook.worksheets[0].rowCount - 5).toBe(total);
-    await all.uncheck();
+    await all.check();
     await expect(page).toHaveURL(/all=0/);
     await expect(page.getByTestId("export-button")).toHaveAttribute("href", /all=0/);
     await page.getByRole("link", { name: "Lưới" }).click();
@@ -232,16 +232,18 @@ test("Quản trị đổi mặc định, URL ghi đè khi chọn khác và giữ
     await expect(page).not.toHaveURL(/sp=/);
     await page.getByTestId("footer-analytics-link").click();
     await expect(page).toHaveURL(/phan-tich/);
-    await expect(all).not.toBeChecked();
+    await expect(all).toBeChecked();
     await expect(page).toHaveURL(/all=0/);
     await expect(page).toHaveURL(/view=grid/);
     await expect(page).toHaveURL(/xem=hinh/);
     await page.getByRole("link", { name: "Danh mục", exact: true }).click();
-    await expect(page.getByTestId("photo-switch")).toBeChecked();
+    await expect(page.getByTestId("photo-switch")).not.toBeChecked();
     await expect(page.getByTestId("product-grid")).toBeVisible();
-    await expect(all).not.toBeChecked();
+    await expect(all).toBeChecked();
     await page.goto("/?store=CH001&q=KHONG-CO");
-    await expect(page.getByTestId("empty-state")).not.toContainText("Xem tất cả SP");
+    await expect(page.getByTestId("empty-state")).not.toContainText(
+      "Chỉ hiện các mã được phân hàng",
+    );
     await page.goto("/?sp=AK0001");
     await expect(page.getByTestId("store-qty-table")).toBeVisible();
   } finally {

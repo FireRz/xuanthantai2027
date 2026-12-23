@@ -1,6 +1,5 @@
 import { dataDate } from "@/lib/data-date";
 import { prisma } from "@/server/db";
-import { AllProductsStatus } from "./catalog-toolbar";
 
 export async function DataDate({ scoped = false }: { scoped?: boolean }) {
   const [run, quantities] = await Promise.all([
@@ -38,7 +37,6 @@ export async function DataDate({ scoped = false }: { scoped?: boolean }) {
           Chưa cập nhật số hôm nay
         </span>
       )}
-      {scoped && <AllProductsStatus />}
     </div>
   );
 }

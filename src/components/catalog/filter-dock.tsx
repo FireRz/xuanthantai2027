@@ -100,14 +100,11 @@ interface DockProps {
 export function FilterDock({
   dockRef,
   onOpenSheet,
-  extra,
   ...props
 }: DockProps & {
   dockRef: RefObject<HTMLDivElement | null>;
   /** Điện thoại: mở bảng lọc trượt từ dưới lên. */
   onOpenSheet: () => void;
-  /** Mục thêm trong cột trái (công tắc "Xem tất cả SP"). */
-  extra?: React.ReactNode;
 }) {
   const { docked, facets, state, pending, chips, onToggle, onRemove, onClear, showSort } = props;
   const hidden = !docked;
@@ -171,7 +168,7 @@ export function FilterDock({
           />
         </div>
       </div>
-      <FilterSidebar {...props} extra={extra} />
+      <FilterSidebar {...props} />
     </>,
     document.body,
   );
@@ -188,8 +185,7 @@ function FilterSidebar({
   onRemove,
   onClear,
   showSort,
-  extra,
-}: DockProps & { extra?: React.ReactNode }) {
+}: DockProps) {
   const groups = nonEmptyGroups(facets);
   // Mỗi lần mở một nhóm để cột không quá dài; ban đầu đóng hết cho gọn.
   const [open, setOpen] = useState<SheetKey | null>(null);
@@ -224,7 +220,6 @@ function FilterSidebar({
         )}
       </div>
       <div className="flex-1 space-y-4 overflow-y-auto px-4 py-3">
-        {extra}
         <section aria-label="Đang lọc">
           <p className="text-ink-muted mb-2 text-sm font-semibold">Đang lọc</p>
           {chips.length > 0 ? (

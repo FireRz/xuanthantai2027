@@ -12,7 +12,7 @@ export interface ViewerExport {
 
 /**
  * Danh sách SP để xuất cho người xem (F11): đúng bộ lọc, tìm kiếm, sắp xếp, phạm vi cửa hàng và
- * công tắc "Xem tất cả SP" như đang xem trên trang danh mục — dùng lại `listProducts`, không phân trang.
+ * lựa chọn phạm vi mã như đang xem trên trang danh mục — dùng lại `listProducts`, không phân trang.
  */
 export async function viewerList(
   params: Pick<CatalogParams, "store" | "all" | "q" | "showSales"> &

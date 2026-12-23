@@ -47,7 +47,11 @@ export function ViewerSwitch({ setting, enabled, title, labels, confirmation, ch
         <h2 className="font-semibold">{title}</h2>
         <p className="mt-1 text-sm text-neutral-600">{children}</p>
       </div>
-      <input type="hidden" name="enabled" value={String(!enabled)} />
+      <input
+        type="hidden"
+        name="enabled"
+        value={String(setting === "photo" || setting === "all" ? enabled : !enabled)}
+      />
       <input type="hidden" name="setting" value={setting} />
       <Toggle enabled={enabled} title={title} labels={labels} />
     </form>

@@ -11,7 +11,7 @@ import { TopList } from "@/components/analytics/top-list";
 import { ViewerPasswordForm } from "@/components/analytics/viewer-password-form";
 import { BackToTop } from "@/components/catalog/back-to-top";
 import { CatalogNavProvider } from "@/components/catalog/catalog-nav";
-import { AllProductsStatus, AllProductsSwitch } from "@/components/catalog/catalog-toolbar";
+import { AllocationSwitch } from "@/components/catalog/catalog-heading";
 import { DataDate } from "@/components/catalog/data-date";
 import { FilterBar } from "@/components/catalog/filter-bar";
 import { Logo } from "@/components/catalog/logo";
@@ -109,17 +109,13 @@ export default async function AnalyticsPage({
     params.showSales ? getTopProducts(params, "sold", 10) : null,
     getTopProducts(params, "shortage", 10),
   ]);
-  // Công tắc "Xem tất cả SP" chỉ có nghĩa khi cửa hàng đang chọn có thật và đang hiện.
+  // Công tắc lọc mã được phân hàng chỉ có nghĩa khi cửa hàng đang chọn có thật và đang hiện.
   const code = params.store?.toLowerCase();
   const storeFacet = code ? facets.store.find((s) => s.id.toLowerCase() === code) : undefined;
   const region = facets.scope === "region" ? params.kv : null;
   // Công tắc + nhãn phạm vi: cửa hàng hoặc khu vực đang chọn có thật và đang hiện.
   const scopeStore = facets.scope !== "total";
-  const suffix = params.all
-    ? " · tất cả SP"
-    : params.showSales
-      ? " · SP có BPH, đã về, còn tồn hoặc đã bán"
-      : " · SP có BPH, đã về hoặc còn tồn";
+  const suffix = params.all ? " · Tất cả mã" : " · Chỉ mã được phân hàng";
   const scope = storeFacet
     ? `Cửa hàng ${storeFacet.id}${suffix}`
     : region
@@ -131,29 +127,12 @@ export default async function AnalyticsPage({
     <CatalogNavProvider params={params} path="/phan-tich" keep={keep}>
       <AnalyticsHeader params={params} />
       <OccasionTabs params={params} path="/phan-tich" keep={keep} />
-      <StoreBar stores={stores} showPhotoSwitch={false} />
+      <StoreBar stores={stores} showHints={false} />
       <main className="mx-auto max-w-7xl px-4 pb-16 sm:px-6">
         <section id="san-pham" className="scroll-mt-24 pt-6 md:pt-8" aria-label="Bộ lọc">
           <div className="mb-6">
-            <FilterBar
-              facets={facets}
-              showSort={false}
-              toolbar={
-                scopeStore ? (
-                  <div className="hidden md:block">
-                    <AllProductsSwitch />
-                  </div>
-                ) : undefined
-              }
-              sheetExtra={
-                scopeStore ? (
-                  <div className="border-line border-b pb-3">
-                    <AllProductsSwitch />
-                    <AllProductsStatus />
-                  </div>
-                ) : null
-              }
-            />
+            {scopeStore && <AllocationSwitch />}
+            <FilterBar facets={facets} showSort={false} />
           </div>
         </section>
 

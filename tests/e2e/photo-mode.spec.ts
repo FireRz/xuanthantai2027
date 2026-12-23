@@ -6,7 +6,7 @@ import { prisma } from "../../src/server/db";
 const cards = (page: Page) => page.getByTestId("product-card");
 const noHorizontalScroll = (page: Page) =>
   page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
-const photoToggle = (page: Page) => page.getByRole("switch", { name: "Chỉ xem hình" });
+const photoToggle = (page: Page) => page.getByRole("switch", { name: "Số liệu", exact: true });
 /** Bong bóng "Chỉ xem hình" đứng sau gợi ý cửa hàng và tìm mã trong hàng đợi: bỏ qua hai gợi ý đó. */
 const skipEarlierHints = (page: Page) =>
   page.addInitScript(() => {
@@ -20,7 +20,7 @@ test.describe("chế độ Chỉ xem hình", () => {
   for (const url of ["/", "/?xem=la"])
     test(`${url} mặc định chỉ xem hình`, async ({ page }) => {
       await page.goto(url);
-      await expect(photoToggle(page)).toBeChecked();
+      await expect(photoToggle(page)).not.toBeChecked();
       await expect(cards(page).first()).toBeVisible();
       await expect(page.getByRole("progressbar")).toHaveCount(0);
       await expect(page.getByTestId("export-button")).toHaveCount(0);
@@ -33,7 +33,7 @@ test.describe("chế độ Chỉ xem hình", () => {
     const tabs = page.getByTestId("occasion-tabs").getByRole("link");
     await tabs.last().click();
     await expect(page).toHaveURL(/dip=valentine/);
-    await expect(photoToggle(page)).not.toBeChecked();
+    await expect(photoToggle(page)).toBeChecked();
     await page.goBack();
     await expect(page).not.toHaveURL(/dip=/);
     await page.getByLabel("Cửa hàng của bạn").selectOption("CH001");
@@ -47,7 +47,7 @@ test.describe("chế độ Chỉ xem hình", () => {
     await expect(page).toHaveURL(/xem=so/);
     await page.goBack();
     await expect(page.getByTestId("product-dialog")).toHaveCount(0);
-    await expect(photoToggle(page)).not.toBeChecked();
+    await expect(photoToggle(page)).toBeChecked();
     await expect(page).toHaveURL(/xem=so/);
   });
 
@@ -58,7 +58,7 @@ test.describe("chế độ Chỉ xem hình", () => {
     await expect(page.getByTestId("export-button")).toHaveCount(0);
     await expect(page.getByTestId("export-button-mobile")).toHaveCount(0);
     await expect(page.getByTestId("export-menu")).toHaveCount(0);
-    await expect(photoToggle(page)).toHaveAttribute("aria-checked", "true");
+    await expect(photoToggle(page)).toHaveAttribute("aria-checked", "false");
 
     // Chế độ đầy đủ vẫn có progressbar (đối chứng)
     await page.goto("/?xem=so");
@@ -72,7 +72,7 @@ test.describe("chế độ Chỉ xem hình", () => {
     await page.goto("/");
     const hint = page.getByTestId("photo-hint");
     await expect(hint).toBeVisible();
-    await expect(hint).toContainText("Tắt để xem số BPH, về, bán, tồn");
+    await expect(hint).toContainText("Bật để xem số BPH, về, bán, tồn");
     expect(await noHorizontalScroll(page)).toBe(true);
     // Bong bóng không nhận chuột: bấm công tắc được ngay.
     await photoToggle(page).click();
@@ -93,7 +93,7 @@ test.describe("chế độ Chỉ xem hình", () => {
       const s = document.querySelector('[data-testid="photo-switch"]')!.getBoundingClientRect();
       const arrow = getComputedStyle(hint, "::before");
       const border = parseFloat(getComputedStyle(hint).borderRightWidth);
-      const arrowX = h.right - border - parseFloat(arrow.right) - parseFloat(arrow.width) / 2;
+      const arrowX = h.left + border + parseFloat(arrow.left) + parseFloat(arrow.width) / 2;
       return {
         hint: { left: h.left, right: h.right, top: h.top, bottom: h.bottom },
         sw: { left: s.left, right: s.right, bottom: s.bottom },
@@ -119,15 +119,15 @@ test.describe("chế độ Chỉ xem hình", () => {
     await page.goto("/", { waitUntil: "commit" });
     await expect(page.getByTestId("photo-hint")).toBeVisible({ timeout: 25_000 });
     await expect(cards(page).first()).toBeVisible();
-    await page.evaluate(() => window.scrollTo(0, 800));
+    await photoToggle(page).evaluate((el) => el.scrollIntoView({ block: "center" }));
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
     await expect(page.getByTestId("photo-hint")).toBeVisible();
     await expectHintFits(page, 768);
   });
 
   for (const [mode, url] of [
-    ["công tắc tắt", "/?xem=so"],
-    ["công tắc bật", "/?xem=hinh"],
+    ["công tắc bật", "/?xem=so"],
+    ["công tắc tắt", "/?xem=hinh"],
   ] as const)
     test(`mọi khổ 320–1920px (${mode}): bong bóng không tràn mép, mũi tên chỉ công tắc`, async ({
       page,
@@ -138,22 +138,22 @@ test.describe("chế độ Chỉ xem hình", () => {
       await page.addStyleTag({
         content: '[data-testid="photo-hint"] { display: block !important; }',
       });
-      await page.evaluate(() => window.scrollTo(0, 800));
       for (let width = 320; width <= 1920; width += width < 1100 ? 20 : 100) {
         await page.setViewportSize({ width, height: 900 });
+        await photoToggle(page).evaluate((el) => el.scrollIntoView({ block: "center" }));
         await expectHintFits(page, width);
       }
       await page.setViewportSize({ width: 1920, height: 900 });
       await expectHintFits(page, 1920);
     });
 
-  test("bấm Chỉ xem hình → URL có xem=so; lọc tìm mã vẫn giữ; bấm lại → mất xem=so", async ({
+  test("bật Số liệu → URL có xem=so; lọc tìm mã vẫn giữ; bấm lại → mất xem=so", async ({
     page,
   }) => {
     await page.goto("/");
     await photoToggle(page).click();
     await expect(page).toHaveURL(/xem=so/);
-    await expect(photoToggle(page)).toHaveAttribute("aria-checked", "false");
+    await expect(photoToggle(page)).toHaveAttribute("aria-checked", "true");
 
     await page.getByRole("searchbox", { name: "Tìm mã SP" }).pressSequentially("ak00", {
       delay: 60,
@@ -165,7 +165,7 @@ test.describe("chế độ Chỉ xem hình", () => {
     await photoToggle(page).click();
     await expect(page).not.toHaveURL(/xem=so/);
     await expect(page).toHaveURL(/q=ak00/);
-    await expect(photoToggle(page)).toHaveAttribute("aria-checked", "true");
+    await expect(photoToggle(page)).toHaveAttribute("aria-checked", "false");
   });
 
   test("mở thẳng /?xem=hinh&sp=<mã đầu tiên>: popup có ảnh, không có tóm tắt và bảng cửa hàng", async ({

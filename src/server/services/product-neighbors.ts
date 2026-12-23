@@ -24,7 +24,7 @@ type Row = {
 
 /**
  * SP trước/sau của `sku` trong popup = đúng thứ tự danh sách đang xem (cùng bộ lọc, tìm mã,
- * cửa hàng, "Xem tất cả SP", sắp xếp), không phụ thuộc số SP đã tải ("Xem thêm").
+ * cửa hàng, phạm vi mã, sắp xếp), không phụ thuộc số SP đã tải ("Xem thêm").
  * `sku` không nằm trong danh sách đang lọc (hoặc không tồn tại/bị ẩn) → null. `position` bắt đầu từ 1.
  */
 export async function getProductNeighbors(

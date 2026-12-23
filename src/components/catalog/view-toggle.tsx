@@ -1,17 +1,19 @@
+"use client";
+
 import { LayoutGrid, List } from "lucide-react";
 import Link from "next/link";
-import { buildCatalogQuery, type CatalogParams } from "@/lib/catalog-params";
+import { useCatalogNav } from "./catalog-nav";
 import { cn } from "@/lib/utils";
 import { CoachHint } from "./coach-hints";
 
 /** Nút chuyển Lưới/Bảng, đặt ngang dòng tiêu đề "Tất cả sản phẩm". */
-export function ViewToggle({ params }: { params: CatalogParams }) {
-  const viewHref = (view: CatalogParams["view"]) => buildCatalogQuery({ ...params, view }) || "?";
+export function ViewToggle() {
+  const { state: params, go, hrefFor } = useCatalogNav();
   return (
     <div
       role="group"
       aria-label="Kiểu hiển thị"
-      className="border-line relative inline-flex shrink-0 rounded-full border bg-white p-0.5 text-sm font-medium"
+      className="border-line inline-flex shrink-0 rounded-full border bg-white p-0.5 text-sm font-medium lg:relative"
     >
       {(
         [
@@ -21,7 +23,11 @@ export function ViewToggle({ params }: { params: CatalogParams }) {
       ).map(([view, label, Icon]) => (
         <Link
           key={view}
-          href={viewHref(view)}
+          href={hrefFor({ ...params, view })}
+          onNavigate={(event) => {
+            event.preventDefault();
+            go({ view });
+          }}
           scroll={false}
           replace
           aria-current={params.view === view ? "true" : undefined}
@@ -39,7 +45,7 @@ export function ViewToggle({ params }: { params: CatalogParams }) {
         title="Xem dạng bảng"
         enabled={params.view === "grid" && !params.photo}
         arrow="right"
-        className="top-full right-0 mt-2.5"
+        className="top-full left-0 mt-2.5 lg:right-0 lg:left-auto"
       >
         Bấm Bảng để xem nhiều số cùng lúc trên một màn hình.
       </CoachHint>

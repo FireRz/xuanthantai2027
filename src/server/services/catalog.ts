@@ -74,7 +74,7 @@ type ListParams = Pick<CatalogParams, "store" | "all" | "q" | "showSales"> &
 
 /**
  * Phần `FROM … WHERE` dùng chung cho danh sách, đếm và SP trước/sau trong popup:
- * cùng bộ lọc, tìm mã, phạm vi cửa hàng ("Xem tất cả SP"). Bí danh: p, b, l, c, m, pt, pr, q.
+ * cùng bộ lọc, tìm mã, phạm vi cửa hàng (all). Bí danh: p, b, l, c, m, pt, pr, q.
  */
 export function catalogFromSql(
   params: FilterInput & Pick<CatalogParams, "all">,
