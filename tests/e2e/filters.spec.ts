@@ -553,7 +553,7 @@ test.describe("Khớp mockup (docs/mockups)", () => {
 });
 
 test.describe("Điện thoại: hàng Lọc + Sắp xếp gọn", () => {
-  test("Lọc và Sắp xếp cùng một dòng; không còn nút thả xuống; Lưới/Bảng ngang tiêu đề", async ({
+  test("Lọc và Sắp xếp cùng một dòng; không còn nút thả xuống; Lưới/Bảng ngay dưới tiêu đề", async ({
     page,
     isMobile,
   }) => {
@@ -569,9 +569,10 @@ test.describe("Điện thoại: hàng Lọc + Sắp xếp gọn", () => {
     const sortPill = page.getByTestId("sort-menu").locator("xpath=..");
     expect(await top(filterBtn)).toBe(await top(sortPill));
     const heading = page.getByRole("heading", { name: "Tất cả sản phẩm" });
-    expect(
-      Math.abs((await top(heading)) - (await top(page.getByRole("link", { name: "Bảng" })))),
-    ).toBeLessThan(20);
+    // Điện thoại: hàng nút Số liệu / Lưới | Bảng nằm ngay dưới tiêu đề (không còn cùng dòng).
+    const gap = (await top(page.getByRole("link", { name: "Bảng" }))) - (await top(heading));
+    expect(gap).toBeGreaterThan(20);
+    expect(gap).toBeLessThan(80);
   });
 
   test("Chủng loại chọn trong bảng lọc; hiện chip đã chọn và tính vào Lọc (n)", async ({
