@@ -33,8 +33,8 @@ test("đổi dịp sau khi cuộn giữ hàng tab tại vị trí cũ", async ({
     await expect(tab).toHaveAttribute("aria-current", "page");
     await expect(page).toHaveURL(name === "Valentine" ? /\?dip=valentine$/ : /\/$/);
     await expect(page.getByTestId("scope-label")).toBeVisible();
-    // Từ sm, hai banner cao khác nhau. Vị trí cuộn bù chênh lệch để tab đứng yên.
-    expect(await scrollY()).toBe(Math.round(80 + (await bannerHeight()) - initialHeight));
+    expect(await bannerHeight()).toBe(initialHeight);
+    expect(await scrollY()).toBe(80);
     expect(await tabTop()).toBeCloseTo(before, 0);
   }
 });
@@ -99,13 +99,18 @@ test("xóa lọc vẫn ở dịp Valentine", async ({ page }) => {
   await expect(page).toHaveURL(/\/\?dip=valentine(?:#san-pham)?$/);
 });
 
-test("banner Valentine giữ tỉ lệ 8:3 ở khổ máy tính bảng", async ({ page }) => {
-  await page.setViewportSize({ width: 768, height: 1024 });
+test("banner Valentine giữ tỉ lệ như Tết và cắt ảnh từ 640px", async ({ page, isMobile }) => {
   await page.goto("/?dip=valentine");
   const heading = page.getByRole("heading", { name: "Valentine 2027", exact: true });
   const banner = page.locator("header").filter({ has: heading });
   await expect(banner).toBeVisible();
-  const box = (await banner.boundingBox())!;
-  expect(box.width / box.height).toBeGreaterThan(2.6);
-  expect(box.width / box.height).toBeLessThan(2.75);
+  const image = banner.locator("img");
+  await expect(image).toHaveCSS("object-fit", "cover");
+  for (const width of isMobile ? [375, 639] : [640, 768, 1440, 2560]) {
+    await page.setViewportSize({ width, height: 1024 });
+    const box = (await banner.boundingBox())!;
+    expect(box.width).toBe(width);
+    expect(box.height).toBeCloseTo((width * (isMobile ? 900 : 640)) / 2400, 1);
+    await expect(image).toHaveCSS("object-position", isMobile ? "50% 50%" : "50% 30%");
+  }
 });
