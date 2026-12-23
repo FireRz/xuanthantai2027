@@ -1,5 +1,14 @@
 # Xuất số lượng trên Windows
 
+## Làm mới BPH trước AutoFeed
+
+Tác vụ riêng `AutoFeed_BPH_Refresh` chạy lúc 06:45 mỗi ngày khi `anhph\admin` đang đăng nhập. Excel dùng phiên SharePoint đã lưu. Nếu nhận cảnh báo đăng nhập, hãy mở bản sao bằng Excel, đăng nhập SharePoint và thử làm mới lại. Kiểm tra `D:\AutoFeed\bph\YYYY-MM-DD.jsonl` và thư báo qua Outlook theo `notifyEmail`. Bước này không gửi dữ liệu lên web.
+
+- Chạy thử bằng `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/auto-feed/refresh-bph.ps1 -DryRun -SourcePath "D:\thu\ban-sao.xlsx"`. Mặc định chỉ giữ kết quả trong thư mục `work` và không gửi thư. Xóa bản thử sau khi kiểm tra.
+- Đăng ký bằng `scripts\auto-feed\register-bph-task.ps1` trên Windows PowerShell. Lịch mới **đang tắt**. Chỉ sau khi duyệt chạy thật mới dùng `Enable-ScheduledTask -TaskName AutoFeed_BPH_Refresh`. Khi cần tạm ngừng, dùng `Disable-ScheduledTask -TaskName AutoFeed_BPH_Refresh`.
+- Windows giới hạn 20 phút, cho thử lại tối đa hai lần cách 10 phút khi lỗi. Mỗi lượt Excel tối đa 10 phút, dừng lúc 07:04 để kịp dọn trước SAP lúc 07:05. Lượt thử lại thứ hai luôn tới quá muộn nên sẽ bỏ qua trước khi mở Excel. Không chạy bù khi đăng nhập muộn.
+- Khi chạy thật, đóng file BPH trước 06:45. Nếu file đang mở, bị sửa trong lúc làm mới, truy vấn lỗi, bảng rỗng hoặc sao lưu lỗi, giữ file gốc. Giảm trên 50% số dòng vẫn thay file và báo qua Outlook. Bản trước nằm trong `D:\AutoFeed\bph\backup` trong 14 ngày. Để khôi phục, tắt lịch, đóng file, lưu riêng bản hiện tại rồi chép bản sao lưu cần dùng về đúng tên file gốc.
+
 ## Mỗi sáng
 
 1. Mở `D:\AutoFeed\out\latest-report.md`. Kiểm tra ngày ở đầu báo cáo, số cặp, bốn tổng và các cảnh báo. Nếu ngày chưa phải hôm nay, giữ nguyên dữ liệu trên web. Xem `D:\AutoFeed\out\YYYY-MM-DD.jsonl` và báo cáo của lượt mới nhất trong thư mục ngày. Lịch có thể đang chờ nguồn, lượt chốt bắt đầu lúc 10:15.

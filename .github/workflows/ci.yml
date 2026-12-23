@@ -49,5 +49,8 @@ jobs:
       - run: npm run lint
       - run: npm run typecheck
       - run: npm run test:unit
+      - name: Check BPH refresh rules without Excel
+        shell: pwsh
+        run: ./tests/unit/bph-refresh.ps1
       - run: npm run test:integration
       - run: npm run build
