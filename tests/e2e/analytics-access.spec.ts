@@ -78,7 +78,7 @@ test("Công tắc ẩn Bán ở máy chủ, giữ Tồn và quyền quản trị
   });
   const where = { productId_storeId: { productId: row.productId, storeId: row.storeId } };
   const old = await prisma.appSetting.findUnique({ where: { key } });
-  const url = "/api/product-view?sp=AK0001&sort=sold&showSales=true&store=" + row.store.code;
+  const url = "/api/product-view?xem=so&sp=AK0001&sort=sold&showSales=true&store=" + row.store.code;
   const sold = 987654321;
   try {
     await prisma.appSetting.deleteMany({ where: { key } });
@@ -104,7 +104,7 @@ test("Công tắc ẩn Bán ở máy chủ, giữ Tồn và quyền quản trị
     await expect(viewer.getByTestId("summary-tiles")).toContainText("Tồn");
     await expect(viewer.getByTestId("summary-tiles")).not.toContainText("Bán");
     await expect(viewer.locator('[data-kind="sold"]')).toHaveCount(0);
-    await viewer.goto("/?q=AK0001&sort=sold&sp=AK0001");
+    await viewer.goto("/?xem=so&q=AK0001&sort=sold&sp=AK0001");
     await expect(viewer.getByTestId("store-qty-table")).toContainText("Tồn");
     await expect(viewer.getByTestId("store-qty-table")).not.toContainText("Bán");
     await expect(viewer.getByTestId("store-qty-table").locator("thead th")).toHaveText([
@@ -117,7 +117,13 @@ test("Công tắc ẩn Bán ở máy chủ, giữ Tồn và quyền quản trị
     ]);
     await expect(viewer.getByTestId("store-qty-total").locator(":scope > *")).toHaveCount(6);
     await expect(viewer.locator('option[value="sold"]')).toHaveCount(0);
-    for (const path of ["/?q=AK0001", "/?q=AK0001&view=list", "/phan-tich?q=AK0001"]) {
+    for (const path of [
+      "/?q=AK0001",
+      "/?q=AK0001&view=list",
+      "/?q=AK0001&xem=so",
+      "/?q=AK0001&view=list&xem=so",
+      "/phan-tich?q=AK0001",
+    ]) {
       for (const rsc of [false, true]) {
         const res = await viewer.request.get(path + "&sp=AK0001&sort=sold", {
           headers: rsc ? { RSC: "1" } : {},
@@ -129,7 +135,7 @@ test("Công tắc ẩn Bán ở máy chủ, giữ Tồn và quyền quản trị
         expect(payload).not.toMatch(/987[.,]?654[.,]?321|"(?:sold|totalSold|sellRate)":\d/);
       }
     }
-    const excel = await viewer.request.get("/api/export?q=AK0001&sort=sold");
+    const excel = await viewer.request.get("/api/export?xem=so&q=AK0001&sort=sold");
     const wb = new ExcelJS.Workbook();
     await wb.xlsx.load((await excel.body()) as unknown as ArrayBuffer);
     const sheet = wb.worksheets[0];
@@ -169,6 +175,80 @@ test("Công tắc ẩn Bán ở máy chủ, giữ Tồn và quyền quản trị
       await prisma.appSetting.upsert({ where: { key }, create: old, update: { value: old.value } });
     else await prisma.appSetting.deleteMany({ where: { key } });
     await viewer.close();
+    await admin.cleanup();
+  }
+});
+
+test("Quản trị đổi mặc định, URL ghi đè khi chọn khác và giữ qua popup, Phân tích", async ({
+  page,
+}) => {
+  test.setTimeout(90000);
+  const keys = ["viewer.defaultPhoto", "viewer.defaultView", "viewer.defaultAll"];
+  const where = { key: { in: keys } };
+  const old = await prisma.appSetting.findMany({ where });
+  const admin = await createTestAdmin();
+  try {
+    await prisma.appSetting.deleteMany({ where });
+    await login(page, admin.username, admin.password);
+    await expect(page).toHaveURL(/\/admin$/);
+    page.on("dialog", (dialog) => dialog.accept());
+    for (const [name, initial] of [
+      ["Chế độ xem mặc định", true],
+      ["Dạng xem mặc định", false],
+      ["Xem tất cả SP mặc định", false],
+    ] as const) {
+      const toggle = page.getByRole("switch", { name, exact: true });
+      await expect(toggle).toBeChecked({ checked: initial });
+      await toggle.click();
+      await expect(toggle).toBeChecked({ checked: !initial });
+    }
+    await page.goto("/");
+    await expect(page.getByTestId("photo-switch")).not.toBeChecked();
+    await expect(page.getByTestId("product-table")).toBeVisible();
+    await expect(page.getByTestId("all-switch")).toHaveCount(0);
+    await page.getByLabel("Cửa hàng của bạn").selectOption("CH001");
+    const all = page.getByRole("switch", { name: "Xem tất cả SP" });
+    await expect(all).toBeChecked();
+    await expect(page.getByTestId("data-date")).toContainText("Đang xem tất cả sản phẩm");
+    await expect(page).not.toHaveURL(/all=/);
+    const total = await prisma.product.count({ where: { active: true, occasion: "THAN_TAI" } });
+    const res = await page.request.get("/api/product-view?store=CH001&sp=AK0001");
+    expect((await res.json()).neighbors.total).toBe(total);
+    const workbook = new ExcelJS.Workbook();
+    const file = await page.request.get("/api/export?store=CH001");
+    await workbook.xlsx.load((await file.body()) as unknown as ArrayBuffer);
+    expect(workbook.worksheets[0].rowCount - 5).toBe(total);
+    await all.uncheck();
+    await expect(page).toHaveURL(/all=0/);
+    await expect(page.getByTestId("export-button")).toHaveAttribute("href", /all=0/);
+    await page.getByRole("link", { name: "Lưới" }).click();
+    await expect(page).toHaveURL(/view=grid/);
+    await page.getByTestId("photo-switch").click();
+    await expect(page).toHaveURL(/xem=hinh/);
+    await page.getByTestId("product-link").first().click();
+    await expect(page.getByTestId("product-dialog")).toBeVisible();
+    await expect(page.getByTestId("store-qty-table")).toHaveCount(0);
+    await page.goBack();
+    await expect(page).not.toHaveURL(/sp=/);
+    await page.getByTestId("footer-analytics-link").click();
+    await expect(page).toHaveURL(/phan-tich/);
+    await expect(all).not.toBeChecked();
+    await expect(page).toHaveURL(/all=0/);
+    await expect(page).toHaveURL(/view=grid/);
+    await expect(page).toHaveURL(/xem=hinh/);
+    await page.getByRole("link", { name: "Danh mục", exact: true }).click();
+    await expect(page.getByTestId("photo-switch")).toBeChecked();
+    await expect(page.getByTestId("product-grid")).toBeVisible();
+    await expect(all).not.toBeChecked();
+    await page.goto("/?store=CH001&q=KHONG-CO");
+    await expect(page.getByTestId("empty-state")).not.toContainText("Xem tất cả SP");
+    await page.goto("/?sp=AK0001");
+    await expect(page.getByTestId("store-qty-table")).toBeVisible();
+  } finally {
+    await prisma.$transaction([
+      prisma.appSetting.deleteMany({ where }),
+      prisma.appSetting.createMany({ data: old }),
+    ]);
     await admin.cleanup();
   }
 });

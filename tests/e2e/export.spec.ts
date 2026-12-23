@@ -99,7 +99,7 @@ test.describe("T11.3 nút Xuất Excel trên danh mục", () => {
       where: { active: true },
       orderBy: { code: "asc" },
     });
-    await page.goto(`/?store=${store.code}&sort=price_asc&n=48`);
+    await page.goto(`/?xem=so&store=${store.code}&sort=price_asc&n=48`);
     await expect(page.getByTestId("scope-label")).toContainText(store.code);
     const label = await page.getByTestId("scope-label").innerText();
     const total = Number(label.match(/([\d.]+) SP/)![1].replace(/\./g, ""));

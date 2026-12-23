@@ -18,7 +18,7 @@ const html = (raw: Record<string, string>) =>
 
 describe("công tắc Chỉ xem hình", () => {
   it("tắt: switch aria-checked=false, nhãn Ẩn số lượng", () => {
-    const out = html({});
+    const out = html({ xem: "so" });
     expect(out).toContain('role="switch"');
     expect(out).toContain('aria-checked="false"');
     expect(out).toContain('aria-label="Chỉ xem hình"');

@@ -1,4 +1,4 @@
-import { viewerParams } from "@/server/services/viewer-sales";
+import { viewerSettings, viewerParams } from "@/server/services/viewer-sales";
 import { BackToTop } from "@/components/catalog/back-to-top";
 import { Suspense } from "react";
 import { Banner } from "@/components/catalog/banner";
@@ -32,7 +32,8 @@ export default async function HomePage({
 }: {
   searchParams: Promise<RawSearchParams>;
 }) {
-  const parsed = parseCatalogParams(await searchParams);
+  const { defaults, showSales } = await viewerSettings();
+  const parsed = parseCatalogParams(await searchParams, defaults);
   const [owned, stores] = await Promise.all([
     listOwnedOptions(),
     prisma.store.findMany({
@@ -42,7 +43,10 @@ export default async function HomePage({
     }),
   ]);
   // Link cũ/gõ tay có dòng, BST không thuộc nhãn đang chọn (hoặc đã ẩn) → bỏ lựa chọn đó (T04.9).
-  const params = await viewerParams(pruneInvalidSelections(parsed, owned.lines, owned.cols));
+  const params = await viewerParams(
+    pruneInvalidSelections(parsed, owned.lines, owned.cols),
+    showSales,
+  );
   // Đổi tham số thì hiện khung chờ (skeleton) trong lúc tải danh sách mới.
   // Mở/đóng popup (?sp=) không làm tải lại danh sách nên không đưa `sp` vào khóa.
   // "Xem thêm" (`n`) cũng không đưa vào khóa: giữ danh sách cũ trên màn hình trong lúc tải thêm,
@@ -72,7 +76,20 @@ export default async function HomePage({
             </Suspense>
           </div>
           <ResultsFade>
-            <Suspense key={`p${key}`} fallback={<ProductGridSkeleton />}>
+            <Suspense
+              key={`p${key}`}
+              fallback={
+                params.view === "list" ? (
+                  <div
+                    role="status"
+                    aria-label="Đang tải sản phẩm"
+                    className="shimmer bg-gold-soft h-96 rounded-xl"
+                  />
+                ) : (
+                  <ProductGridSkeleton />
+                )
+              }
+            >
               <CatalogSection params={params} />
             </Suspense>
           </ResultsFade>
@@ -87,7 +104,7 @@ export default async function HomePage({
       )}
       <BackToTop />
       <Suspense fallback={null}>
-        <SiteFooter occasion={params.dip} />
+        <SiteFooter params={params} />
       </Suspense>
     </CatalogNavProvider>
   );

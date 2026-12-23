@@ -11,7 +11,7 @@ const noHorizontalScroll = (page: Page) =>
 test.afterAll(() => prisma.$disconnect());
 
 test("Giá trong bảng có chữ số đều và cả hai dấu chấm thẳng hàng", async ({ page }) => {
-  await page.goto("/?view=list&photo=0");
+  await page.goto("/?xem=so&view=list");
   const prices = page.locator(".product-metrics tbody td:nth-child(8)");
   await expect(prices.first()).toBeVisible();
   await page.evaluate(() => document.fonts.ready);
@@ -66,7 +66,7 @@ test("Bảng sản phẩm căn thẳng giá, đều cột số và đủ chỗ c
   page,
   isMobile,
 }) => {
-  await page.goto("/?view=list");
+  await page.goto("/?xem=so&view=list");
   const table = page.getByTestId("product-table").locator("table");
   await expect(table.getByRole("columnheader", { name: "Giá (₫)", exact: true })).toBeVisible();
   await page.evaluate(() => document.fonts.ready);
@@ -174,7 +174,7 @@ test.describe("T03.6 trạng thái rỗng", () => {
 
 test.describe("T03.8, T03.12 cửa hàng và phạm vi", () => {
   test("chọn cửa hàng → nhãn phạm vi và số liệu đổi theo cửa hàng", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/?xem=so");
     await expect(page.getByTestId("scope-label")).toContainText("Tất cả cửa hàng");
     const total = await cards(page).first().innerText();
     await page.getByLabel("Cửa hàng của bạn").selectOption({ index: 1 });

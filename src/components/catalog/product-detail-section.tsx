@@ -24,7 +24,12 @@ export async function ProductDetailSection({ sku, params }: { sku: string; param
     );
   }
   // Lần mở đầu dựng trên máy chủ; chuyển SP trước/sau sau đó do ProductViewer tải trên trình duyệt.
-  return <ProductViewer initial={{ detail: viewerDetail(detail, params.showSales), neighbors }} />;
+  return (
+    <ProductViewer
+      photo={params.photo}
+      initial={{ detail: viewerDetail(detail, params.showSales), neighbors }}
+    />
+  );
 }
 
 export function ProductDetailFallback() {

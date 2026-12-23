@@ -4,6 +4,8 @@ import { useRouter } from "next/navigation";
 import { createContext, useContext, useOptimistic, useState, useTransition } from "react";
 import {
   buildCatalogQuery,
+  PHOTO_HIDDEN_SORTS,
+  scopedAll,
   PAGE_SIZE,
   pruneInvalidSelections,
   type CatalogParams,
@@ -59,7 +61,7 @@ export function CatalogNavProvider({
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [occasion, setOccasion] = useOptimistic(params.dip);
-  const key = JSON.stringify([buildCatalogQuery(params), params.showSales]);
+  const key = JSON.stringify([buildCatalogQuery(params), params.defaults, params.showSales]);
   const [state, setState] = useState(params);
   const [prevKey, setPrevKey] = useState(key);
   if (key !== prevKey) {
@@ -75,11 +77,12 @@ export function CatalogNavProvider({
 
   const go: CatalogNav["go"] = (patch, opts = {}) => {
     let next: CatalogParams = { ...state, ...patch, n: PAGE_SIZE };
-    // Đổi cửa hàng / khu vực thì bỏ công tắc "xem tất cả" của phạm vi cũ.
-    if (patch.store !== undefined || patch.kv !== undefined) next.all = false;
+    if (patch.store !== undefined || patch.kv !== undefined)
+      next.all = Boolean(next.store || next.kv) && scopedAll(state);
     if (patch.brand !== undefined && opts.owned) {
       next = pruneInvalidSelections(next, opts.owned.lines, opts.owned.cols);
     }
+    if (next.photo && PHOTO_HIDDEN_SORTS.includes(next.sort)) next.sort = "sku";
     setState(next);
     const url = hrefFor(next, opts.hash);
     const scroll = Boolean(opts.hash);

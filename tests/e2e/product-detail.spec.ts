@@ -33,7 +33,7 @@ test.describe("T05.3 popup chi tiết", () => {
     page,
     isMobile,
   }) => {
-    await page.goto("/");
+    await page.goto("/?xem=so");
     const card = cards(page).nth(2);
     const sku = (await card.getAttribute("data-sku"))!;
     await card.click();
@@ -71,7 +71,7 @@ test.describe("T05.4 bảng số lượng theo cửa hàng", () => {
   test("Ghim đầu bảng và cột cửa hàng, TỔNG chỉ xuất hiện ở cuối", async ({ page, isMobile }) => {
     for (const width of isMobile ? [375] : [768, 859, 1280]) {
       await page.setViewportSize({ width, height: isMobile ? 812 : 850 });
-      await page.goto("/?sp=AK0001");
+      await page.goto("/?xem=so&sp=AK0001");
       const table = page.getByTestId("store-qty-table");
       await expectCenteredHeaders(table);
       await expect(table).toBeVisible();
@@ -154,7 +154,7 @@ test.describe("T05.4 bảng số lượng theo cửa hàng", () => {
     page,
   }) => {
     const activeStores = await prisma.store.count({ where: { active: true } });
-    await page.goto("/");
+    await page.goto("/?xem=so");
     const card = cards(page).first();
     const sku = (await card.getAttribute("data-sku"))!;
     const cardText = await card.innerText();
@@ -188,13 +188,13 @@ test.describe("T05.4 bảng số lượng theo cửa hàng", () => {
       where: { active: true },
       orderBy: { code: "asc" },
     });
-    await page.goto(`/?store=${store.code}&all=1`);
+    await page.goto(`/?xem=so&store=${store.code}&all=1`);
     await cards(page).first().click();
     const hl = page.locator('[data-testid="store-qty-row"][data-highlight="true"]');
     await expect(hl).toHaveCount(1);
     await expect(hl).toHaveAttribute("data-store", store.code);
 
-    await page.goto("/");
+    await page.goto("/?xem=so");
     await cards(page).first().click();
     await expect(page.getByTestId("store-qty-table")).toBeVisible();
     await expect(page.locator('[data-testid="store-qty-row"][data-highlight="true"]')).toHaveCount(
@@ -206,7 +206,7 @@ test.describe("T05.4 bảng số lượng theo cửa hàng", () => {
 test("bảng cửa hàng: xếp hai chiều, tìm và lọc, giữ tổng và đặt lại khi sang SP", async ({
   page,
 }) => {
-  await page.goto("/?sp=AK0001");
+  await page.goto("/?xem=so&sp=AK0001");
   const table = page.getByTestId("store-qty-table");
   const rows = table.getByTestId("store-qty-row");
   await expect(rows.first()).toBeVisible();
@@ -255,7 +255,7 @@ test("bảng cửa hàng: xếp hai chiều, tìm và lọc, giữ tổng và đ
 });
 
 test("cuộn ngang vẫn thấy mã cửa hàng và trọn cột cuối ở khổ hẹp", async ({ page }) => {
-  await page.goto("/?sp=AK0001");
+  await page.goto("/?xem=so&sp=AK0001");
   const table = page.getByTestId("store-qty-table");
   await expect(table).toBeVisible();
   for (const width of [320, 375, 414]) {

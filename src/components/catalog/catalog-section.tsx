@@ -59,12 +59,15 @@ export async function CatalogSection({ params }: { params: ViewerParams }) {
       {total === 0 ? (
         <EmptyState
           canClear={hasActiveFilter(params)}
-          clearHref={`${buildCatalogQuery({
-            sort: params.sort,
-            view: params.view,
-            photo: params.photo,
-            dip: params.dip,
-          })}#san-pham`}
+          clearHref={`${
+            buildCatalogQuery({
+              defaults: params.defaults,
+              sort: params.sort,
+              view: params.view,
+              photo: params.photo,
+              dip: params.dip,
+            }) || "?"
+          }#san-pham`}
           storeOnly={!params.all && scope.kind !== "total"}
           q={params.q}
         />

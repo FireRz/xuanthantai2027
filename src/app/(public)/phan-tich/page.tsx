@@ -1,4 +1,4 @@
-import { viewerParams, forViewer } from "@/server/services/viewer-sales";
+import { viewerSettings, viewerParams, forViewer } from "@/server/services/viewer-sales";
 import { ArrowLeft } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -62,8 +62,9 @@ export default async function AnalyticsPage({
 }: {
   searchParams: Promise<RawSearchParams>;
 }) {
+  const { defaults, showSales } = await viewerSettings();
   const raw = await searchParams;
-  const catalog = parseCatalogParams(raw);
+  const catalog = parseCatalogParams(raw, defaults);
   if (!(await hasViewerAccess())) {
     const open = await isViewerPasswordSet();
     return (
@@ -83,14 +84,11 @@ export default async function AnalyticsPage({
   }
 
   const dim = parseGroupDim(raw.nhom);
-  // Chỉ dùng bộ lọc và phạm vi cửa hàng của danh mục; sắp xếp, kiểu xem, số SP, chế độ hình
-  // không có nghĩa ở đây (popup SP sắp trước/sau theo Mã A→Z và luôn hiện số).
+  // Giữ kiểu xem khi trở về danh mục. Popup Phân tích luôn hiện số và sắp theo mã.
   const parsed: CatalogParams = {
     ...catalog,
     sort: "sku",
-    view: "grid",
     n: PAGE_SIZE,
-    photo: false,
   };
   const [owned, stores] = await Promise.all([
     listOwnedOptions(),
@@ -100,7 +98,10 @@ export default async function AnalyticsPage({
       orderBy: { code: "asc" },
     }),
   ]);
-  const params = await viewerParams(pruneInvalidSelections(parsed, owned.lines, owned.cols));
+  const params = await viewerParams(
+    pruneInvalidSelections(parsed, owned.lines, owned.cols),
+    showSales,
+  );
   const [facets, summary, groups, topSold, topShortage] = await Promise.all([
     getFacetCounts(params),
     getAnalyticsSummary(params),
@@ -128,7 +129,7 @@ export default async function AnalyticsPage({
   const keep = dim === "brand" ? "" : `nhom=${dim}`;
   return (
     <CatalogNavProvider params={params} path="/phan-tich" keep={keep}>
-      <AnalyticsHeader occasion={params.dip} />
+      <AnalyticsHeader params={params} />
       <OccasionTabs params={params} path="/phan-tich" keep={keep} />
       <StoreBar stores={stores} showPhotoSwitch={false} />
       <main className="mx-auto max-w-7xl px-4 pb-16 sm:px-6">
@@ -167,7 +168,15 @@ export default async function AnalyticsPage({
                 Không có sản phẩm phù hợp
               </p>
               <Link
-                href={analyticsHref({ ...parseCatalogParams({}), dip: params.dip }, dim)}
+                href={analyticsHref(
+                  {
+                    ...parseCatalogParams({}, defaults),
+                    dip: params.dip,
+                    photo: params.photo,
+                    view: params.view,
+                  },
+                  dim,
+                )}
                 scroll={false}
                 prefetch={false}
                 data-testid="analytics-clear"
@@ -211,12 +220,12 @@ export default async function AnalyticsPage({
       </main>
       {params.sp && (
         <Suspense key="sp" fallback={<ProductDetailFallback />}>
-          <ProductDetailSection sku={params.sp} params={params} />
+          <ProductDetailSection sku={params.sp} params={{ ...params, photo: false }} />
         </Suspense>
       )}
       <BackToTop />
       <Suspense fallback={null}>
-        <SiteFooter occasion={params.dip} />
+        <SiteFooter params={params} />
       </Suspense>
     </CatalogNavProvider>
   );
@@ -248,7 +257,8 @@ function Block({
 }
 
 /** Đầu trang gọn (không banner): logo, tên trang và đường về danh mục. */
-function AnalyticsHeader({ occasion }: { occasion: Occasion }) {
+function AnalyticsHeader({ params }: { params: CatalogParams }) {
+  const { dip: occasion, defaults, photo, view, store, kv, all } = params;
   return (
     <header className="bg-brand-dark text-festive-text">
       <div className="mx-auto flex max-w-7xl items-center gap-3 px-4 py-3 sm:px-6 md:py-4">
@@ -262,7 +272,7 @@ function AnalyticsHeader({ occasion }: { occasion: Occasion }) {
           </p>
         </div>
         <Link
-          href={`/${buildCatalogQuery({ dip: occasion })}`}
+          href={`/${buildCatalogQuery({ dip: occasion, defaults, photo, view, store, kv, all })}`}
           className="focus-visible:outline-gold inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full px-3 text-sm font-semibold text-white hover:bg-white/10 focus-visible:outline-2"
         >
           <ArrowLeft className="size-4" aria-hidden />

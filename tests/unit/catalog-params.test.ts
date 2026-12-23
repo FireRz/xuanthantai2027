@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   buildCatalogQuery,
+  CATALOG_DEFAULTS,
   PAGE_SIZE,
   parseCatalogParams,
   pruneInvalidSelections,
@@ -12,6 +13,7 @@ const ID = "0f8fad5b-d9cb-469f-a165-70867728950e";
 describe("parseCatalogParams", () => {
   it("không có tham số → mặc định: Lưới, Mã A→Z, tổng hệ thống", () => {
     expect(parseCatalogParams({})).toEqual({
+      defaults: CATALOG_DEFAULTS,
       dip: "THAN_TAI",
       brand: [],
       line: [],
@@ -27,7 +29,7 @@ describe("parseCatalogParams", () => {
       view: "grid",
       sp: null,
       n: PAGE_SIZE,
-      photo: false,
+      photo: true,
     });
   });
 
@@ -42,7 +44,7 @@ describe("parseCatalogParams", () => {
       sort: "sku",
       view: "grid",
     });
-    expect(parseCatalogParams({ sort: "shortage", view: "list" })).toMatchObject({
+    expect(parseCatalogParams({ xem: "so", sort: "shortage", view: "list" })).toMatchObject({
       sort: "shortage",
       view: "list",
     });
@@ -53,17 +55,18 @@ describe("parseCatalogParams", () => {
     expect(p).toMatchObject({ store: "CH001", q: "ttg0", sp: "TTG0001", all: true });
   });
 
-  it("xem=hinh bật chế độ hình; giá trị khác thì tắt", () => {
+  it("mặc định bật, kể cả liên kết cũ và giá trị lạ", () => {
     expect(parseCatalogParams({ xem: "hinh" }).photo).toBe(true);
-    expect(parseCatalogParams({ xem: "abc" }).photo).toBe(false);
-    expect(parseCatalogParams({}).photo).toBe(false);
+    expect(parseCatalogParams({ xem: "abc" }).photo).toBe(true);
+    expect(parseCatalogParams({}).photo).toBe(true);
+    expect(parseCatalogParams({ xem: "so" }).photo).toBe(false);
   });
 
   it("chế độ hình: sort shortage/sold rơi về sku", () => {
     expect(parseCatalogParams({ xem: "hinh", sort: "shortage" }).sort).toBe("sku");
     expect(parseCatalogParams({ xem: "hinh", sort: "sold" }).sort).toBe("sku");
     expect(parseCatalogParams({ xem: "hinh", sort: "price_desc" }).sort).toBe("price_desc");
-    expect(parseCatalogParams({ sort: "sold" }).sort).toBe("sold");
+    expect(parseCatalogParams({ xem: "so", sort: "sold" }).sort).toBe("sold");
   });
 
   it("n không hợp lệ hoặc nhỏ hơn một trang → một trang", () => {
@@ -92,9 +95,9 @@ describe("buildCatalogQuery", () => {
       parseCatalogParams(Object.fromEntries(new URLSearchParams(buildCatalogQuery(p)))),
     ).toEqual(p);
   });
-  it("buildCatalogQuery ghi xem=hinh", () => {
-    expect(buildCatalogQuery({ photo: true })).toBe("?xem=hinh");
-    expect(buildCatalogQuery({ photo: false })).toBe("");
+  it("buildCatalogQuery chỉ ghi xem=so khi tắt", () => {
+    expect(buildCatalogQuery({ photo: true })).toBe("");
+    expect(buildCatalogQuery({ photo: false })).toBe("?xem=so");
   });
   it("all chỉ có nghĩa khi đã chọn cửa hàng hoặc khu vực", () => {
     expect(buildCatalogQuery({ all: true })).toBe("");
@@ -112,9 +115,10 @@ describe("T04.2 — bộ đọc/ghi URL cho đủ 5 bộ lọc", () => {
   const B2 = "22222222-2222-4222-8222-222222222222";
 
   it("quay vòng URL ↔ object với mọi tham số", () => {
-    const url = `?brand=${B1},${B2}&line=${ID}&col=${ID},none&mat=${B1}&typ=${ID},rác&pr=${B2},rác&kv=2&store=CH01&all=1&q=ntt&sort=shortage&view=list&sp=NTT001&n=48`;
+    const url = `?brand=${B1},${B2}&line=${ID}&col=${ID},none&mat=${B1}&typ=${ID},rác&pr=${B2},rác&kv=2&store=CH01&all=1&q=ntt&xem=so&sort=shortage&view=list&sp=NTT001&n=48`;
     const p = parseCatalogParams(Object.fromEntries(new URLSearchParams(url)));
     expect(p).toEqual({
+      defaults: CATALOG_DEFAULTS,
       dip: "THAN_TAI",
       brand: [B1, B2],
       line: [ID],

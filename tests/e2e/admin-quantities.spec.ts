@@ -62,11 +62,11 @@ test.describe("sửa nhanh số lượng (T08.4)", () => {
     await expect(page.getByLabel(`SL đặt — ${skus[2]}`)).toHaveValue("12");
 
     // Trang xem lọc theo CH X: số mới của X.
-    await page.goto(`/?store=${x.code}&q=QT${t}&view=list`);
+    await page.goto(`/?store=${x.code}&q=QT${t}&view=list&xem=so`);
     const row = page.getByTestId("product-table").locator("tr", { hasText: skus[1] });
     await expect(row).toContainText("11");
     // Tổng toàn hệ thống của SP đầu = 10 + 5 đặt, 0 + 5 về → xem ở chi tiết.
-    await page.goto(`/?q=QT${t}&view=list`);
+    await page.goto(`/?q=QT${t}&view=list&xem=so`);
     const total = page.getByTestId("product-table").locator("tr", { hasText: skus[0] });
     await expect(total).toContainText("15");
   });

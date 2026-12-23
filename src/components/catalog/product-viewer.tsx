@@ -65,7 +65,7 @@ function load(url: string): Entry {
  * Địa chỉ trang đổi theo SP đang xem bằng `history.replaceState` (không thêm lịch sử) —
  * link chia sẻ đúng SP và Back/✕ vẫn đóng popup một lần là xong.
  */
-export function ProductViewer({ initial }: { initial: ProductView }) {
+export function ProductViewer({ initial, photo }: { initial: ProductView; photo: boolean }) {
   const router = useRouter();
   const { state, hrefFor } = useCatalogNav();
   const [view, setView] = useState(initial);
@@ -197,19 +197,19 @@ export function ProductViewer({ initial }: { initial: ProductView }) {
                 <DetailBody
                   detail={motion.previous.detail}
                   filterStore={state.store}
-                  photo={state.photo}
+                  photo={photo}
                   outgoingNeighbors={motion.previous.neighbors}
                 />
               ),
             }
           }
           motion={motion}
-          photo={state.photo}
+          photo={photo}
           onMotionEnd={() =>
             setMotion((m) => (m.phase === "enter" || m.phase === "edge" ? IDLE : m))
           }
         >
-          <DetailBody detail={detail} filterStore={state.store} photo={state.photo} />
+          <DetailBody detail={detail} filterStore={state.store} photo={photo} />
         </ProductSwipe>
       </ProductDialog>
     </NeighborProvider>

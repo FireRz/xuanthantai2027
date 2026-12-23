@@ -35,7 +35,7 @@ export const CLEAR_ALL: Partial<CatalogParams> = {
   pr: [],
   q: "",
   store: null,
-  all: false,
+  kv: null,
 };
 
 export function shown(options: FacetOption[], selected: string[]) {

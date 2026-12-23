@@ -1,14 +1,26 @@
 "use client";
 import { useFormStatus } from "react-dom";
-import { setSalesVisibility } from "./sales-action";
-function Toggle({ enabled }: { enabled: boolean }) {
+import { setViewerSetting } from "./sales-action";
+type Props = {
+  setting: "sales" | "photo" | "view" | "all";
+  enabled: boolean;
+  title: string;
+  labels?: [string, string];
+  confirmation: string;
+  children: React.ReactNode;
+};
+function Toggle({
+  enabled,
+  title,
+  labels = ["Đang tắt", "Đang bật"],
+}: Pick<Props, "enabled" | "title" | "labels">) {
   const { pending } = useFormStatus();
   return (
     <button
       type="submit"
       role="switch"
       aria-checked={enabled}
-      aria-label="Hiện số liệu bán cho người xem"
+      aria-label={title}
       disabled={pending}
       className="inline-flex min-h-11 items-center gap-3 rounded-lg border px-4 font-semibold disabled:opacity-60"
     >
@@ -18,35 +30,26 @@ function Toggle({ enabled }: { enabled: boolean }) {
       >
         <span className="size-4 rounded-full bg-white" />
       </span>
-      {pending ? "Đang lưu…" : enabled ? "Đang bật" : "Đang tắt"}
+      {pending ? "Đang lưu…" : labels[Number(enabled)]}
     </button>
   );
 }
-export function SalesSwitch({ enabled }: { enabled: boolean }) {
+export function ViewerSwitch({ setting, enabled, title, labels, confirmation, children }: Props) {
   return (
     <form
-      action={setSalesVisibility}
+      action={setViewerSetting}
       onSubmit={(event) => {
-        if (
-          !window.confirm(
-            enabled
-              ? "Ẩn Bán và % Bán với người xem? Tồn vẫn hiển thị."
-              : "Hiện lại Bán và % Bán với người xem?",
-          )
-        )
-          event.preventDefault();
+        if (!window.confirm(confirmation)) event.preventDefault();
       }}
       className="mt-5 flex max-w-3xl flex-wrap items-center justify-between gap-4 rounded-xl border bg-white p-5"
     >
       <div className="max-w-lg">
-        <h2 className="font-semibold">Hiện số liệu bán cho người xem</h2>
-        <p className="mt-1 text-sm text-neutral-600">
-          Khi tắt, danh mục, trang Phân tích và Excel của người xem sẽ ẩn Bán và % Bán. Tồn vẫn
-          hiện. Quản trị viên vẫn xem đủ số liệu khi đăng nhập.
-        </p>
+        <h2 className="font-semibold">{title}</h2>
+        <p className="mt-1 text-sm text-neutral-600">{children}</p>
       </div>
       <input type="hidden" name="enabled" value={String(!enabled)} />
-      <Toggle enabled={enabled} />
+      <input type="hidden" name="setting" value={setting} />
+      <Toggle enabled={enabled} title={title} labels={labels} />
     </form>
   );
 }

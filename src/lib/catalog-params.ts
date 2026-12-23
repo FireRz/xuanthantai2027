@@ -1,6 +1,6 @@
 /**
  * Tham số URL của trang xem (ARCHITECTURE §5.1):
- *   ?brand=a,b&line=…&col=…,none&mat=…&typ=…&pr=…&kv=1&store=CH01&all=1&q=NTT&sort=…&view=grid|list&sp=NTT001&xem=hinh
+ *   ?brand=a,b&line=…&col=…,none&mat=…&typ=…&pr=…&kv=1&store=CH01&all=0|1&q=NTT&sort=…&view=grid|list&sp=NTT001&xem=hinh|so
  * Giá trị lạ hoặc không hợp lệ bị bỏ, không gây lỗi (ARCHITECTURE §5.1, T04.9).
  * Id nhãn/dòng/BST/tuổi vàng là UUID; cửa hàng theo mã.
  */
@@ -28,7 +28,16 @@ export const NO_COLLECTION = "none";
 export const PAGE_SIZE = 24;
 const MAX_SHOWN = 3000;
 
+export type CatalogDefaults = { photo: boolean; view: View; all: boolean };
+export const CATALOG_DEFAULTS: CatalogDefaults = { photo: true, view: "grid", all: false };
+
+/** Khi chuyển giữa các phạm vi, giữ lựa chọn hiện tại. Lần chọn đầu dùng mặc định. */
+export function scopedAll(state: CatalogParams) {
+  return state.store || state.kv ? state.all : (state.defaults ?? CATALOG_DEFAULTS).all;
+}
+
 export interface CatalogParams {
+  defaults?: CatalogDefaults;
   /** Máy chủ cấp, không đọc từ URL. */
   showSales?: boolean;
   dip: Occasion;
@@ -52,7 +61,7 @@ export interface CatalogParams {
   sp: string | null;
   /** Số SP đang hiển thị (tải thêm tăng dần). */
   n: number;
-  /** Chế độ "Chỉ xem hình" (?xem=hinh): ẩn mọi số lượng/trạng thái (ADR-011). */
+  /** Chế độ "Chỉ xem hình" (?xem=hinh|so): ẩn mọi số lượng/trạng thái (ADR-011). */
   photo: boolean;
 }
 
@@ -85,12 +94,12 @@ const schema = z.object({
   pr: listOf(isId),
   kv: single.transform((v) => v?.trim().slice(0, 40) || null),
   store: single.transform((v) => v?.trim() || null),
-  all: single.transform((v) => v === "1"),
+  all: single,
   q: single.transform((v) => (v ?? "").trim().slice(0, 100)),
   sort: single.transform((v): Sort => (SORTS.includes(v as Sort) ? (v as Sort) : "sku")),
-  view: single.transform((v): View => (v === "list" ? "list" : "grid")),
+  view: single,
   sp: single.transform((v) => v?.trim() || null),
-  xem: single.transform((v) => v === "hinh"),
+  xem: single,
   n: single.transform((v) => {
     const n = Number.parseInt(v ?? "", 10);
     return Number.isFinite(n) && n >= PAGE_SIZE ? Math.min(n, MAX_SHOWN) : PAGE_SIZE;
@@ -98,15 +107,27 @@ const schema = z.object({
 });
 
 /** Đọc tham số URL (Zod); giá trị không hợp lệ bị bỏ, không bao giờ ném lỗi. */
-export function parseCatalogParams(raw: RawSearchParams): CatalogParams {
-  const { xem, ...rest } = schema.parse(raw);
-  const sort = xem && PHOTO_HIDDEN_SORTS.includes(rest.sort) ? "sku" : rest.sort;
-  return { ...rest, sort, photo: xem };
+export function parseCatalogParams(
+  raw: RawSearchParams,
+  defaults = CATALOG_DEFAULTS,
+): CatalogParams {
+  const { xem, view, all, ...rest } = schema.parse(raw);
+  const photo = xem === "so" ? false : xem === "hinh" ? true : defaults.photo;
+  const sort = photo && PHOTO_HIDDEN_SORTS.includes(rest.sort) ? "sku" : rest.sort;
+  return {
+    ...rest,
+    defaults,
+    photo,
+    sort,
+    view: view === "grid" || view === "list" ? view : defaults.view,
+    all: Boolean(rest.store || rest.kv) && (all === "1" || (all !== "0" && defaults.all)),
+  };
 }
 
 /** Ghép lại thành chuỗi truy vấn; bỏ giá trị mặc định cho URL gọn. */
 export function buildCatalogQuery(p: Partial<CatalogParams>): string {
   const u = new URLSearchParams();
+  const defaults = p.defaults ?? CATALOG_DEFAULTS;
   if (p.brand?.length) u.set("brand", p.brand.join(","));
   if (p.line?.length) u.set("line", p.line.join(","));
   if (p.col?.length) u.set("col", p.col.join(","));
@@ -115,12 +136,13 @@ export function buildCatalogQuery(p: Partial<CatalogParams>): string {
   if (p.pr?.length) u.set("pr", p.pr.join(","));
   if (p.kv) u.set("kv", p.kv);
   if (p.store) u.set("store", p.store);
-  if ((p.store || p.kv) && p.all) u.set("all", "1");
+  if ((p.store || p.kv) && p.all !== undefined && p.all !== defaults.all)
+    u.set("all", p.all ? "1" : "0");
   if (p.q) u.set("q", p.q);
   if (p.sort && p.sort !== "sku") u.set("sort", p.sort);
-  if (p.view === "list") u.set("view", "list");
+  if (p.view && p.view !== defaults.view) u.set("view", p.view);
   if (p.sp) u.set("sp", p.sp);
-  if (p.photo) u.set("xem", "hinh");
+  if (p.photo !== undefined && p.photo !== defaults.photo) u.set("xem", p.photo ? "hinh" : "so");
   if (p.n && p.n > PAGE_SIZE) u.set("n", String(p.n));
   if (p.dip === "VALENTINE") u.set("dip", "valentine");
   const s = u.toString();

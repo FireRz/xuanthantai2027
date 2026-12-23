@@ -58,7 +58,7 @@ test.describe("bộ lọc Khu vực", () => {
   });
 
   test("popup trong khu vực: bảng chỉ gồm cửa hàng của khu vực", async ({ page }) => {
-    await page.goto("/?kv=91");
+    await page.goto("/?xem=so&kv=91");
     const card = page.getByTestId("product-card").first();
     const sku = (await card.getAttribute("data-sku"))!;
     await card.click();

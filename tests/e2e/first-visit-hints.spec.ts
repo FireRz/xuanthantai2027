@@ -40,7 +40,7 @@ test.describe("gợi ý lần đầu", () => {
   test("hiện lần lượt từng cái theo đúng thứ tự; vị trí trong trang chờ cuộn tới", async ({
     page,
   }) => {
-    await page.goto("/");
+    await page.goto("/?xem=so");
     await expect(hint(page, "store")).toBeVisible({ timeout: 25_000 });
     expect(await visibleBubbles(page)).toBe(1);
     await tap(page);
@@ -70,7 +70,7 @@ test.describe("gợi ý lần đầu", () => {
 
   test("mỗi gợi ý chỉ hiện một lần, tải lại trang không hiện lại", async ({ page }) => {
     await markSeen(page, only("store"));
-    await page.goto("/");
+    await page.goto("/?xem=so");
     await expect(hint(page, "store")).toBeVisible({ timeout: 25_000 });
     await page.reload();
     await expect(page.getByRole("searchbox", { name: "Tìm mã SP" })).toBeVisible();
@@ -80,7 +80,7 @@ test.describe("gợi ý lần đầu", () => {
 
   test("không che bấm: chọn được cửa hàng ngay khi gợi ý đang hiện", async ({ page }) => {
     await markSeen(page, only("store"));
-    await page.goto("/");
+    await page.goto("/?xem=so");
     await expect(hint(page, "store")).toBeVisible({ timeout: 25_000 });
     await page.getByRole("combobox", { name: "Cửa hàng của bạn" }).selectOption({ index: 1 });
     await expect(page).toHaveURL(/store=/);
@@ -88,7 +88,7 @@ test.describe("gợi ý lần đầu", () => {
 
   test("đang gõ tìm mã thì gợi ý tiếp theo chờ, gõ xong mới hiện", async ({ page }) => {
     await markSeen(page, ["store", "search", "view", "card"]);
-    await page.goto("/", { waitUntil: "commit" });
+    await page.goto("/?xem=so", { waitUntil: "commit" });
     const search = page.getByRole("searchbox", { name: "Tìm mã SP" });
     await search.focus();
     await page.waitForTimeout(2500);
@@ -111,7 +111,7 @@ test.describe("gợi ý lần đầu", () => {
         test.skip(isMobile, "Khổ màn hình đã đặt riêng, chạy một project là đủ");
         await page.setViewportSize({ width, height: 800 });
         await markSeen(page, only(id));
-        await page.goto("/");
+        await page.goto("/?xem=so");
         if (target) {
           // Nội dung đang tải có thể đã nằm trong DOM nhưng chưa có tọa độ để cuộn.
           const anchor = page.locator(target).first();

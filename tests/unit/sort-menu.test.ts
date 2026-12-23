@@ -25,6 +25,6 @@ describe("menu sắp xếp", () => {
     expect(out.match(/<option/g)).toHaveLength(4);
   });
   it("chế độ đầy đủ: đủ 6 kiểu", () => {
-    expect(html({}).match(/<option/g)).toHaveLength(6);
+    expect(html({ xem: "so" }).match(/<option/g)).toHaveLength(6);
   });
 });

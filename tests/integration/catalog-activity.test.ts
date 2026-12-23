@@ -30,34 +30,41 @@ it.each([true, false])(
         });
     }
     for (const scope of [{ store: "S1" }, { kv: "A" }])
-      for (const all of [false, true]) {
-        const params = { ...parseCatalogParams(scope), all, showSales };
-        const count = showSales ? 4 : 3;
-        const skus = rows.map((_, i) => "SKU00" + i).slice(0, all ? 6 : count);
-        const list = await listProducts(params);
-        expect(list.items.map((p) => p.sku)).toEqual(skus);
-        expect(list.total).toBe(skus.length);
-        expect((await viewerList(params)).items.map((p) => p.sku)).toEqual(skus);
-        const facets = await getFacetCounts(params);
-        expect(facets.total).toBe(skus.length);
-        expect(facets.brand[0].count).toBe(skus.length);
-        expect(facets.store[0].count).toBe(count);
-        expect(await getProductNeighbors(params, "SKU002")).toMatchObject({
-          total: skus.length,
-          next: skus[3] ?? null,
-        });
-        expect(await getAnalyticsSummary(params)).toMatchObject({
-          products: skus.length,
-          ordered: 1,
-          received: 2,
-          stock: 3,
-        });
-        for (const dim of ["store", "kv", "brand"] as const)
-          expect((await getGroupBreakdown(params, dim))[0].products).toBe(
-            dim === "brand" ? skus.length : count,
-          );
-        if (showSales)
-          expect((await getTopProducts(params, "sold")).map((p) => p.sku)).toEqual(["SKU003"]);
-      }
+      for (const defaultAll of [false, true])
+        for (const all of [false, true]) {
+          const params = {
+            ...parseCatalogParams(
+              { ...scope, all: all === defaultAll ? undefined : all ? "1" : "0" },
+              { photo: true, view: "grid", all: defaultAll },
+            ),
+            showSales,
+          };
+          const count = showSales ? 4 : 3;
+          const skus = rows.map((_, i) => "SKU00" + i).slice(0, all ? 6 : count);
+          const list = await listProducts(params);
+          expect(list.items.map((p) => p.sku)).toEqual(skus);
+          expect(list.total).toBe(skus.length);
+          expect((await viewerList(params)).items.map((p) => p.sku)).toEqual(skus);
+          const facets = await getFacetCounts(params);
+          expect(facets.total).toBe(skus.length);
+          expect(facets.brand[0].count).toBe(skus.length);
+          expect(facets.store[0].count).toBe(count);
+          expect(await getProductNeighbors(params, "SKU002")).toMatchObject({
+            total: skus.length,
+            next: skus[3] ?? null,
+          });
+          expect(await getAnalyticsSummary(params)).toMatchObject({
+            products: skus.length,
+            ordered: 1,
+            received: 2,
+            stock: 3,
+          });
+          for (const dim of ["store", "kv", "brand"] as const)
+            expect((await getGroupBreakdown(params, dim))[0].products).toBe(
+              dim === "brand" ? skus.length : count,
+            );
+          if (showSales)
+            expect((await getTopProducts(params, "sold")).map((p) => p.sku)).toEqual(["SKU003"]);
+        }
   },
 );

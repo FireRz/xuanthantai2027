@@ -6,8 +6,8 @@ import { OCCASIONS, OCCASION_TAB_LABELS, type Occasion } from "@/lib/occasion";
 import { useCatalogNav } from "./catalog-nav";
 
 export function occasionHref(params: CatalogParams, dip: Occasion, path = "/", keep = "") {
-  const { store, kv, all, view, sort, photo } = params;
-  const query = buildCatalogQuery({ store, kv, all, view, sort, photo, dip });
+  const { defaults, store, kv, all, view, sort, photo } = params;
+  const query = buildCatalogQuery({ defaults, store, kv, all, view, sort, photo, dip });
   return path + query + (keep ? `${query ? "&" : "?"}${keep}` : "");
 }
 

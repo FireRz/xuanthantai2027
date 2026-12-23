@@ -1,4 +1,4 @@
-import { viewerParams } from "@/server/services/viewer-sales";
+import { viewerSettings, viewerParams } from "@/server/services/viewer-sales";
 import { PassThrough, Readable } from "node:stream";
 import { parseCatalogParams, pruneInvalidSelections } from "@/lib/catalog-params";
 import { viewerFileName, writeViewerWorkbook } from "@/server/export/viewer-workbook";
@@ -15,11 +15,13 @@ const XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
  * (nhãn, dòng, BST, tuổi vàng, khung giá, cửa hàng, all, q, sort) và xuất toàn bộ kết quả, không phân trang.
  */
 export async function GET(req: Request) {
+  const { defaults, showSales } = await viewerSettings();
   const raw = Object.fromEntries(new URL(req.url).searchParams);
   const owned = await listOwnedOptions();
   // Cùng cách làm sạch tham số như trang danh mục để file khớp với những gì đang xem.
   const params = await viewerParams(
-    pruneInvalidSelections(parseCatalogParams(raw), owned.lines, owned.cols),
+    pruneInvalidSelections(parseCatalogParams(raw, defaults), owned.lines, owned.cols),
+    showSales,
   );
   const data = await viewerList(params);
 

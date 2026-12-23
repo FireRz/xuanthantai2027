@@ -7,7 +7,7 @@ import { buildCatalogQuery, PAGE_SIZE, type CatalogParams } from "@/lib/catalog-
  * (bỏ tham số chỉ để hiển thị: kiểu xem, số SP đang tải, SP đang mở).
  */
 export function ExportButton({ params }: { params: CatalogParams }) {
-  const href = `/api/export${buildCatalogQuery({ ...params, sp: null, n: PAGE_SIZE, view: "grid" })}`;
+  const href = `/api/export${buildCatalogQuery({ ...params, sp: null, n: PAGE_SIZE, view: undefined })}`;
   const item = "min-h-11 items-center gap-2 whitespace-nowrap font-medium md:min-h-10";
   return (
     <>

@@ -1,4 +1,4 @@
-import { viewerParams, viewerDetail } from "@/server/services/viewer-sales";
+import { viewerSettings, viewerParams, viewerDetail } from "@/server/services/viewer-sales";
 import { logError } from "@/lib/error-log";
 import { parseCatalogParams, type RawSearchParams } from "@/lib/catalog-params";
 import { getProductDetail } from "@/server/services/product-detail";
@@ -9,10 +9,11 @@ import { getProductNeighbors } from "@/server/services/product-neighbors";
 export const dynamic = "force-dynamic";
 
 export async function GET(req: Request) {
+  const { defaults, showSales } = await viewerSettings();
   const raw: RawSearchParams = {};
   for (const [k, v] of new URL(req.url).searchParams) raw[k] = v;
   try {
-    const params = await viewerParams(parseCatalogParams(raw));
+    const params = await viewerParams(parseCatalogParams(raw, defaults), showSales);
     if (!params.sp) return Response.json({ error: "missing sp" }, { status: 400 });
     const [detail, neighbors] = await Promise.all([
       getProductDetail(params.sp, params.store, params.kv, params.dip),

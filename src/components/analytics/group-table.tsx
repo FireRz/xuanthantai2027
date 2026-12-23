@@ -4,7 +4,7 @@ import { ArrowDown, ArrowUp, ChevronDown } from "lucide-react";
 import Link from "next/link";
 import { Fragment, useId, useState } from "react";
 import { GROUP_DIM_LABELS, type GroupDim } from "@/lib/analytics-params";
-import { NO_COLLECTION, PAGE_SIZE, type CatalogParams } from "@/lib/catalog-params";
+import { NO_COLLECTION, scopedAll, PAGE_SIZE, type CatalogParams } from "@/lib/catalog-params";
 import { formatInt, formatPercent } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { AnalyticsTotals as Totals, GroupRow as Group } from "@/server/services/analytics";
@@ -67,8 +67,8 @@ function columns(row: AnalyticsTotals) {
 /** Bộ lọc sau khi bấm tên nhóm: thêm giá trị đó vào bộ lọc của chiều (đi sâu vào nhóm). */
 function drillState(state: CatalogParams, dim: GroupDim, id: string): CatalogParams {
   const base = { ...state, sp: null, n: PAGE_SIZE };
-  if (dim === "store") return { ...base, store: id, all: false };
-  if (dim === "kv") return { ...base, kv: id, store: null, all: false };
+  if (dim === "store") return { ...base, store: id, all: scopedAll(state) };
+  if (dim === "kv") return { ...base, kv: id, store: null, all: scopedAll(state) };
   const list = state[dim];
   return { ...base, [dim]: list.includes(id) ? list : [...list, id] };
 }

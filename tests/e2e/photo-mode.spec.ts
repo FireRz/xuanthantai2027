@@ -17,6 +17,40 @@ const skipEarlierHints = (page: Page) =>
 test.afterAll(() => prisma.$disconnect());
 
 test.describe("chế độ Chỉ xem hình", () => {
+  for (const url of ["/", "/?xem=la"])
+    test(`${url} mặc định chỉ xem hình`, async ({ page }) => {
+      await page.goto(url);
+      await expect(photoToggle(page)).toBeChecked();
+      await expect(cards(page).first()).toBeVisible();
+      await expect(page.getByRole("progressbar")).toHaveCount(0);
+      await expect(page.getByTestId("export-button")).toHaveCount(0);
+    });
+
+  test("giữ số liệu khi đổi dịp, chọn cửa hàng, xem thêm, chuyển SP và Back", async ({ page }) => {
+    await page.goto("/");
+    await photoToggle(page).click();
+    await expect(page).toHaveURL(/xem=so/);
+    const tabs = page.getByTestId("occasion-tabs").getByRole("link");
+    await tabs.last().click();
+    await expect(page).toHaveURL(/dip=valentine/);
+    await expect(photoToggle(page)).not.toBeChecked();
+    await page.goBack();
+    await expect(page).not.toHaveURL(/dip=/);
+    await page.getByLabel("Cửa hàng của bạn").selectOption("CH001");
+    await expect(page).toHaveURL(/store=CH001/);
+    await page.getByRole("link", { name: "Xem thêm" }).click();
+    await expect(cards(page)).toHaveCount(48);
+    await cards(page).first().click();
+    await expect(page.getByTestId("store-qty-table")).toBeVisible();
+    await page.getByRole("button", { name: "Sản phẩm sau" }).click();
+    await expect(page.getByTestId("product-position")).toHaveText(/^2 \/ /);
+    await expect(page).toHaveURL(/xem=so/);
+    await page.goBack();
+    await expect(page.getByTestId("product-dialog")).toHaveCount(0);
+    await expect(photoToggle(page)).not.toBeChecked();
+    await expect(page).toHaveURL(/xem=so/);
+  });
+
   test("/?xem=hinh: thẻ không có progressbar, không có nút Xuất Excel", async ({ page }) => {
     await page.goto("/?xem=hinh");
     await expect(cards(page).first()).toBeVisible();
@@ -27,7 +61,7 @@ test.describe("chế độ Chỉ xem hình", () => {
     await expect(photoToggle(page)).toHaveAttribute("aria-checked", "true");
 
     // Chế độ đầy đủ vẫn có progressbar (đối chứng)
-    await page.goto("/");
+    await page.goto("/?xem=so");
     await expect(page.getByRole("progressbar").first()).toBeVisible();
   });
 
@@ -38,11 +72,11 @@ test.describe("chế độ Chỉ xem hình", () => {
     await page.goto("/");
     const hint = page.getByTestId("photo-hint");
     await expect(hint).toBeVisible();
-    await expect(hint).toContainText("Ẩn số BPH, về, bán, tồn");
+    await expect(hint).toContainText("Tắt để xem số BPH, về, bán, tồn");
     expect(await noHorizontalScroll(page)).toBe(true);
     // Bong bóng không nhận chuột: bấm công tắc được ngay.
     await photoToggle(page).click();
-    await expect(page).toHaveURL(/xem=hinh/);
+    await expect(page).toHaveURL(/xem=so/);
     await page.mouse.move(5, 600); // máy tính: rê chuột ra khỏi công tắc thì gợi ý tắt
     await expect(hint).toBeHidden();
 
@@ -92,7 +126,7 @@ test.describe("chế độ Chỉ xem hình", () => {
   });
 
   for (const [mode, url] of [
-    ["công tắc tắt", "/"],
+    ["công tắc tắt", "/?xem=so"],
     ["công tắc bật", "/?xem=hinh"],
   ] as const)
     test(`mọi khổ 320–1920px (${mode}): bong bóng không tràn mép, mũi tên chỉ công tắc`, async ({
@@ -113,25 +147,25 @@ test.describe("chế độ Chỉ xem hình", () => {
       await expectHintFits(page, 1920);
     });
 
-  test("bấm Chỉ xem hình → URL có xem=hinh; lọc tìm mã vẫn giữ; bấm lại → mất xem=hinh", async ({
+  test("bấm Chỉ xem hình → URL có xem=so; lọc tìm mã vẫn giữ; bấm lại → mất xem=so", async ({
     page,
   }) => {
     await page.goto("/");
     await photoToggle(page).click();
-    await expect(page).toHaveURL(/xem=hinh/);
-    await expect(photoToggle(page)).toHaveAttribute("aria-checked", "true");
+    await expect(page).toHaveURL(/xem=so/);
+    await expect(photoToggle(page)).toHaveAttribute("aria-checked", "false");
 
     await page.getByRole("searchbox", { name: "Tìm mã SP" }).pressSequentially("ak00", {
       delay: 60,
     });
     await expect(page).toHaveURL(/q=ak00/);
-    await expect(page).toHaveURL(/xem=hinh/);
-    await expect(page.getByRole("progressbar")).toHaveCount(0);
+    await expect(page).toHaveURL(/xem=so/);
+    await expect(page.getByRole("progressbar").first()).toBeVisible();
 
     await photoToggle(page).click();
-    await expect(page).not.toHaveURL(/xem=hinh/);
+    await expect(page).not.toHaveURL(/xem=so/);
     await expect(page).toHaveURL(/q=ak00/);
-    await expect(photoToggle(page)).toHaveAttribute("aria-checked", "false");
+    await expect(photoToggle(page)).toHaveAttribute("aria-checked", "true");
   });
 
   test("mở thẳng /?xem=hinh&sp=<mã đầu tiên>: popup có ảnh, không có tóm tắt và bảng cửa hàng", async ({
@@ -170,7 +204,7 @@ test.describe("chế độ Chỉ xem hình", () => {
     await page.goto("/?xem=hinh&q=KHONG-CO-MA-NAY");
     await page.getByRole("link", { name: "Xóa lọc" }).click();
     await expect(cards(page).first()).toBeVisible();
-    await expect(page).toHaveURL(/xem=hinh/);
+    await expect(page).not.toHaveURL(/xem=/);
     await expect(page).not.toHaveURL(/q=/);
   });
 
@@ -219,7 +253,7 @@ test.describe("phóng to ảnh trong popup", () => {
   const zoom = (page: Page) => page.getByTestId("image-zoom");
 
   for (const [mode, qs] of [
-    ["chế độ đầy đủ", ""],
+    ["chế độ đầy đủ", "xem=so&"],
     ["chế độ hình", "xem=hinh&"],
   ] as const) {
     test(`bấm ảnh trong popup → lớp phóng to hiện ảnh gốc (${mode})`, async ({ page }) => {
@@ -398,7 +432,7 @@ test.describe("chuyển SP trước/sau trong popup", () => {
     await expect(page).toHaveURL(new RegExp(`sp=${first}`));
   });
 
-  test("đang ở ?xem=hinh: chuyển SP vẫn giữ xem=hinh và không có detail-summary", async ({
+  test("đang ở ?xem=hinh: chuyển SP giữ chế độ hình và rút gọn URL và không có detail-summary", async ({
     page,
   }) => {
     await page.goto("/?xem=hinh");
@@ -408,7 +442,7 @@ test.describe("chuyển SP trước/sau trong popup", () => {
     await nextButton(page).click();
     await expect(detail(page)).toHaveAttribute("data-sku", second);
     await expect(page).toHaveURL(new RegExp(`sp=${second}`));
-    await expect(page).toHaveURL(/xem=hinh/);
+    await expect(page).not.toHaveURL(/xem=/);
     await expect(page.getByTestId("detail-summary")).toHaveCount(0);
     await expect(page.getByTestId("store-qty-table")).toHaveCount(0);
   });
@@ -513,7 +547,7 @@ test.describe("chuyển SP trước/sau trong popup", () => {
       page,
       isMobile,
     }) => {
-      await page.goto(photo ? "/?xem=hinh" : "/");
+      await page.goto(photo ? "/?xem=hinh" : "/?xem=so");
       const [first, second] = [await skuAt(page, 0), await skuAt(page, 1)];
       let release!: () => void;
       const gate = new Promise<void>((res) => (release = res));
@@ -708,7 +742,7 @@ test.describe("chuyển SP trước/sau trong popup", () => {
     test("vuốt ngang trên store-qty-table → sp= không đổi", async ({ page }) => {
       await page.goto("/");
       const first = await skuAt(page, 0);
-      await page.goto(`/?sp=${first}`);
+      await page.goto(`/?xem=so&sp=${first}`);
       const table = page.getByTestId("store-qty-table");
       // Đưa bảng ra giữa màn hình (không bị thanh tiêu đề dính của popup che).
       await expect(table).toBeVisible();

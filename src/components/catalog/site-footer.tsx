@@ -1,8 +1,8 @@
 import { MessageCircle } from "lucide-react";
 import Link from "next/link";
 import { formatDateTime } from "@/lib/format";
-import { buildCatalogQuery } from "@/lib/catalog-params";
-import type { Occasion } from "@/lib/occasion";
+import { buildCatalogQuery, type CatalogParams } from "@/lib/catalog-params";
+
 import { BRANCH_SHORT, CONTACT, DEPARTMENT, teamsChatUrl } from "@/lib/site";
 import { getLastDataUpdate } from "@/server/services/catalog";
 import { Logo } from "./logo";
@@ -12,7 +12,8 @@ import { WaveEdge } from "./wave-edge";
  * Chân trang đỏ đậm, viền lượn vàng giống banner (ADR-009 U16'''): tên web + chi nhánh bên trái (sát lề
  * trái, không bó trong khung giữa); bên phải là thời điểm cập nhật dữ liệu và người liên hệ qua Teams.
  */
-export async function SiteFooter({ occasion }: { occasion: Occasion }) {
+export async function SiteFooter({ params }: { params: CatalogParams }) {
+  const { dip, defaults, photo, view, store, kv, all } = params;
   const updatedAt = await getLastDataUpdate();
   return (
     <footer className="bg-brand-dark text-festive-text relative">
@@ -31,7 +32,7 @@ export async function SiteFooter({ occasion }: { occasion: Occasion }) {
             >
               {/* Lối vào trang Phân tích được giấu có chủ đích (ADR-009 U16''): trông như chữ thường, trang vẫn có mật khẩu riêng. */}
               <Link
-                href={`/phan-tich${buildCatalogQuery({ dip: occasion })}`}
+                href={`/phan-tich${buildCatalogQuery({ dip, defaults, photo, view, store, kv, all })}`}
                 prefetch={false}
                 data-testid="footer-analytics-link"
                 className="focus-visible:outline-gold cursor-default rounded focus-visible:outline-2 focus-visible:outline-offset-2"

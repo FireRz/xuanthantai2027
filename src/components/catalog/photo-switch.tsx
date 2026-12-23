@@ -71,8 +71,7 @@ export function PhotoSwitch() {
       >
         <b className="text-navy font-semibold">Chỉ xem hình</b>
         <br />
-        Ẩn số BPH, về, {state.showSales !== false && "bán, "}tồn — chỉ giữ hình và thông tin sản
-        phẩm.
+        {on ? "Tắt để xem" : "Bật để ẩn"} số BPH, về, {state.showSales !== false && "bán, "}tồn.
       </div>
     </div>
   );

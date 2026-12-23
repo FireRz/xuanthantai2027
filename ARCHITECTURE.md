@@ -135,12 +135,14 @@ Tính bằng SQL (CTE/view `product_totals`) để lọc, đếm, sắp xếp "c
 ## 5. Luồng chính
 
 ### 5.1 Xem, lọc, tìm, sắp xếp
-Tham số URL: `?brand=a,b&line=…&col=…,none&mat=…&pr=…&store=CH01&all=1&q=NTT&sort=sku|updated|price_asc|price_desc|shortage&view=grid|list&sp=NTT001`
+Tham số URL: `?brand=a,b&line=…&col=…,none&mat=…&pr=…&kv=1&store=CH01&all=0|1&q=NTT&sort=sku|updated|price_asc|price_desc|shortage|sold&view=grid|list&xem=hinh|so&sp=NTT001`
 
 1. Server đọc tham số → `catalog.listProducts()` lọc SP visible; trong một chiều dùng OR, giữa các chiều dùng AND; `col=none` = không thuộc BST.
-2. Không có `store` → số tổng; có `store` → số của CH đó, mặc định chỉ SP có đặt > 0, `all=1` hiện tất cả.
+2. Không chọn cửa hàng hoặc khu vực thì dùng số tổng và bỏ qua `all`. Trong phạm vi đã chọn, `all=1` hiện tất cả, `all=0` chỉ hiện SP có BPH, đã về, còn tồn hoặc đã bán. Khi ẩn Bán, không dùng số bán để lọc cho người xem.
 3. `catalog.getFacetCounts()` đếm SP cho từng lựa chọn của mỗi bộ lọc (tính với các bộ lọc **khác** đang áp dụng).
 4. `sp=MA` mở popup chi tiết (`catalog.getProductDetail`).
+5. Quản trị đặt mặc định trong `AppSetting` qua `viewer.defaultPhoto` (ban đầu bật), `viewer.defaultView` (thẻ) và `viewer.defaultAll` (tắt). Máy chủ áp dụng mặc định khi tham số thiếu hoặc không hợp lệ. URL chỉ ghi lựa chọn khác mặc định. Khi chuyển giữa các cửa hàng hoặc khu vực, giữ lựa chọn xem tất cả. Khi bỏ phạm vi rồi chọn lại, dùng mặc định.
+6. `xem=hinh` ẩn số liệu, nút xuất Excel và hai kiểu sắp xếp theo thiếu/bán. `xem=so` hiện số liệu được phép xem. Trang Phân tích luôn hiện số liệu được phép xem và giữ lựa chọn hiển thị khi về danh mục. Chế độ hình chỉ thay đổi giao diện. Máy chủ vẫn áp dụng `viewer.showSales` riêng cho cả popup và Excel.
 
 ### 5.2 Nhập Excel
 ```mermaid

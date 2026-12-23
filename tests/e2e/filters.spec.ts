@@ -205,7 +205,7 @@ test.describe("T04.7 menu sắp xếp", () => {
     cards(page).evaluateAll((els, n) => els.map((e) => e.getAttribute(n)), name);
 
   test("mặc định Mã A→Z; có đủ 6 kiểu", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/?xem=so");
     await expect(page.getByTestId("sort-menu")).toHaveValue("sku");
     // Đủ 6 kiểu (thêm "Bán chạy nhất" ở 82b019d), đúng thứ tự trên menu.
     await expect(page.getByTestId("sort-menu").locator("option")).toHaveText(
@@ -241,11 +241,11 @@ test.describe("T04.7 menu sắp xếp", () => {
   });
 
   test("còn thiếu nhiều nhất: giảm dần theo phạm vi tổng và theo cửa hàng", async ({ page }) => {
-    await page.goto("/?sort=shortage");
+    await page.goto("/?xem=so&sort=shortage");
     const total = ((await attrs(page, "data-shortage")) as string[]).map(Number);
     expect([...total].sort((a, b) => b - a)).toEqual(total);
 
-    await page.goto("/?sort=shortage&store=CH001&all=1");
+    await page.goto("/?xem=so&sort=shortage&store=CH001&all=1");
     const store = ((await attrs(page, "data-shortage")) as string[]).map(Number);
     expect([...store].sort((a, b) => b - a)).toEqual(store);
     expect(store).not.toEqual(total);
@@ -339,14 +339,14 @@ test.describe("T04.8 công tắc 'Xem tất cả SP'", () => {
     await expect(scope(page)).toContainText(`${fmt(ordered)} SP`);
   });
 
-  test("đổi cửa hàng thì công tắc tự tắt", async ({ page, isMobile }) => {
+  test("đổi cửa hàng giữ lựa chọn xem tất cả", async ({ page, isMobile }) => {
     await page.goto("/?store=CH001&all=1");
     await expect(await sw(page, isMobile)).toBeChecked();
     await closeSheet(page, isMobile);
     await page.getByRole("combobox", { name: "Cửa hàng của bạn" }).selectOption("CH002");
     await expect(page).toHaveURL(/store=CH002/);
-    await expect(page).not.toHaveURL(/all=1/);
-    await expect(await sw(page, isMobile)).not.toBeChecked();
+    await expect(page).toHaveURL(/all=1/);
+    await expect(await sw(page, isMobile)).toBeChecked();
   });
 });
 
@@ -550,7 +550,7 @@ test.describe("Khớp mockup (docs/mockups)", () => {
 
   test("điện thoại: bảng lọc có nhóm Sắp xếp dạng chip", async ({ page, isMobile }) => {
     test.skip(!isMobile, "Chỉ điện thoại");
-    await page.goto("/");
+    await page.goto("/?xem=so");
     await page.getByTestId("open-filter-sheet").click();
     const sheet = page.getByTestId("filter-sheet");
     await expect(sheet.getByText("Sắp xếp", { exact: true })).toBeVisible();
