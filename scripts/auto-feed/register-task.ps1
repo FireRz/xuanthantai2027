@@ -8,7 +8,7 @@ $config = 'D:\AutoFeed\config.json'
 if (Test-Path -LiteralPath $config) {
     $settings = Get-Content -LiteralPath $config -Raw -Encoding UTF8 | ConvertFrom-Json
 }
-$time = if ($settings.time) { $settings.time } else { '08:05' }
+$time = if ($settings.time) { $settings.time } else { '07:50' }
 $cutoff = if ($settings.cutoff) { $settings.cutoff } else { '10:15' }
 $minutes = if ($settings.timeoutMinutes) { 1 + [int]$settings.timeoutMinutes } else { 15 }
 if ([TimeZoneInfo]::Local.BaseUtcOffset.TotalHours -ne 7) { throw 'Expected UTC+7' }

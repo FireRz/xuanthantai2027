@@ -34,7 +34,7 @@ export const defaults = {
   saleDir: "E:/BI INCENTIVE/FACT/FACT_SALE/2026",
   stockFile: "E:/ZMMR0023/ZMMR0023.xlsx",
   out: "D:/AutoFeed/out",
-  time: "08:05",
+  time: "07:50",
   cutoff: "10:15",
   timeoutMinutes: 14,
   staleDays: 4,

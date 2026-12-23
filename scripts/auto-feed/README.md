@@ -55,7 +55,7 @@ Tùy chọn tạo `D:\AutoFeed\config.json` UTF-8 với các trường cần đ�
   "retentionDays": 30,
   "webExportMaxDays": 14,
   "maxAnomalies": 0,
-  "time": "08:05",
+  "time": "07:50",
   "cutoff": "10:15",
   "timeoutMinutes": 14
 }
@@ -69,7 +69,7 @@ Sau mỗi lượt chạy, kể cả lượt lỗi, chương trình dọn các th
 
 Giữ lượt xuất, lượt kiểm tra và lượt gửi thành công gần nhất ở mỗi nơi. Giữ các file tổng hợp, cấu hình, mã xác thực và bản sao web. Chỉ dọn thư mục có tên UUID dưới ngày hợp lệ, bỏ qua liên kết, junction và nội dung lạ. Xem sự kiện `retention-deleted` trong nhật ký ngày để biết đường dẫn đã xóa.
 
-Trên máy UTC+7, lịch AutoFeed chạy ở mức Below Normal lúc 08:05, thử lại mỗi 15 phút đến 10:05 rồi chốt 10:15. Sau lần thành công theo lịch, các lượt lịch còn lại trong ngày tự bỏ qua. Chạy tay không hủy lịch trong ngày. Tác vụ chạy bù khi lỡ, chống chồng bằng IgnoreNew và khóa thư mục out. Chế độ S4U dùng ổ cục bộ khi chưa đăng nhập. Nếu tài khoản không đủ quyền, đăng ký với `-Interactive` chỉ chạy trong phiên đăng nhập.
+Trên máy UTC+7, lịch AutoFeed chạy ở mức Below Normal lúc 07:50, thử lại mỗi 15 phút từ 08:05 đến 10:05 rồi chốt 10:15. Sau lần thành công theo lịch, các lượt lịch còn lại trong ngày tự bỏ qua. Chạy tay không hủy lịch trong ngày. Tác vụ chạy bù khi lỡ, chống chồng bằng IgnoreNew và khóa thư mục out. Chế độ S4U dùng ổ cục bộ khi chưa đăng nhập. Nếu tài khoản không đủ quyền, đăng ký với `-Interactive` chỉ chạy trong phiên đăng nhập.
 
 Để gỡ lịch, mở PowerShell trong thư mục gốc dự án bằng tài khoản đã đăng ký và chạy lệnh sau. Các file đã xuất vẫn được giữ.
 

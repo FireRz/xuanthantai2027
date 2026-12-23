@@ -311,7 +311,7 @@ test("ngày số liệu dùng lần áp dụng, bỏ qua bản xem trước", as
   try {
     await prisma.importRun.createMany({
       data: [
-        { ...data, runId, createdAt: new Date("2099-01-01T01:05Z") },
+        { ...data, runId, createdAt: new Date("2099-01-01T00:50Z") },
         {
           ...data,
           runId: preview,
@@ -329,9 +329,9 @@ test("ngày số liệu dùng lần áp dụng, bỏ qua bản xem trước", as
       hourCycle: "h23",
     }).format(new Date());
     await expect(page.getByText("Chưa cập nhật số hôm nay")).toHaveCount(vnHour >= "10:30" ? 1 : 0);
-    await expect(page.getByTestId("data-date")).toContainText("Cập nhật lúc 08:05");
+    await expect(page.getByTestId("data-date")).toContainText("Cập nhật lúc 07:50");
     await openAnalytics(page);
-    await expect(page.getByTestId("data-date")).toContainText("Cập nhật lúc 08:05");
+    await expect(page.getByTestId("data-date")).toContainText("Cập nhật lúc 07:50");
   } finally {
     await prisma.importRun.deleteMany({ where: { runId: { in: [runId, preview] } } });
   }
