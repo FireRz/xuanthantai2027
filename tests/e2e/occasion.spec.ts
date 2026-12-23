@@ -21,6 +21,9 @@ test("đổi dịp sau khi cuộn giữ hàng tab tại vị trí cũ", async ({
   await page.evaluate(() => window.scrollTo({ top: 80, behavior: "instant" }));
   const scrollY = () => page.evaluate(() => window.scrollY);
   const tabTop = () => tabs.evaluate((nav) => nav.getBoundingClientRect().top);
+  const bannerHeight = () =>
+    page.locator("header:has(h1)").evaluate((header) => header.getBoundingClientRect().height);
+  const initialHeight = await bannerHeight();
   const before = await tabTop();
   expect(await scrollY()).toBe(80);
 
@@ -30,7 +33,8 @@ test("đổi dịp sau khi cuộn giữ hàng tab tại vị trí cũ", async ({
     await expect(tab).toHaveAttribute("aria-current", "page");
     await expect(page).toHaveURL(name === "Valentine" ? /\?dip=valentine$/ : /\/$/);
     await expect(page.getByTestId("scope-label")).toBeVisible();
-    expect(await scrollY()).toBe(80);
+    // Từ sm, hai banner cao khác nhau. Vị trí cuộn bù chênh lệch để tab đứng yên.
+    expect(await scrollY()).toBe(Math.round(80 + (await bannerHeight()) - initialHeight));
     expect(await tabTop()).toBeCloseTo(before, 0);
   }
 });
