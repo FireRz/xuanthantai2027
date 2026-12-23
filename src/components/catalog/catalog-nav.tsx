@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { createContext, useContext, useOptimistic, useState, useTransition } from "react";
+import { createContext, useContext, useOptimistic, useTransition } from "react";
 import {
   buildCatalogQuery,
   PHOTO_HIDDEN_SORTS,
@@ -61,13 +61,8 @@ export function CatalogNavProvider({
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [occasion, setOccasion] = useOptimistic(params.dip);
-  const key = JSON.stringify([buildCatalogQuery(params), params.defaults, params.showSales]);
-  const [state, setState] = useState(params);
-  const [prevKey, setPrevKey] = useState(key);
-  if (key !== prevKey) {
-    setPrevKey(key);
-    setState(params);
-  }
+  // Khi bấm liên tiếp, phản hồi cũ không được ghi đè lựa chọn mới đang chờ.
+  const [state, setState] = useOptimistic(params);
 
   const hrefFor: CatalogNav["hrefFor"] = (s, hash = "") => {
     const q = buildCatalogQuery(s);
@@ -83,10 +78,10 @@ export function CatalogNavProvider({
       next = pruneInvalidSelections(next, opts.owned.lines, opts.owned.cols);
     }
     if (next.photo && PHOTO_HIDDEN_SORTS.includes(next.sort)) next.sort = "sku";
-    setState(next);
     const url = hrefFor(next, opts.hash);
     const scroll = Boolean(opts.hash);
     startTransition(() => {
+      setState(next);
       if (opts.mode === "push") router.push(url, { scroll });
       else router.replace(url, { scroll });
     });

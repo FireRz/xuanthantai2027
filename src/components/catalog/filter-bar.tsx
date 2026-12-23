@@ -70,7 +70,7 @@ export function FilterBar({
       aria-busy={pending}
       className={cn("relative space-y-3", pending && "opacity-90")}
     >
-      {/* Máy tính: 5 nút thả xuống + công tắc + sắp xếp. Điện thoại: một hàng Lọc + Sắp xếp, mọi bộ lọc nằm trong bảng Lọc. */}
+      {/* Máy tính: 5 nút thả xuống + sắp xếp. Điện thoại: một hàng Lọc + Sắp xếp, mọi bộ lọc nằm trong bảng Lọc. */}
       <div className="flex items-center gap-2 md:flex-wrap">
         <button
           type="button"

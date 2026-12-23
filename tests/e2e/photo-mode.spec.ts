@@ -7,7 +7,7 @@ const cards = (page: Page) => page.getByTestId("product-card");
 const noHorizontalScroll = (page: Page) =>
   page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
 const photoToggle = (page: Page) => page.getByRole("switch", { name: "Số liệu", exact: true });
-/** Bong bóng "Chỉ xem hình" đứng sau gợi ý cửa hàng và tìm mã trong hàng đợi: bỏ qua hai gợi ý đó. */
+/** Bong bóng "Số liệu" đứng sau gợi ý cửa hàng và tìm mã trong hàng đợi: bỏ qua hai gợi ý đó. */
 const skipEarlierHints = (page: Page) =>
   page.addInitScript(() => {
     localStorage.setItem("xtt-hint-store", "1");
