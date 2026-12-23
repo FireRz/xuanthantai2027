@@ -52,12 +52,16 @@ export function SortMenu({
   );
 }
 
-/** Phạm vi cửa hàng hoặc khu vực, theo điều kiện qty_ordered trong catalog-filter. */
+/** Phạm vi cửa hàng hoặc khu vực, theo điều kiện hasActivitySql trong catalog-filter. */
 export function AllProductsStatus() {
   const { state } = useCatalogNav();
   return (
     <span aria-live="polite" className="text-navy block text-xs font-medium">
-      {state.all ? "Đang xem tất cả sản phẩm" : "Chỉ đang xem sản phẩm có BPH > 0"}
+      {state.all
+        ? "Đang xem tất cả sản phẩm"
+        : state.showSales === false
+          ? "Chỉ SP có BPH, đã về hoặc còn tồn"
+          : "Chỉ SP có BPH, đã về, còn tồn hoặc đã bán"}
     </span>
   );
 }

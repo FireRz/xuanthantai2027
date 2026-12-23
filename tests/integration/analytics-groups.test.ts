@@ -208,7 +208,7 @@ describe("Phân tích — getGroupBreakdown, chiều thuộc tính SP", () => {
 });
 
 describe("Phân tích — getGroupBreakdown, chiều store", () => {
-  it("không chọn cửa hàng: Σordered/received/sold/stock = summary; products = số SP đặt>0", async () => {
+  it("không chọn cửa hàng: Σordered/received/sold/stock = summary; products = số SP có số liệu dương", async () => {
     const fx = await setup();
     const rows = await getGroupBreakdown(base, "store");
     const s = await getAnalyticsSummary(base);
@@ -221,7 +221,10 @@ describe("Phân tích — getGroupBreakdown, chiều store", () => {
       const row = rows.find((r) => r.id === st.code)!;
       const mine = all.filter((q) => q.storeId === st.id);
       expect(row.name).toBe(st.name);
-      expect(row.products).toBe(mine.filter((q) => q.qtyOrdered > 0).length);
+      expect(row.products).toBe(
+        mine.filter((q) => q.qtyOrdered > 0 || q.qtyReceived > 0 || q.qtyStock > 0 || q.qtySold > 0)
+          .length,
+      );
       // Thiếu tính theo từng cặp (SP, cửa hàng)
       expect(row.shortage).toBe(
         mine.reduce((a, q) => a + Math.max(q.qtyOrdered - q.qtyReceived, 0), 0),
@@ -250,13 +253,21 @@ describe("Phân tích — getGroupBreakdown, chiều store", () => {
     expect(hidden.map((r) => r.id).sort()).toEqual(["S1", "S2"]);
   });
 
-  it("chọn cửa hàng + all=1: products = số SP đặt>0 ở cửa hàng đó, khác summary.products", async () => {
+  it("chọn cửa hàng + all=1: products = số SP có số liệu dương ở cửa hàng đó, khác summary.products", async () => {
     const fx = await setup();
     const params = { ...base, store: "S1", all: true };
     const rows = await getGroupBreakdown(params, "store");
     const s = await getAnalyticsSummary(params);
     const expected = await prisma.storeProductQty.count({
-      where: { storeId: fx.stores[0].id, qtyOrdered: { gt: 0 } },
+      where: {
+        storeId: fx.stores[0].id,
+        OR: [
+          { qtyOrdered: { gt: 0 } },
+          { qtyReceived: { gt: 0 } },
+          { qtyStock: { gt: 0 } },
+          { qtySold: { gt: 0 } },
+        ],
+      },
     });
     expect(rows).toHaveLength(1);
     expect(rows[0].id).toBe("S1");
@@ -276,7 +287,7 @@ describe("Phân tích — getGroupBreakdown, chiều store", () => {
     expect(await getGroupBreakdown({ ...base, q: "P002" }, "store")).toEqual([]);
   });
 
-  it("cửa hàng có cặp nhưng toàn đặt = 0: vẫn có dòng, Số mã 0, giữ Về/Bán/Tồn", async () => {
+  it("cửa hàng có cặp nhưng toàn đặt = 0: vẫn có dòng, Số mã 1, giữ Về/Bán/Tồn", async () => {
     const fx = await fixture();
     const p = await prisma.product.findUniqueOrThrow({ where: { sku: "P001" } });
     await prisma.storeProductQty.create({
@@ -293,7 +304,7 @@ describe("Phân tích — getGroupBreakdown, chiều store", () => {
     expect(rows).toHaveLength(1);
     expect(rows[0]).toMatchObject({
       id: "S1",
-      products: 0,
+      products: 1,
       received: 3,
       stock: 2,
       receivedRate: null,

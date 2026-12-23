@@ -4,6 +4,7 @@ import { prisma } from "@/server/db";
 import { visibleProductJoinsSql } from "@/server/repositories/visibility";
 import {
   buildWhere,
+  hasActivitySql,
   findScope,
   qtyJoinSql,
   type FilterInput,
@@ -39,7 +40,7 @@ export interface FacetCounts {
   scope: "total" | "store" | "region";
 }
 
-export type FacetParams = Pick<CatalogParams, "store" | "all" | "q"> &
+export type FacetParams = Pick<CatalogParams, "store" | "all" | "q" | "showSales"> &
   Partial<Pick<CatalogParams, "kv" | "brand" | "line" | "col" | "mat" | "typ" | "pr" | "dip">>;
 
 type CountRow = { id: string | null; n: number };
@@ -51,13 +52,14 @@ const toMap = (rows: CountRow[]) => new Map<string | null, number>(rows.map((r) 
  *   (nên số đếm = số SP nhận được khi chỉ chọn lựa chọn đó trong bộ lọc ấy).
  * - Dòng và BST chỉ liệt kê giá trị thuộc các nhãn đang chọn (không chọn nhãn → mọi nhãn).
  * - BST luôn có lựa chọn "Không thuộc BST" (B6).
- * - Cửa hàng: số SP cửa hàng đó có đặt > 0 (đúng kết quả khi vừa chọn cửa hàng, chưa bật "xem tất cả").
+ * - Cửa hàng: số SP cửa hàng đó có số liệu dương (đúng kết quả khi vừa chọn cửa hàng, chưa bật "xem tất cả").
  * Trả về cả lựa chọn có số đếm 0 để giao diện quyết định ẩn hay làm mờ.
  */
 export async function getFacetCounts(params: FacetParams): Promise<FacetCounts> {
   const store = await findScope(params);
   const filters: FilterInput = {
     dip: params.dip,
+    showSales: params.showSales,
     q: params.q,
     brand: params.brand,
     line: params.line,
@@ -81,7 +83,7 @@ export async function getFacetCounts(params: FacetParams): Promise<FacetCounts> 
       FROM product p ${visibleProductJoinsSql}
       JOIN store_product_qty q ON q.product_id = p.id
       WHERE ${Prisma.join(buildWhere(filters, { ...scope, omit: "store" }), " AND ")}
-        AND q.qty_ordered > 0
+        AND ${hasActivitySql(params.showSales)}
       GROUP BY 1`.then(toMap);
 
   const totalCount = prisma.$queryRaw<{ n: number }[]>`

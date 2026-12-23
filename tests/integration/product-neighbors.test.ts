@@ -92,7 +92,7 @@ describe("getProductNeighbors — SP trước/sau theo danh sách đang xem", ()
     });
   });
 
-  it("chọn cửa hàng, all=false: chỉ đi qua SP cửa hàng đó có đặt", async () => {
+  it("chọn cửa hàng, all=false: chỉ đi qua SP cửa hàng đó có số liệu dương", async () => {
     const fx = await fixture();
     const s1 = fx.stores[0];
     await setQty("P003", s1.id, 2);

@@ -63,7 +63,7 @@ type Row = {
   qty_stock: number;
 };
 
-type ListParams = Pick<CatalogParams, "store" | "all" | "q"> &
+type ListParams = Pick<CatalogParams, "store" | "all" | "q" | "showSales"> &
   Partial<
     Pick<CatalogParams, "kv" | "brand" | "line" | "col" | "mat" | "typ" | "pr" | "sort" | "dip">
   > & {
@@ -87,7 +87,7 @@ export function catalogFromSql(
 /**
  * Danh sách SP hiển thị được kèm số liệu theo phạm vi:
  * - không chọn cửa hàng → tổng hệ thống (view product_totals, CH ẩn không cộng);
- * - chọn cửa hàng → số của cửa hàng đó, mặc định chỉ SP có đặt > 0 (ADR-002 D6), `all` hiện mọi SP.
+ * - chọn cửa hàng → số của cửa hàng đó, mặc định chỉ SP có ít nhất một chỉ tiêu hiển thị dương, `all` hiện mọi SP.
  * Lọc nhiều bộ lọc (B1, B2, B6), tìm theo mã (B5) và sắp xếp (B8, mặc định Mã A→Z). Cửa hàng không tồn tại/đã ẩn → rơi về tổng hệ thống.
  */
 export async function listProducts(params: ListParams): Promise<ProductListResult> {

@@ -43,7 +43,7 @@ async function setup(): Promise<Fx> {
 }
 
 describe("phạm vi khu vực (?kv=)", () => {
-  it("danh sách: chỉ SP có đặt trong khu vực, số = tổng các cửa hàng của khu vực (không phân biệt hoa/thường)", async () => {
+  it("danh sách: chỉ SP có số liệu dương trong khu vực, số = tổng các cửa hàng của khu vực (không phân biệt hoa/thường)", async () => {
     await setup();
     const r = await listProducts({ ...base, kv: "kv1" });
     expect(r.scope).toEqual({ kind: "region", region: "KV1" });
