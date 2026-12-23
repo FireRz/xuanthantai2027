@@ -97,4 +97,26 @@ test("Đổi cả ba điều khiển liên tiếp giữ danh sách trong lúc t�
   await expect(page.getByTestId("scope-label")).toContainText("3.000 SP");
   await expect(page.getByRole("columnheader", { name: "BPH", exact: true })).toBeVisible();
   expect(await page.locator("body").getAttribute("data-flashed")).toBeNull();
+  for (const id of [
+    "export-button",
+    "export-button-mobile",
+    "product-link",
+    "footer-analytics-link",
+  ]) {
+    const href = await page.getByTestId(id).first().getAttribute("href");
+    const query = new URL(href!, page.url()).searchParams;
+    expect(Object.fromEntries(query)).toMatchObject({
+      store: "CH001",
+      xem: "so",
+      view: "list",
+      all: "1",
+    });
+  }
+  await page.getByTestId("product-link").first().click();
+  await expect(page.getByTestId("product-dialog")).toBeVisible();
+  await page.goBack();
+  await expect(page.getByTestId("product-dialog")).toHaveCount(0);
+  await expect(page.locator("#sp-heading")).toHaveText(
+    "Tất cả sản phẩm · Số liệu · Bảng · Tất cả mã",
+  );
 });

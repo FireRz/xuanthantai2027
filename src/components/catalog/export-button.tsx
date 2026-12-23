@@ -2,12 +2,12 @@ import { Download, Ellipsis } from "lucide-react";
 import { buildCatalogQuery, PAGE_SIZE, type CatalogParams } from "@/lib/catalog-params";
 
 /**
- * Nút "Xuất Excel" (F11, UI-DESIGN §5.1/5.2): máy tính là nút riêng cạnh Lưới/Bảng, điện thoại nằm
+ * Nút "Xuất Excel" (F11, UI-DESIGN §5.1/5.2): máy tính là nút riêng cạnh ngày cập nhật, điện thoại nằm
  * trong menu ⋯. Liên kết mang đúng tham số lọc/tìm/sắp xếp/cửa hàng/công tắc đang xem
- * (bỏ tham số chỉ để hiển thị: kiểu xem, số SP đang tải, SP đang mở).
+ * (bỏ số SP đang tải và SP đang mở).
  */
 export function ExportButton({ params }: { params: CatalogParams }) {
-  const href = `/api/export${buildCatalogQuery({ ...params, sp: null, n: PAGE_SIZE, view: undefined })}`;
+  const href = `/api/export${buildCatalogQuery({ ...params, sp: null, n: PAGE_SIZE })}`;
   const item = "min-h-11 items-center gap-2 whitespace-nowrap font-medium md:min-h-10";
   return (
     <>
