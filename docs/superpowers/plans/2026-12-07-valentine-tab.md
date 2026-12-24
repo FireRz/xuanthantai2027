@@ -84,7 +84,7 @@ Chạy `npx prisma generate`. Trong `buildWhere`, luôn thêm `p.occasion = ${f.
 ### Task 2: Trang xem, phân tích, xuất Excel người xem
 
 **Files:**
-- Create: `src/components/catalog/occasion-tabs.tsx`, `public/brand/valentine-banner-2048.webp`
+- Create: `src/components/catalog/occasion-tabs.tsx`, `public/brand/valentine-banner-2400x900.webp`, `public/brand/valentine-banner-2400x640.webp`
 - Modify: `src/app/(public)/page.tsx`, `src/app/(public)/phan-tich/page.tsx`, `src/components/catalog/{banner,catalog-section}.tsx`, `src/server/export/viewer-workbook.ts`, `src/app/api/export/route.ts`
 - Test: `tests/unit/occasion-tabs.test.ts` (mới), `tests/integration/export-viewer.test.ts`, `tests/e2e/occasion.spec.ts` (mới)
 

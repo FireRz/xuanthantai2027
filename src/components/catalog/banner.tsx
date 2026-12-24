@@ -14,7 +14,7 @@ export function Banner({ occasion }: { occasion: Occasion }) {
         <picture>
           <source media="(min-width: 40rem)" srcSet="/brand/valentine-banner-2400x640.webp" />
           <img
-            src="/brand/valentine-banner-2048.webp"
+            src="/brand/valentine-banner-2400x900.webp"
             alt=""
             fetchPriority="high"
             className="absolute inset-0 size-full object-cover"

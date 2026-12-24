@@ -117,11 +117,11 @@ test("banner Valentine tải đúng một ảnh theo chiều rộng và giữ t�
     await expect(banner).toBeVisible();
     const box = (await banner.boundingBox())!;
     expect(box.width).toBe(width);
-    expect(box.height).toBeCloseTo((width * (width < 640 ? 900 : 640)) / 2400, 1);
-    const src =
-      width < 640 ? "/brand/valentine-banner-2048.webp" : "/brand/valentine-banner-2400x640.webp";
+    const height = width < 640 ? 900 : 640;
+    expect(box.height).toBeCloseTo((width * height) / 2400, 1);
+    const src = `/brand/valentine-banner-2400x${height}.webp`;
     expect(requests.splice(0)).toEqual([src]);
     const natural = await image.evaluate((img) => [img.naturalWidth, img.naturalHeight]);
-    expect(natural).toEqual(width < 640 ? [2048, 768] : [2400, 640]);
+    expect(natural).toEqual([2400, height]);
   }
 });
