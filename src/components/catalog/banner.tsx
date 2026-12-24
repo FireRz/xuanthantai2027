@@ -1,4 +1,3 @@
-import Image from "next/image";
 import { OCCASION_TITLES, type Occasion } from "@/lib/occasion";
 import { BRANCH_FULL } from "@/lib/site";
 import { BannerFx } from "./banner-fx";
@@ -10,18 +9,17 @@ import { WaveEdge } from "./wave-edge";
  */
 export function Banner({ occasion }: { occasion: Occasion }) {
   if (occasion === "VALENTINE") {
-    // shortcut: Cắt tạm bằng CSS, thay khi có ảnh Valentine 2400x640.
     return (
       <header className="bg-festive relative aspect-[2400/900] w-full overflow-hidden sm:aspect-[2400/640]">
-        <Image
-          src="/brand/valentine-banner-2048.webp"
-          alt=""
-          fill
-          priority
-          sizes="100vw"
-          unoptimized
-          className="object-cover sm:object-[50%_30%]"
-        />
+        <picture>
+          <source media="(min-width: 40rem)" srcSet="/brand/valentine-banner-2400x640.webp" />
+          <img
+            src="/brand/valentine-banner-2048.webp"
+            alt=""
+            fetchPriority="high"
+            className="absolute inset-0 size-full object-cover"
+          />
+        </picture>
         <h1 className="sr-only">{OCCASION_TITLES[occasion]}</h1>
         <WaveEdge className="absolute inset-x-0 bottom-[-1px] z-10 h-2 w-full sm:h-6 md:h-10" />
       </header>

@@ -99,18 +99,29 @@ test("xóa lọc vẫn ở dịp Valentine", async ({ page }) => {
   await expect(page).toHaveURL(/\/\?dip=valentine(?:#san-pham)?$/);
 });
 
-test("banner Valentine giữ tỉ lệ như Tết và cắt ảnh từ 640px", async ({ page, isMobile }) => {
-  await page.goto("/?dip=valentine");
+test("banner Valentine tải đúng một ảnh theo chiều rộng và giữ tỉ lệ như Tết", async ({
+  page,
+  isMobile,
+}) => {
+  const requests: string[] = [];
+  page.on("request", (request) => {
+    const path = new URL(request.url()).pathname;
+    if (path.startsWith("/brand/valentine-banner-")) requests.push(path);
+  });
   const heading = page.getByRole("heading", { name: "Valentine 2027", exact: true });
   const banner = page.locator("header").filter({ has: heading });
-  await expect(banner).toBeVisible();
   const image = banner.locator("img");
-  await expect(image).toHaveCSS("object-fit", "cover");
   for (const width of isMobile ? [375, 639] : [640, 768, 1440, 2560]) {
     await page.setViewportSize({ width, height: 1024 });
+    await page.goto("/?dip=valentine");
+    await expect(banner).toBeVisible();
     const box = (await banner.boundingBox())!;
     expect(box.width).toBe(width);
-    expect(box.height).toBeCloseTo((width * (isMobile ? 900 : 640)) / 2400, 1);
-    await expect(image).toHaveCSS("object-position", isMobile ? "50% 50%" : "50% 30%");
+    expect(box.height).toBeCloseTo((width * (width < 640 ? 900 : 640)) / 2400, 1);
+    const src =
+      width < 640 ? "/brand/valentine-banner-2048.webp" : "/brand/valentine-banner-2400x640.webp";
+    expect(requests.splice(0)).toEqual([src]);
+    const natural = await image.evaluate((img) => [img.naturalWidth, img.naturalHeight]);
+    expect(natural).toEqual(width < 640 ? [2048, 768] : [2400, 640]);
   }
 });
