@@ -125,3 +125,13 @@ test("banner Valentine tải đúng một ảnh theo chiều rộng và giữ t�
     expect(natural).toEqual([2400, height]);
   }
 });
+
+test("banner Valentine chỉ chạy hiệu ứng khi cho phép chuyển động", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/?dip=valentine");
+  const canvas = page.locator("header canvas");
+  await expect(canvas).toBeVisible();
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(canvas).toHaveCount(0);
+  await expect(page.locator("header picture img")).toBeVisible();
+});
