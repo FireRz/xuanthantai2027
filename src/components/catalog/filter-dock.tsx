@@ -122,22 +122,22 @@ export function FilterDock({
         inert={hidden}
         aria-hidden={hidden || undefined}
         className={cn(
-          "border-line fixed inset-x-0 top-(--store-bar-h) z-20 border-b bg-white shadow-sm transition duration-200 motion-reduce:transition-none min-[1800px]:hidden",
+          "glass-dock border-line fixed inset-x-0 top-(--store-bar-h) z-20 border-b bg-white shadow-sm transition duration-200 motion-reduce:transition-none min-[1800px]:hidden",
           hidden && "invisible -translate-y-2 opacity-0",
         )}
       >
-        <div className="mx-auto max-w-7xl space-y-2 px-4 py-2 sm:px-6">
+        <div className="catalog-glass mx-auto max-w-7xl space-y-2 px-4 py-2 sm:px-6">
           <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={onOpenSheet}
               aria-haspopup="dialog"
-              className="press border-brand text-brand focus-visible:outline-brand inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full border-2 bg-white px-4 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 md:hidden"
+              className="catalog-glass press border-brand text-brand focus-visible:outline-brand inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full border-2 bg-white px-4 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 md:hidden"
             >
               <SlidersHorizontal className="size-4" aria-hidden />
               Lọc{groupCount > 0 && ` (${groupCount})`}
             </button>
-            <div className="hidden min-w-0 flex-wrap items-center gap-2 md:flex">
+            <div className="dock-groups hidden min-w-0 flex-wrap items-center gap-2 md:flex">
               {nonEmptyGroups(facets).map(({ key, label }) => (
                 <FilterDropdown
                   key={key}
@@ -163,7 +163,7 @@ export function FilterDock({
             onRemove={onRemove}
             onClear={onClear}
             label="Đang lọc:"
-            className="flex-nowrap overflow-x-auto md:flex-wrap"
+            className="dock-selection flex-nowrap overflow-x-auto md:flex-wrap"
             testId="dock-active-filters"
           />
         </div>
@@ -198,7 +198,7 @@ function FilterSidebar({
       inert={hidden}
       aria-hidden={hidden || undefined}
       className={cn(
-        "border-line fixed top-[calc(var(--store-bar-h)+1rem)] left-[calc((100vw-80rem)/2-15rem)] z-20 hidden max-h-[calc(100dvh-var(--store-bar-h)-2rem)] w-60 flex-col rounded-xl border bg-white shadow-md transition duration-200 motion-reduce:transition-none min-[1800px]:flex",
+        "catalog-glass border-line fixed top-[calc(var(--store-bar-h)+1rem)] left-[calc((100vw-80rem)/2-15rem)] z-20 hidden max-h-[calc(100dvh-var(--store-bar-h)-2rem)] w-60 flex-col rounded-xl border bg-white shadow-md transition duration-200 motion-reduce:transition-none min-[1800px]:flex",
         hidden && "invisible -translate-x-3 opacity-0",
       )}
     >

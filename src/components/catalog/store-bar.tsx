@@ -63,7 +63,9 @@ export function StoreBar({
       const padTop = parseFloat(form.paddingTop) || 0;
       // Giấu tới hết mép dưới ô chọn cửa hàng: chừa lại đúng khoảng cách giữa hai hàng.
       const gap = parseFloat(form.rowGap) || 0;
-      const hide = row.offsetTop > padTop + 4 ? row.offsetTop - gap : 0;
+      const inset = row.offsetParent === el ? 0 : row.parentElement!.offsetTop;
+      const hide = row.offsetTop > padTop + 4 ? row.offsetTop - gap + inset : 0;
+      el.style.setProperty("--hidden-row", `${hide}px`);
       el.style.top = `-${hide}px`;
       root.style.setProperty("--store-bar-h", `${el.offsetHeight - hide}px`);
     };
@@ -93,7 +95,7 @@ export function StoreBar({
       ref={bar}
       id="cua-hang"
       data-testid="store-bar"
-      className="border-gold sticky top-0 z-30 scroll-mt-0 border-b-2 bg-white shadow-sm"
+      className="glass-store border-gold sticky top-0 z-30 scroll-mt-0 border-b-2 bg-white shadow-sm"
     >
       <form
         role="search"
@@ -101,7 +103,7 @@ export function StoreBar({
           e.preventDefault();
           go({ q: q.trim() }, "#san-pham");
         }}
-        className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2.5 sm:px-6"
+        className="catalog-glass mx-auto flex max-w-7xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2.5 sm:px-6"
       >
         <div className="relative flex w-full min-w-0 items-center gap-2 sm:w-auto sm:flex-none">
           {/* Trang phân tích không có công tắc và không cần các gợi ý này; chế độ hình không có số để xem. */}

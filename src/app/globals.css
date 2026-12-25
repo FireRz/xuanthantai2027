@@ -415,3 +415,187 @@
 .store-metrics tbody tr:last-child > td {
   padding-bottom: 1rem;
 }
+
+/* The dock is portaled to body. Keep these styles off the shared analytics controls. */
+:where(body:has(.catalog-page)) {
+  & :is(.glass-store, .glass-dock) {
+    padding: 10px clamp(8px, 2vw, 28px) 0;
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+    pointer-events: none;
+  }
+
+  & .glass-dock {
+    padding-top: 8px;
+  }
+
+  & .catalog-glass,
+  & .glass-store > form::before {
+    --glass-alpha: 0.24;
+    --glass-blur: 13px;
+    pointer-events: auto;
+    background-color: white;
+    background-image: linear-gradient(165deg, #fffa, transparent 38%, transparent 64%, #fff9);
+    box-shadow:
+      inset 0 0 0 1.5px #ffffffe6,
+      inset 0 3px 3px #fffc,
+      inset 0 -3px 6px #00000012,
+      0 1px 2px #00000020,
+      0 10px 24px -6px #00000036;
+    color: #202020;
+
+    @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+      @media not (prefers-reduced-transparency: reduce) {
+        background-color: rgb(255 255 255 / var(--glass-alpha));
+        -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(210%) brightness(1.04);
+        backdrop-filter: blur(var(--glass-blur)) saturate(210%) brightness(1.04);
+      }
+    }
+
+    & input::placeholder,
+    & .text-ink-muted {
+      color: #404040;
+    }
+
+    & .text-brand,
+    & a:is([aria-current], :hover),
+    &.text-brand {
+      color: #801711;
+    }
+  }
+
+  & :is(.glass-store, .glass-dock) > .catalog-glass {
+    border-radius: 32px;
+    padding-inline: clamp(10px, 1.6vw, 24px);
+    position: relative;
+  }
+
+  @media (min-width: 768px) {
+    & .glass-dock > .catalog-glass {
+      border-radius: 20px;
+      padding: 12px 16px;
+    }
+
+    & .glass-dock .dock-selection {
+      overflow: visible;
+      padding-top: 8px;
+      border-top: 1px solid #0002;
+    }
+
+    & .glass-dock .dock-groups {
+      flex: 1;
+      container: dock-groups / inline-size;
+    }
+
+    /* Use the width left after the count and sort control, including longer sort labels. */
+    @container dock-groups (width < 840px) {
+      & .dock-groups:has(> :nth-child(6)) > div {
+        flex: 0 0 calc((100% - 1rem) / 3);
+        min-width: 0;
+
+        & > button {
+          width: 100%;
+          justify-content: space-between;
+          padding-inline: clamp(8px, 2cqi, 16px);
+        }
+      }
+    }
+
+    /* Leave room for selected counts without pushing the sixth control onto its own row. */
+    @container dock-groups (width >= 840px) {
+      & .dock-groups > div > button:has(> span) {
+        gap: 4px;
+        padding-inline: 9px;
+      }
+    }
+
+    & .dock-groups > div > button > span {
+      min-width: 20px;
+      padding-inline: 4px;
+    }
+
+    @container dock-groups (width < 520px) {
+      & .dock-groups > div > button {
+        gap: 4px;
+        padding-inline: 8px;
+      }
+    }
+  }
+
+  /* Give exposed labels a light backing even when a dark photo passes beneath. */
+  & .glass-store form > div > span,
+  & .glass-dock span.text-ink-muted,
+  & .glass-dock button.text-brand:not(.catalog-glass) {
+    background: #ffffffdb;
+    box-shadow: 0 0 0 4px #ffffffdb;
+    border-radius: 12px;
+  }
+
+  & :is(dialog, aside, nav).catalog-glass,
+  & .catalog-glass.fixed:not(button) {
+    --glass-alpha: 0.84;
+  }
+
+  & .glass-store :is(input, select),
+  & .glass-dock :is(button[aria-expanded="false"], label:has(select)),
+  & button.catalog-glass {
+    border-radius: 999px;
+    background-color: white;
+    background-image: linear-gradient(#fffc, #fff2 48%, #fff0 54%, #fff8);
+    box-shadow:
+      inset 0 1px 2px white,
+      inset 0 -3px 5px #00000016,
+      0 3px 7px #00000020;
+  }
+
+  @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    @media not (prefers-reduced-transparency: reduce) {
+      & button.catalog-glass,
+      & .glass-store :is(input, select),
+      & .glass-dock :is(button[aria-expanded="false"], label:has(select)).bg-white {
+        background-color: #fffc;
+      }
+    }
+  }
+
+  & .glass-store button[type="submit"] {
+    background: var(--color-gold);
+    color: var(--color-gold-fg);
+
+    &:hover {
+      background: #ffbc22;
+    }
+  }
+
+  & dialog.catalog-glass .bg-gold {
+    background: white;
+    color: #202020;
+    box-shadow:
+      0 2px 8px #0002,
+      inset 0 0 0 1px #0002;
+  }
+
+  @media (max-width: 639px) {
+    & .glass-store > form {
+      row-gap: 18px;
+    }
+
+    &:has(.glass-dock:not([inert])) .glass-store > form {
+      background: transparent;
+      box-shadow: none;
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+      isolation: isolate;
+
+      &::before {
+        content: "";
+        position: absolute;
+        inset: var(--hidden-row) 0 0;
+        z-index: -1;
+        border-radius: inherit;
+        pointer-events: none;
+      }
+    }
+  }
+}

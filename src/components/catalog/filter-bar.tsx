@@ -77,7 +77,7 @@ export function FilterBar({
           onClick={() => setSheetOpen(true)}
           aria-haspopup="dialog"
           data-testid="open-filter-sheet"
-          className="press border-brand text-brand focus-visible:outline-brand inline-flex min-h-11 items-center gap-2 rounded-full border-2 bg-white px-4 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 md:hidden"
+          className="catalog-glass press border-brand text-brand focus-visible:outline-brand inline-flex min-h-11 items-center gap-2 rounded-full border-2 bg-white px-4 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 md:hidden"
         >
           <SlidersHorizontal className="size-4" aria-hidden />
           Lọc{groupCount > 0 && <span data-testid="filter-count"> ({groupCount})</span>}
@@ -250,7 +250,7 @@ function FilterSheet({
       onClick={(e) => {
         if (e.target === ref.current) onClose();
       }}
-      className="animate-in slide-in-from-bottom fixed inset-x-0 top-auto bottom-0 m-0 max-h-[85dvh] w-full max-w-none overflow-hidden rounded-t-2xl bg-white p-0 shadow-2xl duration-200 backdrop:bg-black/45 open:flex open:flex-col md:hidden"
+      className="catalog-glass animate-in slide-in-from-bottom fixed inset-x-0 top-auto bottom-0 m-0 max-h-[85dvh] w-full max-w-none overflow-hidden rounded-t-2xl bg-white p-0 shadow-2xl duration-200 backdrop:bg-black/45 open:flex open:flex-col md:hidden"
     >
       <div className="border-line flex items-center justify-between border-b px-4 py-3">
         <h2 className="font-display text-lg font-semibold">Bộ lọc</h2>

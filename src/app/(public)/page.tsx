@@ -51,7 +51,7 @@ export default async function HomePage({
       <Banner occasion={params.dip} />
       <OccasionTabs params={params} />
       <StoreBar stores={stores} />
-      <main className="mx-auto max-w-7xl px-4 pb-16 sm:px-6">
+      <main className="catalog-page mx-auto max-w-7xl px-4 pb-16 sm:px-6">
         <section id="san-pham" className="scroll-mt-24 pt-8 md:pt-10" aria-labelledby="sp-heading">
           <CatalogHeading stores={stores} />
           {/* Chừa chỗ cho bộ lọc lúc đang tải (tránh trang nhảy): điện thoại chỉ một hàng Lọc + Sắp xếp. */}

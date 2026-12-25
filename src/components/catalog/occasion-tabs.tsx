@@ -25,7 +25,7 @@ export function OccasionTabs({
     <nav
       aria-label="Dịp"
       data-testid="occasion-tabs"
-      className="border-line flex h-12 justify-center gap-[clamp(20px,8vw,56px)] border-b-2 px-4 sm:h-[60px]"
+      className="catalog-glass border-line flex h-12 justify-center gap-[clamp(20px,8vw,56px)] border-b-2 px-4 sm:h-[60px]"
     >
       {OCCASIONS.map((dip) => {
         const href = occasionHref(params, dip, path, keep);
