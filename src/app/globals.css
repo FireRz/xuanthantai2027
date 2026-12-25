@@ -431,6 +431,9 @@
   }
 
   & .catalog-glass,
+  & .glass-menu,
+  & .glass-store [role="tooltip"],
+  & .glass-dock > .catalog-glass::before,
   & .glass-store > form::before {
     --glass-alpha: 0.24;
     --glass-blur: 13px;
@@ -448,8 +451,10 @@
     @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
       @media not (prefers-reduced-transparency: reduce) {
         background-color: rgb(255 255 255 / var(--glass-alpha));
-        -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(210%) brightness(1.04);
-        backdrop-filter: blur(var(--glass-blur)) saturate(210%) brightness(1.04);
+        -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturation, 210%))
+          brightness(1.04);
+        backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturation, 210%))
+          brightness(1.04);
       }
     }
 
@@ -459,16 +464,31 @@
     }
 
     & .text-brand,
-    & a:is([aria-current], :hover),
+    &:is(nav) a:is([aria-current], :hover),
     &.text-brand {
       color: #801711;
     }
   }
 
+  /* Paint the bars behind their children so menus can blur the page directly. */
   & :is(.glass-store, .glass-dock) > .catalog-glass {
     border-radius: 32px;
     padding-inline: clamp(10px, 1.6vw, 24px);
     position: relative;
+    isolation: isolate;
+    background: transparent;
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+
+    &::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      border-radius: inherit;
+      pointer-events: none;
+    }
   }
 
   @media (min-width: 768px) {
@@ -524,7 +544,7 @@
   }
 
   /* Give exposed labels a light backing even when a dark photo passes beneath. */
-  & .glass-store form > div > span,
+  & .glass-store form > div > span:not([role="tooltip"]),
   & .glass-dock span.text-ink-muted,
   & .glass-dock button.text-brand:not(.catalog-glass) {
     background: #ffffffdb;
@@ -532,14 +552,56 @@
     border-radius: 12px;
   }
 
-  & :is(dialog, aside, nav).catalog-glass,
-  & .catalog-glass.fixed:not(button) {
+  & :is(dialog, nav).catalog-glass,
+  & .glass-menu,
+  & .glass-store [role="tooltip"] {
     --glass-alpha: 0.84;
   }
 
+  & .glass-store [role="tooltip"] {
+    pointer-events: none;
+
+    &::before {
+      border-color: white;
+    }
+  }
+
+  & .glass-menu,
+  & .glass-store [role="tooltip"],
+  & aside.catalog-glass {
+    border-color: white;
+    border-radius: 20px;
+  }
+
+  /* The sidebar only overlaps the cream page margin. Keep its edges neutral. */
+  & aside.catalog-glass {
+    --glass-alpha: 0.46;
+    --glass-saturation: 100%;
+
+    & .border-line,
+    & .divide-line > * {
+      border-color: #0002;
+    }
+
+    & button[aria-expanded="true"] {
+      color: #801711;
+    }
+
+    & [role="group"] {
+      background: #ffffffa6;
+      border-radius: 14px;
+      box-shadow: inset 0 0 0 1px white;
+    }
+
+    & [role="group"] .text-ink-muted {
+      background: #0001;
+    }
+  }
+
+  & .glass-sort,
   & .glass-store :is(input, select),
-  & .glass-dock :is(button[aria-expanded="false"], label:has(select)),
-  & button.catalog-glass {
+  & .glass-dock button[aria-expanded="false"],
+  & :is(button, a, summary).catalog-glass {
     border-radius: 999px;
     background-color: white;
     background-image: linear-gradient(#fffc, #fff2 48%, #fff0 54%, #fff8);
@@ -551,11 +613,25 @@
 
   @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
     @media not (prefers-reduced-transparency: reduce) {
-      & button.catalog-glass,
+      & .glass-sort,
+      & :is(button, a, summary).catalog-glass,
       & .glass-store :is(input, select),
-      & .glass-dock :is(button[aria-expanded="false"], label:has(select)).bg-white {
+      & .glass-dock button[aria-expanded="false"].bg-white {
         background-color: #fffc;
       }
+    }
+  }
+
+  & a.catalog-glass {
+    --glass-saturation: 100%;
+    box-shadow:
+      inset 0 0 0 1px white,
+      inset 0 -3px 5px #00000016,
+      0 3px 7px #00000020;
+
+    &:hover {
+      background-color: white;
+      color: #801711;
     }
   }
 
@@ -568,6 +644,7 @@
     }
   }
 
+  & .glass-menu .bg-gold,
   & dialog.catalog-glass .bg-gold {
     background: white;
     color: #202020;
@@ -581,21 +658,8 @@
       row-gap: 18px;
     }
 
-    &:has(.glass-dock:not([inert])) .glass-store > form {
-      background: transparent;
-      box-shadow: none;
-      -webkit-backdrop-filter: none;
-      backdrop-filter: none;
-      isolation: isolate;
-
-      &::before {
-        content: "";
-        position: absolute;
-        inset: var(--hidden-row) 0 0;
-        z-index: -1;
-        border-radius: inherit;
-        pointer-events: none;
-      }
+    &:has(.glass-dock:not([inert])) .glass-store > form::before {
+      top: var(--hidden-row);
     }
   }
 }

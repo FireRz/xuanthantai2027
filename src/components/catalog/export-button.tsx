@@ -15,7 +15,7 @@ export function ExportButton({ params }: { params: CatalogParams }) {
         href={href}
         download
         data-testid="export-button"
-        className={`${item} border-line hover:border-gold hidden rounded-full border bg-white px-4 text-[15px] md:inline-flex`}
+        className={`${item} catalog-glass border-line hover:border-gold hidden rounded-full border bg-white px-4 text-[15px] md:inline-flex`}
       >
         <Download className="size-4" aria-hidden />
         Xuất Excel
@@ -23,11 +23,11 @@ export function ExportButton({ params }: { params: CatalogParams }) {
       <details className="relative md:hidden" data-testid="export-menu">
         <summary
           aria-label="Thêm"
-          className="border-line flex size-11 cursor-pointer list-none items-center justify-center rounded-full border bg-white [&::-webkit-details-marker]:hidden"
+          className="catalog-glass border-line flex size-11 cursor-pointer list-none items-center justify-center rounded-full border bg-white [&::-webkit-details-marker]:hidden"
         >
           <Ellipsis className="size-5" aria-hidden />
         </summary>
-        <div className="border-line absolute right-0 z-20 mt-2 rounded-xl border bg-white p-1 shadow-lg">
+        <div className="glass-menu border-line absolute right-0 z-20 mt-2 rounded-xl border bg-white p-1 shadow-lg">
           <a
             href={href}
             download

@@ -86,7 +86,7 @@ export async function CatalogSection({ params }: { params: ViewerParams }) {
               <Link
                 href={buildCatalogQuery({ ...params, n: params.n + PAGE_SIZE })}
                 scroll={false}
-                className="bg-gold text-gold-fg hover:bg-gold-dark inline-flex min-h-11 items-center rounded-full px-6 font-semibold hover:text-white"
+                className="catalog-glass bg-gold text-gold-fg hover:bg-gold-dark inline-flex min-h-11 items-center rounded-full px-6 font-semibold hover:text-white"
               >
                 Xem thêm
               </Link>

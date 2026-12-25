@@ -260,7 +260,7 @@ export function FilterDropdown({
           id={panelId}
           role="group"
           aria-label={label}
-          className="border-line absolute left-0 z-40 mt-2 w-80 rounded-xl border bg-white p-2 shadow-lg max-md:inset-x-0 max-md:w-auto"
+          className="glass-menu border-line absolute left-0 z-40 mt-2 w-80 rounded-xl border bg-white p-2 shadow-lg max-md:inset-x-0 max-md:w-auto"
         >
           <CheckList label={label} options={options} selected={selected} onToggle={onToggle} />
           <button

@@ -65,7 +65,7 @@ export async function SiteFooter({ params }: { params: CatalogParams }) {
                 href={teamsChatUrl(CONTACT.teamsEmail)}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="bg-gold text-gold-fg hover:bg-gold-dark focus-visible:outline-gold inline-flex min-h-8 items-center gap-1.5 rounded-full px-3 font-semibold hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2"
+                className="catalog-glass bg-gold text-gold-fg hover:bg-gold-dark focus-visible:outline-gold inline-flex min-h-8 items-center gap-1.5 rounded-full px-3 font-semibold hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2"
               >
                 <MessageCircle className="size-4" aria-hidden />
                 Nhắn qua Teams
