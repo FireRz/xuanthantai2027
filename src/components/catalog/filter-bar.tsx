@@ -51,8 +51,16 @@ export function FilterBar({
   const root = useRef<HTMLDivElement>(null);
   const dock = useRef<HTMLDivElement>(null);
   const docked = useDocked(root, dock);
+  const scrollAfterFilter = useRef(false);
+  useEffect(() => {
+    // Đo lại sau khi hàng “Đang lọc” và kết quả mới đã thay đổi chiều cao.
+    if (pending || !scrollAfterFilter.current) return;
+    scrollAfterFilter.current = false;
+    scrollToResults(dock);
+  }, [pending]);
+
   const go = (patch: Partial<CatalogParams>) => {
-    if (docked) scrollToResults(dock);
+    scrollAfterFilter.current = docked;
     navigate(patch, { owned: { lines: owned(facets.line), cols: owned(facets.col) } });
   };
   const [sheetOpen, setSheetOpen] = useState(false);

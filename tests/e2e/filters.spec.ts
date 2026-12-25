@@ -602,6 +602,48 @@ test.describe("Điện thoại: hàng Lọc + Sắp xếp gọn", () => {
 });
 
 test.describe("ADR-009 U19 cột lọc bên trái", () => {
+  for (const width of [1920, 1280]) {
+    for (const single of [false, true]) {
+      test(`${width}px giữ bộ lọc ở đầu kết quả sau hai lần lọc (${single ? "1 SP" : "nhiều SP"})`, async ({
+        page,
+        isMobile,
+      }) => {
+        test.skip(isMobile, "Chỉ máy tính");
+        await page.setViewportSize({ width, height: 1080 });
+        await page.goto(single ? "/?q=000" : "/");
+        const wide = width >= 1800;
+        const filters = page.getByTestId(wide ? "filter-sidebar" : "filter-dock");
+        await expect(filters).toBeAttached();
+        await page.evaluate(() => window.scrollTo(0, 1500));
+        await expect(filters).toBeVisible();
+
+        for (const [group, option, query] of [
+          ["Nhãn hàng", "An Khang", /brand=/],
+          ["Dòng hàng", "Bông tai", /line=/],
+        ] as const) {
+          await filters.getByRole("button", { name: group }).click();
+          await filters.getByRole("checkbox", { name: new RegExp(`^${option}`) }).check();
+          await page.keyboard.press("Escape");
+          await expect(page).toHaveURL(query);
+          await expect(page.locator("#ket-qua")).toHaveAttribute("aria-busy", "false");
+          const sticky = wide ? page.getByTestId("store-bar") : filters;
+          await expect
+            .poll(async () => {
+              const bottom = await sticky.evaluate((el) => el.getBoundingClientRect().bottom);
+              const top = await page
+                .locator("#ket-qua")
+                .evaluate((el) => el.getBoundingClientRect().top);
+              return Math.abs(top - bottom - 12);
+            })
+            .toBeLessThanOrEqual(1);
+          await expect(filters).toBeInViewport();
+          await expect(filters).not.toHaveAttribute("inert", "");
+        }
+        if (single) await expect(cards(page)).toHaveCount(1);
+      });
+    }
+  }
+
   test("khi lướt xuống mọi nhóm đều đóng, bấm mới mở", async ({ page, isMobile }) => {
     test.skip(isMobile, "Chỉ màn hình rộng");
     await page.setViewportSize({ width: 1900, height: 1000 });

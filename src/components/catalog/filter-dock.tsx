@@ -70,7 +70,7 @@ export function scrollToResults(dock: RefObject<HTMLElement | null>) {
     dockTop() -
     (dock.current?.offsetHeight ?? 0) -
     12;
-  if (top >= window.scrollY) return;
+  // Hàng chip có thể cao thêm khi lọc tiếp, lúc đó cần cuộn xuống một chút.
   const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   window.scrollTo({ top, behavior: reduce ? "auto" : "smooth" });
 }

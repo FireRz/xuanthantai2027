@@ -61,7 +61,7 @@ export default async function HomePage({
             </Suspense>
           </div>
           {/* Giữ Suspense ổn định để đổi chế độ không nháy khung chờ hay mất vị trí cuộn. */}
-          <ResultsFade>
+          <ResultsFade className="min-h-[calc(100dvh-var(--store-bar-h,0px))]">
             <Suspense
               fallback={
                 params.view === "list" ? (
